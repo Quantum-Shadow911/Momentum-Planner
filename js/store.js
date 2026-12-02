@@ -115,6 +115,15 @@
       case 'weekly': next = Utils.addDays(base, 7 * r.interval); break;
       case 'biweekly': next = Utils.addDays(base, 14 * r.interval); break;
       case 'monthly': next = Utils.addMonths(base, r.interval); break;
+      case 'custom': {
+        let d = Utils.addDays(base, 1);
+        let guard = 0;
+        while (guard++ < 800) {
+          if (Priority.recurrenceMatches(r, base, d)) { next = d; break; }
+          d = Utils.addDays(d, 1);
+        }
+        break;
+      }
     }
     if (!next) return;
     const copy = JSON.parse(JSON.stringify(t));

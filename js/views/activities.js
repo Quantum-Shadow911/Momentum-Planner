@@ -93,6 +93,12 @@
       icon: isKey ? '📌' : '⭐', color: isKey ? '#6366f1' : '#10b981', categoryId: (state.categories[0] && state.categories[0].id) || null, notes: ''
     };
 
+    function readEventRecurrence() {
+      const rec = UI.buildRecurrence(document);
+      if (rec.type !== 'custom') return rec.type ? { type: rec.type, interval: 1 } : { type: 'none', interval: 1 };
+      return rec;
+    }
+
     UI.openModal({
       title: isKey ? (e ? 'Edit important date' : 'New important date') : (e ? 'Edit event' : 'New event'),
       body: `
@@ -109,14 +115,30 @@
         </div>
         <div class="field-row">
           <div class="field"><label>Location</label><input class="input" id="evLoc" maxlength="120" value="${H(base.location)}" placeholder="e.g. Main field"></div>
-          <div class="field"><label>Repeats</label><select class="select" id="evRec">
+          <div class="field"><label>Repeats</label><select class="select" id="evRec" name="recurrenceType">
             <option value="" ${!base.recurrence || base.recurrence.type === 'none' ? 'selected' : ''}>Does not repeat</option>
             <option value="weekly" ${base.recurrence && base.recurrence.type === 'weekly' ? 'selected' : ''}>Every week</option>
             <option value="biweekly" ${base.recurrence && base.recurrence.type === 'biweekly' ? 'selected' : ''}>Every 2 weeks</option>
             <option value="daily" ${base.recurrence && base.recurrence.type === 'daily' ? 'selected' : ''}>Every day</option>
             <option value="weekdays" ${base.recurrence && base.recurrence.type === 'weekdays' ? 'selected' : ''}>Every weekday</option>
             <option value="monthly" ${base.recurrence && base.recurrence.type === 'monthly' ? 'selected' : ''}>Every month</option>
+            <option value="custom" ${base.recurrence && base.recurrence.type === 'custom' ? 'selected' : ''}>Custom…</option>
           </select></div>
+        </div>
+        <div class="field" id="recCustomRow" style="display:none">
+          <label>Custom repeat</label>
+          <div class="field-row">
+            <div class="field"><label>Every</label><input class="input" type="number" min="1" max="52" name="recurrenceInterval" value="${base.recurrence && base.recurrence.interval ? base.recurrence.interval : 1}"></div>
+            <div class="field"><label>Unit</label><select class="select" name="recurrenceUnit">
+              <option value="day" ${base.recurrence && base.recurrence.unit === 'day' ? 'selected' : ''}>day(s) \u2014 every 3 days</option>
+              <option value="week" ${!base.recurrence || !base.recurrence.unit || base.recurrence.unit === 'week' ? 'selected' : ''}>week(s) \u2014 every 2 weeks</option>
+              <option value="month" ${base.recurrence && base.recurrence.unit === 'month' ? 'selected' : ''}>month(s) \u2014 every 3 months</option>
+            </select></div>
+          </div>
+          <div class="row-wrap" id="recDows" style="margin-top:6px">
+            ${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((d, i) => `<label class="check-row" style="display:inline-flex;margin-right:8px"><input type="checkbox" value="${i}" ${base.recurrence && base.recurrence.type === 'custom' && Array.isArray(base.recurrence.weekdays) && base.recurrence.weekdays.includes(i) ? 'checked' : ''}> ${d}</label>`).join('')}
+          </div>
+          <p class="muted small" style="margin:6px 0 0">Pick weekdays for weekly repeats \u2014 or leave all unticked to repeat on the same weekday as the event date.</p>
         </div>
         <div class="field-row">
           <div class="field"><label>Category</label><select class="select" id="evCat">
@@ -142,7 +164,7 @@
               location: document.getElementById('evLoc').value.trim(),
               icon: document.getElementById('evIcon').value,
               categoryId: document.getElementById('evCat').value || null,
-              recurrence: document.getElementById('evRec').value ? { type: document.getElementById('evRec').value, interval: 1 } : { type: 'none', interval: 1 },
+              recurrence: readEventRecurrence(),
               notes: document.getElementById('evNotes').value,
               color: e ? e.color : base.color,
               kind
@@ -151,7 +173,22 @@
             UI.closeModal();
           }
         }
-      ]
+      ],
+      onOpen: (backdrop, mbody) => {
+        const recSel = mbody.querySelector('#evRec');
+        const unitSel = mbody.querySelector('[name="recurrenceUnit"]');
+        const customRow = mbody.querySelector('#recCustomRow');
+        const dows = mbody.querySelector('#recDows');
+        const sync = () => {
+          if (!recSel || !customRow) return;
+          const isCustom = recSel.value === 'custom';
+          customRow.style.display = isCustom ? '' : 'none';
+          if (dows && unitSel) dows.style.display = unitSel.value === 'week' ? '' : 'none';
+        };
+        if (recSel) recSel.addEventListener('change', sync);
+        if (unitSel) unitSel.addEventListener('change', sync);
+        sync();
+      }
     });
   }
 

@@ -21,7 +21,8 @@
 
   const PRIORITIES = ['low', 'medium', 'high', 'urgent'];
   const STATUSES = ['not-started', 'in-progress', 'waiting', 'completed'];
-  const RECURRENCE_TYPES = ['none', 'daily', 'weekdays', 'weekly', 'biweekly', 'monthly'];
+  const RECURRENCE_TYPES = ['none', 'daily', 'weekdays', 'weekly', 'biweekly', 'monthly', 'custom'];
+  const RECURRENCE_UNITS = ['day', 'week', 'month'];
 
   const ASSIGNMENT_TYPES = ['general', 'homework', 'essay', 'project', 'lab', 'reading', 'revision', 'test-prep', 'quiz', 'test'];
   const SUBMISSION_STATES = ['not-started', 'working', 'ready', 'submitted'];
@@ -133,7 +134,13 @@
   function normalizeRecurrence(r) {
     if (!r || typeof r !== 'object') return { type: 'none', interval: 1 };
     const type = RECURRENCE_TYPES.includes(r.type) ? r.type : 'none';
-    return { type, interval: Utils.clamp(num(r.interval, 1), 1, 52) };
+    const base = { type, interval: Utils.clamp(num(r.interval, 1), 1, 52) };
+    if (type !== 'custom') return base;
+    const unit = RECURRENCE_UNITS.includes(r.unit) ? r.unit : 'week';
+    const dows = Array.isArray(r.weekdays)
+      ? Array.from(new Set(r.weekdays.map(n => num(n, -1)).filter(n => n >= 0 && n <= 6))).sort((a, b) => a - b).slice(0, 7)
+      : [];
+    return Object.assign(base, { unit, weekdays: unit === 'week' ? dows : [] });
   }
 
   function normalizeSession(s) {

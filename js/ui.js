@@ -256,9 +256,33 @@
 
   function recurrenceLabel(r) {
     if (!r || r.type === 'none') return '';
+    if (r.type === 'custom') {
+      const n = Math.max(1, r.interval || 1);
+      const unit = { day: n === 1 ? 'day' : n + ' days', week: n === 1 ? 'week' : n + ' weeks', month: n === 1 ? 'month' : n + ' months' }[r.unit || 'week'] || (n + ' weeks');
+      let label = `🔁 every ${unit}`;
+      if ((r.unit || 'week') === 'week' && Array.isArray(r.weekdays) && r.weekdays.length) {
+        const dnames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        label += ' on ' + r.weekdays.map(d => dnames[d]).join(', ');
+      }
+      return label;
+    }
     const every = r.interval > 1 ? `${r.interval} ` : '';
     const names = { daily: `every ${every}day${r.interval > 1 ? 's' : ''}`, weekdays: 'every weekday', weekly: `every ${every}week${r.interval > 1 ? 's' : ''}`, biweekly: 'every 2 weeks', monthly: `every ${every}month${r.interval > 1 ? 's' : ''}` };
     return names[r.type] || r.type;
+  }
+
+  /* Read the recurrence editor controls out of a task/event editor body. */
+  function buildRecurrence(body) {
+    const typeEl = body.querySelector('[name="recurrenceType"]');
+    const type = typeEl ? typeEl.value : 'none';
+    const interval = Math.max(1, Number((body.querySelector('[name="recurrenceInterval"]') || {}).value) || 1);
+    if (type !== 'custom') return { type, interval };
+    const unitEl = body.querySelector('[name="recurrenceUnit"]');
+    const unit = unitEl && unitEl.value ? unitEl.value : 'week';
+    const weekdays = unit === 'week'
+      ? Array.from(body.querySelectorAll('#recDows input:checked')).map(i => Number(i.value)).sort((a, b) => a - b)
+      : [];
+    return { type, interval, unit, weekdays };
   }
 
   /* ================= Task viewer (read-only detail) ================= */
@@ -491,13 +515,25 @@
         <div class="field">
           <label>Repeats</label>
           <select class="select" name="recurrenceType">
-            ${Storage.RECURRENCE_TYPES.map(rt => `<option value="${rt}" ${base.recurrence.type === rt ? 'selected' : ''}>${{ none: 'Does not repeat', daily: 'Daily', weekdays: 'Every weekday (Mon–Fri)', weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly' }[rt]}</option>`).join('')}
+            ${Storage.RECURRENCE_TYPES.map(rt => `<option value="${rt}" ${base.recurrence.type === rt ? 'selected' : ''}>${{ none: 'Does not repeat', daily: 'Daily', weekdays: 'Every weekday (Mon–Fri)', weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly', custom: 'Custom…' }[rt]}</option>`).join('')}
           </select>
         </div>
         <div class="field">
-          <label>Repeat interval</label>
+          <label>Every</label>
           <input class="input" type="number" min="1" max="52" name="recurrenceInterval" value="${base.recurrence.interval || 1}">
         </div>
+      </div>
+      <div class="field" id="recCustomRow" style="display:none">
+        <label>Custom repeat</label>
+        <select class="select" name="recurrenceUnit">
+          <option value="day" ${base.recurrence.type === 'custom' && base.recurrence.unit === 'day' ? 'selected' : ''}>day(s) \u2014 e.g. every 3 days</option>
+          <option value="week" ${!(base.recurrence.type === 'custom' && base.recurrence.unit === 'day') && !(base.recurrence.type === 'custom' && base.recurrence.unit === 'month') ? 'selected' : ''}>week(s) \u2014 e.g. every 2 weeks</option>
+          <option value="month" ${base.recurrence.type === 'custom' && base.recurrence.unit === 'month' ? 'selected' : ''}>month(s) \u2014 e.g. every 3 months</option>
+        </select>
+        <div class="row-wrap" id="recDows" style="margin-top:6px">
+          ${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map((d, i) => `<label class="check-row" style="display:inline-flex;margin-right:8px"><input type="checkbox" value="${i}" ${base.recurrence.type === 'custom' && Array.isArray(base.recurrence.weekdays) && base.recurrence.weekdays.includes(i) ? 'checked' : ''}> ${d}</label>`).join('')}
+        </div>
+        <p class="muted small" style="margin:6px 0 0">Pick one or more weekdays for weekly repeats \u2014 or leave all unticked to repeat on the same weekday as the due date.</p>
       </div>
       <div class="field">
         <label>Reminders</label>
@@ -576,6 +612,21 @@
     }
     (base.links || []).forEach(addLinkRow);
     body.querySelector('#addLink').addEventListener('click', () => addLinkRow(null));
+
+    /* custom repeat controls */
+    const recTypeSel = body.querySelector('[name="recurrenceType"]');
+    const recUnitSel = body.querySelector('[name="recurrenceUnit"]');
+    const recCustomRow = body.querySelector('#recCustomRow');
+    const recDows = body.querySelector('#recDows');
+    function syncRecControls() {
+      if (!recTypeSel) return;
+      const isCustom = recTypeSel.value === 'custom';
+      if (recCustomRow) recCustomRow.style.display = isCustom ? '' : 'none';
+      if (recDows && recUnitSel) recDows.style.display = recUnitSel.value === 'week' ? '' : 'none';
+    }
+    if (recTypeSel) recTypeSel.addEventListener('change', syncRecControls);
+    if (recUnitSel) recUnitSel.addEventListener('change', syncRecControls);
+    syncRecControls();
 
     const attEd = body.querySelector('#attachEditor');
     const attachments = (base.attachments || []).slice();
@@ -700,8 +751,7 @@
       err.textContent = '';
       const title = f('title').value.trim();
       if (!title) { err.textContent = 'Please give the task a title.'; return null; }
-      const recurrenceType = f('recurrenceType').value;
-      if (recurrenceType !== 'none' && !f('dueDate').value) {
+      if (f('recurrenceType').value !== 'none' && !f('dueDate').value) {
         err.textContent = 'Repeating tasks need a due date to anchor the schedule.';
         return null;
       }
@@ -720,7 +770,7 @@
         categoryId: f('categoryId').value || null,
         projectId: f('projectId') ? (f('projectId').value || null) : (base.projectId || null),
         tags: f('tags').value.split(',').map(s => s.trim()).filter(Boolean),
-        recurrence: { type: recurrenceType, interval: Math.max(1, Number(f('recurrenceInterval').value) || 1) },
+        recurrence: buildRecurrence(body),
         reminders: Array.from(body.querySelectorAll('#remChoices input:checked')).map(i => Number(i.value)),
         links: Array.from(linkEd.querySelectorAll('.subtask-editor-row')).map(row => ({
           label: row.children[0].value.trim(),
@@ -1093,7 +1143,7 @@
     classOf, classBadge, typeBadge, submissionBadge, TYPE_LABELS, SUBMISSION_LABELS,
     taskItem, openTaskViewer, openTaskEditor, quickAdd, openCategoryEditor,
     openTemplatePicker, openSuggestionModal, openDescribeTask, openStudyKit,
-    recurrenceLabel, reminderLabel, COLOR_SWATCHES, ICON_CHOICES
+    recurrenceLabel, buildRecurrence, reminderLabel, COLOR_SWATCHES, ICON_CHOICES
   };
 
   global.UI = UI;

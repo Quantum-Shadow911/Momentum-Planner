@@ -169,21 +169,23 @@
     });
   }
 
-  function eventOccursOn(e, dateStr) {
-    const r = e.recurrence;
-    if (!r || r.type === 'none' || dateStr < e.date) return false;
-    if (e.date === dateStr) return true;
-    const a = Utils.parseDate(e.date), b = Utils.parseDate(dateStr);
+  /* True when `dateStr` is an occurrence of recurrence `r` anchored at `baseStr`.
+     Shared by events (virtual occurrences) and recurring tasks. */
+  function recurrenceMatches(r, baseStr, dateStr) {
+    if (!r || !r.type || r.type === 'none' || dateStr < baseStr) return false;
+    if (dateStr === baseStr) return true;
+    const a = Utils.parseDate(baseStr), b = Utils.parseDate(dateStr);
     const diffDays = Math.round((b - a) / 86400000);
+    const n = Math.max(1, r.interval || 1);
     const sameDow = a.getDay() === b.getDay();
     switch (r.type) {
-      case 'daily': return diffDays % Math.max(1, r.interval) === 0;
-      case 'weekly': return sameDow && (diffDays / 7) % Math.max(1, r.interval) === 0;
-      case 'biweekly': return sameDow && (diffDays / 14) % Math.max(1, r.interval) === 0;
+      case 'daily': return diffDays % n === 0;
+      case 'weekly': return sameDow && (diffDays / 7) % n === 0;
+      case 'biweekly': return sameDow && (diffDays / 14) % n === 0;
       case 'monthly': {
         if (b.getDate() !== a.getDate()) return false;
         const months = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
-        return months > 0 && months % Math.max(1, r.interval) === 0;
+        return months > 0 && months % n === 0;
       }
       case 'weekdays': {
         if (b.getDay() === 0 || b.getDay() === 6) return false;
@@ -192,16 +194,48 @@
           const dow = (a.getDay() + i) % 7;
           if (dow !== 0 && dow !== 6) count++;
         }
-        return count > 0 && count % Math.max(1, r.interval) === 0;
+        return count > 0 && count % n === 0;
+      }
+      case 'custom': {
+        const unit = r.unit || 'week';
+        if (unit === 'day') return diffDays % n === 0;
+        if (unit === 'month') {
+          if (b.getDate() !== a.getDate()) return false;
+          const months = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
+          return months > 0 && months % n === 0;
+        }
+        const dows = Array.isArray(r.weekdays) ? r.weekdays : [];
+        if (dows.length) {
+          if (!dows.includes(b.getDay())) return false;
+          const weekDiff = Math.floor((diffDays + a.getDay()) / 7);
+          return weekDiff % n === 0;
+        }
+        return sameDow && diffDays % (7 * n) === 0;
       }
       default: return false;
     }
+  }
+
+  function eventOccursOn(e, dateStr) {
+    const r = e.recurrence;
+    if (!r || r.type === 'none' || dateStr < e.date) return false;
+    if (e.date === dateStr) return true;
+    return recurrenceMatches(r, e.date, dateStr);
   }
 
   function recurrenceLabel(e) {
     const r = e.recurrence;
     if (!r || !r.type || r.type === 'none') return '';
     const n = Math.max(1, r.interval || 1);
+    if (r.type === 'custom') {
+      const unit = { day: n === 1 ? 'day' : n + ' days', week: n === 1 ? 'week' : n + ' weeks', month: n === 1 ? 'month' : n + ' months' }[r.unit || 'week'] || (n + ' weeks');
+      let label = `🔁 every ${unit}`;
+      if ((r.unit || 'week') === 'week' && Array.isArray(r.weekdays) && r.weekdays.length) {
+        const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        label += ' on ' + r.weekdays.map(d => names[d]).join(', ');
+      }
+      return label;
+    }
     const unit = { daily: n === 1 ? 'day' : n + ' days', weekly: n === 1 ? 'week' : n + ' weeks', biweekly: n === 1 ? '2 weeks' : n + ' × 2 weeks', monthly: n === 1 ? 'month' : n + ' months', weekdays: n === 1 ? 'weekday' : n + ' weekdays' }[r.type];
     return unit ? `🔁 every ${unit}` : '';
   }
@@ -288,7 +322,7 @@
   const Priority = {
     PRIO_WEIGHT, score, reason, recommended, isBlocked, blockingNames,
     isOverdue, isDueToday, overdueTasks, dueOn, allOn, upcoming, byDue, byTimeThenPrio, stats,
-    isAssessment, ASSESSMENT_TYPES, sessionsOn, eventsOn, eventOccursOn, recurrenceLabel,
+    isAssessment, ASSESSMENT_TYPES, sessionsOn, eventsOn, eventOccursOn, recurrenceMatches, recurrenceLabel,
     upcomingEvents, upcomingAssessments, workloadOn, schoolStats
   };
 

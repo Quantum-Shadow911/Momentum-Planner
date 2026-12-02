@@ -4,7 +4,7 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.5.4';
+  const APP_VERSION = '2.5.5';
 
   const NAV = [
     { section: 'Overview' },
@@ -515,7 +515,9 @@
       }).join('');
       renderShell(`
         <div class="login-form-title">Sign in</div>
-        ${accounts.length ? `<div class="muted small" style="margin-bottom:6px">Accounts on this device \u2014 tap yours:</div><div class="acct-chips">${chips}</div>` : ''}
+        ${accounts.length
+          ? `<div class="muted small" style="margin-bottom:6px">Accounts on this device \u2014 tap yours:</div><div class="acct-chips">${chips}</div>`
+          : `<div class="login-empty-note">No accounts exist in this browser yet. If you made one before, it lives in a different browser, the desktop app, or a Private window \u2014 accounts don\u2019t transfer. <button type="button" class="link-btn" id="emptySignUp">Create an account here</button></div>`}
         <div class="field"><label>Username or email</label><input class="input" id="liUser" maxlength="120" placeholder="e.g. alex or you@example.com" autocomplete="username" value="${H(last)}"></div>
         <div class="field"><label>Password</label><input class="input" type="password" id="liPw" autocomplete="current-password"></div>
         <div class="form-error" id="loginErr"></div>
@@ -534,7 +536,7 @@
         if (!id.trim()) { root.querySelector('#loginErr').textContent = 'Enter your username or email.'; return; }
         if (Auth.login(id, pw)) { finishLogin(Auth.sessionProfile()); return; }
         if (!Auth.profiles().length) {
-          root.querySelector('#loginErr').textContent = 'No accounts exist on this device yet \u2014 click \u201cCreate an account\u201d below. Accounts only exist in the same browser on the same device: the website, a downloaded copy, and the desktop app each keep separate accounts.';
+          root.querySelector('#loginErr').textContent = 'No account exists in this browser yet \u2014 use \u201cCreate an account\u201d below. If you signed in before, it was in a different browser or app; accounts don\u2019t transfer.';
           return;
         }
         const known = Auth.findAccount(id);
@@ -545,7 +547,13 @@
       root.querySelector('#liGo').addEventListener('click', go);
       root.querySelector('#liPw').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
       root.querySelector('#liUser').addEventListener('keydown', e => { if (e.key === 'Enter') root.querySelector('#liPw').focus(); });
-      root.querySelector('#toSignUp').addEventListener('click', renderSignUp);
+      const typedId = () => {
+        const v = (root.querySelector('#liUser').value || '').trim();
+        return v.includes('@') ? { email: v } : (v ? { username: v } : null);
+      };
+      const emptyBtn = root.querySelector('#emptySignUp');
+      if (emptyBtn) emptyBtn.addEventListener('click', () => renderSignUp(typedId()));
+      root.querySelector('#toSignUp').addEventListener('click', () => renderSignUp(typedId()));
       root.querySelector('#toRecovery').addEventListener('click', renderRecovery);
       if (last) root.querySelector('#liPw').focus(); else root.querySelector('#liUser').focus();
     }
@@ -597,15 +605,19 @@
       (root.querySelector(byQuestion ? '#rcAns' : (root.querySelector('#rcEmail') ? '#rcEmail' : '#rcNew')) || root.querySelector('#rcNew')).focus();
     }
 
-    function renderSignUp() {
+    function renderSignUp(preset) {
+      preset = preset || {};
+      const presetUser = String(preset.username || '').slice(0, 20);
+      const presetEmail = String(preset.email || '');
       renderShell(`
         <div class="login-form-title">Create your account</div>
+        ${presetUser || presetEmail ? `<div class="muted small" style="margin-bottom:6px">We filled in what you typed on the sign-in screen \u2014 check it and finish the rest.</div>` : ''}
         <div class="field"><label>Your name *</label><input class="input" id="suName" maxlength="40" placeholder="e.g. Alex"></div>
         <div class="field-row">
-          <div class="field"><label>Username *</label><input class="input" id="suUser" maxlength="20" placeholder="e.g. alex" autocomplete="username"></div>
+          <div class="field"><label>Username *</label><input class="input" id="suUser" maxlength="20" placeholder="e.g. alex" autocomplete="username" value="${H(presetUser)}"></div>
           <div class="field"><label>Avatar</label><select class="select" id="suIcon">${AVATAR_CHOICES.map(i => `<option ${i === AVATAR_CHOICES[0] ? 'selected' : ''}>${i}</option>`).join('')}</select></div>
         </div>
-        <div class="field"><label>Email *</label><input class="input" id="suEmail" maxlength="120" placeholder="you@example.com" autocomplete="email"></div>
+        <div class="field"><label>Email *</label><input class="input" id="suEmail" maxlength="120" placeholder="you@example.com" autocomplete="email" value="${H(presetEmail)}"></div>
         <div class="field-row">
           <div class="field"><label>Password *</label><input class="input" type="password" id="suPw" placeholder="At least 4 characters" autocomplete="new-password"></div>
           <div class="field"><label>Repeat password *</label><input class="input" type="password" id="suPw2" autocomplete="new-password"></div>

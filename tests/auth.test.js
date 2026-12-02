@@ -261,7 +261,7 @@ describe('lock screen and app start', () => {
     document.getElementById('liUser').value = 'advait';
     document.getElementById('liPw').value = '1234';
     document.getElementById('liGo').click();
-    expect(document.getElementById('loginErr').textContent).toContain('No accounts exist on this device yet');
+    expect(document.getElementById('loginErr').textContent).toContain('No account exists in this browser yet');
     expect(document.getElementById('toSignUp')).toBeTruthy();
   });
 });
@@ -396,5 +396,31 @@ describe('remembered login and account chips (v2.5.3)', () => {
     expect(Auth.lastLogin()).toBe('remy');
     Auth.deleteProfile(Auth.profiles().find(p => p.username === 'remy').id, 'Remy');
     expect(Auth.lastLogin()).toBe('');
+  });
+});
+
+describe('empty-device guidance (v2.5.5)', () => {
+  it('sign-in screen shows an inline notice with a create button when no accounts exist', () => {
+    dom.window.localStorage.clear();
+    App.boot();
+    expect(document.getElementById('emptySignUp')).toBeTruthy();
+    expect(document.querySelector('#loginRoot .login-empty-note').textContent).toContain('accounts don');
+  });
+
+  it('create button prefills the sign-up form with the typed username', () => {
+    document.getElementById('liUser').value = 'DiamondFang911';
+    document.getElementById('emptySignUp').click();
+    expect(document.getElementById('suUser')).toBeTruthy();
+    expect(document.getElementById('suUser').value).toBe('DiamondFang911');
+    expect(document.getElementById('suEmail').value).toBe('');
+    App.boot();
+  });
+
+  it('create button prefills the email field when the typed identifier is an email', () => {
+    document.getElementById('liUser').value = 'me@example.com';
+    document.getElementById('emptySignUp').click();
+    expect(document.getElementById('suEmail').value).toBe('me@example.com');
+    expect(document.getElementById('suUser').value).toBe('');
+    App.boot();
   });
 });

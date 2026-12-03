@@ -4,7 +4,7 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.5.5';
+  const APP_VERSION = '2.6.0';
 
   const NAV = [
     { section: 'Overview' },
@@ -87,6 +87,7 @@
 
   function effectiveTheme() {
     const t = Store.get().settings.theme || 'light';
+    if (t === 'turquoise') return 'turquoise';
     if (t !== 'auto') return t;
     const h = new Date().getHours();
     return (h >= NIGHT_START || h < NIGHT_END) ? 'dark' : 'light';
@@ -95,7 +96,9 @@
   function updateThemeToggle() {
     const btn = document.getElementById('themeToggle');
     const mode = Store.get().settings.theme || 'light';
-    if (mode === 'auto') {
+    if (mode === 'turquoise') {
+      btn.innerHTML = '🌀 <span>Turquoise glow</span>';
+    } else if (mode === 'auto') {
       btn.innerHTML = document.documentElement.dataset.theme === 'dark'
         ? '🌗 <span>Auto · night</span>'
         : '🌗 <span>Auto · day</span>';
@@ -104,9 +107,35 @@
     }
   }
 
+  let glowWired = false;
+
+  /* Turquoise glow: a soft light that follows the cursor (rAF-throttled,
+     skipped when the OS asks for reduced motion). */
+  function wireTurquoiseGlow() {
+    const de = document.documentElement;
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (de.dataset.theme !== 'turquoise' || reduce) {
+      de.style.removeProperty('--mx');
+      de.style.removeProperty('--my');
+      return;
+    }
+    if (glowWired) return;
+    glowWired = true;
+    let raf = 0;
+    document.addEventListener('pointermove', e => {
+      if (raf) return;
+      raf = (window.requestAnimationFrame || setTimeout)(() => {
+        raf = 0;
+        de.style.setProperty('--mx', ((e.clientX / window.innerWidth) * 100).toFixed(2) + '%');
+        de.style.setProperty('--my', ((e.clientY / window.innerHeight) * 100).toFixed(2) + '%');
+      });
+    }, { passive: true });
+  }
+
   function applyTheme() {
     document.documentElement.dataset.theme = effectiveTheme();
     updateThemeToggle();
+    wireTurquoiseGlow();
   }
 
   /* ---------- Global search (Ctrl+K) ---------- */
@@ -323,7 +352,8 @@
     document.getElementById('quickAddBtn').addEventListener('click', () => UI.quickAdd());
     document.getElementById('menuBtn').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('open'));
     document.getElementById('themeToggle').addEventListener('click', () => {
-      setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+      const cur = document.documentElement.dataset.theme;
+      setTheme(cur === 'turquoise' ? 'light' : (cur === 'dark' ? 'turquoise' : 'dark'));
     });
     document.getElementById('globalSearchBtn').addEventListener('click', openSearch);
     document.getElementById('searchInput').addEventListener('input', e => renderSearch(e.target.value));

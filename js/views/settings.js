@@ -181,11 +181,12 @@
             <span class="badge badge-done">Up to date</span>
           </div>
           <div class="settings-row">
-            <div><div class="s-label">Theme</div><div class="s-desc">Auto follows the time of day — light in the daytime, dark at night (7 PM – 7 AM). Your choice is remembered.</div></div>
+            <div><div class="s-label">Theme</div><div class="s-desc">Turquoise glow adds a drifting aurora and a soft light that follows your cursor. Auto follows the time of day — light in the daytime, dark at night (7 PM – 7 AM). Your choice is remembered.</div></div>
             <select class="select" id="setThemeMode" style="width:auto">
               <option value="auto" ${s.theme === 'auto' ? 'selected' : ''}>🌗 Auto (day / night)</option>
               <option value="light" ${s.theme === 'light' ? 'selected' : ''}>☀️ Light (always)</option>
               <option value="dark" ${s.theme === 'dark' ? 'selected' : ''}>🌙 Dark (always)</option>
+              <option value="turquoise" ${s.theme === 'turquoise' ? 'selected' : ''}>🌀 Turquoise glow</option>
             </select>
           </div>
           <div class="settings-row">

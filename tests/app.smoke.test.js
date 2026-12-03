@@ -78,8 +78,8 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.5.5');
-    expect(Store.get().settings.lastVersion).toBe('2.5.5');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.6.0');
+    expect(Store.get().settings.lastVersion).toBe('2.6.0');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
     expect(document.querySelectorAll('.nav-item').length).toBe(13);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
@@ -240,6 +240,27 @@ describe('theme & interactions', () => {
     expect(App.effectiveTheme()).toBe('light');
   });
 
+  it('turquoise glow theme applies, persists and shows the aurora styles', () => {
+    App.setTheme('turquoise');
+    expect(App.effectiveTheme()).toBe('turquoise');
+    expect(document.documentElement.dataset.theme).toBe('turquoise');
+    expect(JSON.parse(dom.window.localStorage.getItem('momentum.data.v1.prof-test')).settings.theme).toBe('turquoise');
+    expect(document.getElementById('themeToggle').textContent).toContain('Turquoise');
+    const css = require('node:fs').readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
+    expect(css).toContain('html[data-theme="turquoise"]');
+    expect(css).toContain('tg-aurora');
+    App.setTheme('light');
+    expect(App.effectiveTheme()).toBe('light');
+  });
+
+  it('settings theme picker offers the turquoise glow option', () => {
+    App.go('settings');
+    const opt = Array.from(document.querySelectorAll('#setThemeMode option')).find(o => o.value === 'turquoise');
+    expect(opt).toBeTruthy();
+    expect(opt.textContent).toContain('Turquoise');
+    App.go('dashboard');
+  });
+
   it('settings install card links to the real Mac app download', () => {
     App.go('settings');
     const link = document.querySelector('#viewHost a[href*="github.com/Quantum-Shadow911/Planner/releases/latest"]');
@@ -251,7 +272,7 @@ describe('theme & interactions', () => {
     App.go('settings');
     const sel = document.getElementById('setThemeMode');
     expect(sel).toBeTruthy();
-    expect(Array.from(sel.options).map(o => o.value)).toEqual(['auto', 'light', 'dark']);
+    expect(Array.from(sel.options).map(o => o.value)).toEqual(['auto', 'light', 'dark', 'turquoise']);
     sel.value = 'auto';
     sel.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
     expect(Store.get().settings.theme).toBe('auto');

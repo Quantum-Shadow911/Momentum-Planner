@@ -181,12 +181,22 @@
             <span class="badge badge-done">Up to date</span>
           </div>
           <div class="settings-row">
-            <div><div class="s-label">Theme</div><div class="s-desc">Turquoise glow adds a drifting aurora and a soft light that follows your cursor. Auto follows the time of day — light in the daytime, dark at night (7 PM – 7 AM). Your choice is remembered.</div></div>
+            <div><div class="s-label">Theme</div><div class="s-desc">Pick a mode \u2014 Auto follows the time of day (7 PM \u2013 7 AM is night). Then choose a Glow accent below. Your choices are remembered.</div></div>
             <select class="select" id="setThemeMode" style="width:auto">
               <option value="auto" ${s.theme === 'auto' ? 'selected' : ''}>🌗 Auto (day / night)</option>
               <option value="light" ${s.theme === 'light' ? 'selected' : ''}>☀️ Light (always)</option>
               <option value="dark" ${s.theme === 'dark' ? 'selected' : ''}>🌙 Dark (always)</option>
-              <option value="turquoise" ${s.theme === 'turquoise' ? 'selected' : ''}>🌀 Turquoise glow</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <div><div class="s-label">Glow accent</div><div class="s-desc">Colors buttons, links and highlights \u2014 and the drifting aurora + cursor glow. Works with light and dark.</div></div>
+            <select class="select" id="setAccent" style="width:auto">
+              <option value="indigo" ${s.accent === 'indigo' || !s.accent ? 'selected' : ''}>\ud83d\udd25 Indigo (classic)</option>
+              <option value="turquoise" ${s.accent === 'turquoise' ? 'selected' : ''}>\ud83c\udf00 Turquoise</option>
+              <option value="violet" ${s.accent === 'violet' ? 'selected' : ''}>\ud83d\udc9c Violet</option>
+              <option value="sunset" ${s.accent === 'sunset' ? 'selected' : ''}>\ud83c\udf05 Sunset</option>
+              <option value="ocean" ${s.accent === 'ocean' ? 'selected' : ''}>\ud83c\udf0a Ocean</option>
+              <option value="rose" ${s.accent === 'rose' ? 'selected' : ''}>\ud83c\udf39 Rose</option>
             </select>
           </div>
           <div class="settings-row">
@@ -310,6 +320,10 @@
     /* profile & appearance */
     host.querySelector('#setName').addEventListener('change', e => Store.updateSettings({ userName: e.target.value.trim() }));
     host.querySelector('#setThemeMode').addEventListener('change', e => App.setTheme(e.target.value));
+    host.querySelector('#setAccent').addEventListener('change', e => {
+      Store.updateSettings({ accent: e.target.value });
+      App.applyTheme();
+    });
     host.querySelector('#setWeekStart').addEventListener('change', e => Store.updateSettings({ weekStartsOn: Number(e.target.value) }));
     host.querySelector('#setReminder').addEventListener('change', e => Store.updateSettings({ reminderDefault: Number(e.target.value) }));
     host.querySelector('#setLoadLimit').addEventListener('change', e => Store.updateSettings({ dailyLoadLimit: Number(e.target.value) }));

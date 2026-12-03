@@ -140,55 +140,77 @@ a:hover { text-decoration: underline; }
 .nav-item.active { background: var(--accent-soft); color: var(--accent-strong); font-weight: 600; }
 html[data-theme="dark"] .nav-item.active { color: #a5b4fc; }
 
-/* ---------- Turquoise Glow theme ---------- */
-html[data-theme="turquoise"] {
-  color-scheme: dark;
-  --bg: #052225;
-  --bg-accent: linear-gradient(180deg, #073035 0%, #04191d 100%);
-  --surface: #0b383e;
-  --surface-2: #0e424a;
-  --surface-3: #144e56;
-  --border: #1b5f66;
-  --border-strong: #2d7f85;
-  --text: #e7fffb;
-  --text-2: #a9d9d3;
-  --text-3: #6fa5a0;
-  --sidebar-bg: #063038;
-  --topbar-bg: rgba(6, 48, 56, .85);
-  --kanban-bg: rgba(255, 255, 255, .03);
-  --accent: #2dd4bf;
-  --accent-strong: #5eead4;
-  --accent-soft: rgba(45, 212, 191, .14);
-  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 16px rgba(0, 0, 0, .25);
-  --shadow-lg: 0 8px 40px rgba(0, 0, 0, .5);
+/* ---------- Glow accents (pick a color, works in light AND dark) ---------- */
+:root {
+  --aurora-1: rgba(99, 102, 241, .30);
+  --aurora-2: rgba(139, 92, 246, .20);
+  --aurora-3: rgba(14, 165, 233, .20);
+  --glow: rgba(129, 140, 248, .12);
 }
-html[data-theme="turquoise"] .nav-item.active { color: #5eead4; }
-html[data-theme="turquoise"] .brand-mark {
-  background: linear-gradient(135deg, #2dd4bf, #0ea5a0);
-  box-shadow: 0 4px 14px rgba(45, 212, 191, .45);
+html[data-accent="turquoise"] {
+  --aurora-1: rgba(45, 212, 191, .32);
+  --aurora-2: rgba(34, 211, 238, .22);
+  --aurora-3: rgba(20, 184, 166, .26);
+  --glow: rgba(94, 234, 212, .13);
 }
-/* Drifting aurora: three soft light blobs slowly floating behind everything */
-html[data-theme="turquoise"] body::before {
+html[data-accent="violet"] {
+  --aurora-1: rgba(167, 139, 250, .32);
+  --aurora-2: rgba(232, 121, 249, .20);
+  --aurora-3: rgba(99, 102, 241, .24);
+  --glow: rgba(196, 181, 253, .13);
+}
+html[data-accent="sunset"] {
+  --aurora-1: rgba(251, 146, 60, .30);
+  --aurora-2: rgba(236, 72, 153, .22);
+  --aurora-3: rgba(250, 204, 21, .18);
+  --glow: rgba(253, 186, 116, .13);
+}
+html[data-accent="ocean"] {
+  --aurora-1: rgba(56, 189, 248, .30);
+  --aurora-2: rgba(45, 212, 191, .20);
+  --aurora-3: rgba(59, 130, 246, .22);
+  --glow: rgba(125, 211, 252, .13);
+}
+html[data-accent="rose"] {
+  --aurora-1: rgba(251, 113, 133, .30);
+  --aurora-2: rgba(244, 114, 182, .20);
+  --aurora-3: rgba(249, 168, 212, .18);
+  --glow: rgba(253, 164, 175, .13);
+}
+html[data-accent="turquoise"][data-theme="light"] { --accent: #0d9488; --accent-strong: #0f766e; --accent-soft: rgba(13, 148, 136, .12); }
+html[data-accent="turquoise"][data-theme="dark"]  { --accent: #2dd4bf; --accent-strong: #5eead4; --accent-soft: rgba(45, 212, 191, .14); }
+html[data-accent="violet"][data-theme="light"]    { --accent: #7c3aed; --accent-strong: #6d28d9; --accent-soft: rgba(124, 58, 237, .12); }
+html[data-accent="violet"][data-theme="dark"]     { --accent: #a78bfa; --accent-strong: #c4b5fd; --accent-soft: rgba(167, 139, 250, .14); }
+html[data-accent="sunset"][data-theme="light"]    { --accent: #ea580c; --accent-strong: #c2410c; --accent-soft: rgba(234, 88, 12, .12); }
+html[data-accent="sunset"][data-theme="dark"]     { --accent: #fb923c; --accent-strong: #fdba74; --accent-soft: rgba(251, 146, 60, .14); }
+html[data-accent="ocean"][data-theme="light"]     { --accent: #0284c7; --accent-strong: #0369a1; --accent-soft: rgba(2, 132, 199, .12); }
+html[data-accent="ocean"][data-theme="dark"]      { --accent: #38bdf8; --accent-strong: #7dd3fc; --accent-soft: rgba(56, 189, 248, .14); }
+html[data-accent="rose"][data-theme="light"]      { --accent: #e11d48; --accent-strong: #be123c; --accent-soft: rgba(225, 29, 72, .12); }
+html[data-accent="rose"][data-theme="dark"]       { --accent: #fb7185; --accent-strong: #fda4af; --accent-soft: rgba(251, 113, 133, .14); }
+
+/* Drifting aurora: soft light blobs floating behind everything */
+html[data-accent] body::before {
   content: "";
   position: fixed;
   inset: -25%;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(38% 42% at 22% 28%, rgba(45, 212, 191, .32), transparent 70%),
-    radial-gradient(30% 36% at 78% 22%, rgba(34, 211, 238, .22), transparent 70%),
-    radial-gradient(34% 40% at 62% 78%, rgba(20, 184, 166, .26), transparent 70%);
+    radial-gradient(38% 42% at 22% 28%, var(--aurora-1), transparent 70%),
+    radial-gradient(30% 36% at 78% 22%, var(--aurora-2), transparent 70%),
+    radial-gradient(34% 40% at 62% 78%, var(--aurora-3), transparent 70%);
   filter: blur(50px);
   animation: tg-aurora 26s ease-in-out infinite alternate;
 }
+html[data-theme="light"][data-accent] body::before { opacity: .4; }
 /* Soft light that follows the cursor (--mx / --my set from JS) */
-html[data-theme="turquoise"] body::after {
+html[data-accent] body::after {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 18%), rgba(94, 234, 212, .13), transparent 70%);
+  background: radial-gradient(560px circle at var(--mx, 50%) var(--my, 18%), var(--glow), transparent 70%);
 }
 @keyframes tg-aurora {
   0%   { transform: translate3d(-3%, -2%, 0) scale(1); }
@@ -196,8 +218,12 @@ html[data-theme="turquoise"] body::after {
   100% { transform: translate3d(-2%, 3%, 0) scale(1.03); }
 }
 @media (prefers-reduced-motion: reduce) {
-  html[data-theme="turquoise"] body::before { animation: none; }
+  html[data-accent] body::before { animation: none; }
 }
+
+/* Futuristic touches: glowing actions and active nav in dark mode */
+html[data-theme="dark"] .btn-primary { box-shadow: 0 4px 18px var(--accent-soft), inset 0 0 0 1px var(--accent-soft); }
+html[data-theme="dark"] .nav-item.active { color: var(--accent-strong); box-shadow: inset 2px 0 0 var(--accent); }
 .nav-item .nav-icon { width: 20px; text-align: center; font-size: 15px; }
 .nav-item .nav-badge {
   margin-left: auto; font-size: 11px; font-weight: 700;

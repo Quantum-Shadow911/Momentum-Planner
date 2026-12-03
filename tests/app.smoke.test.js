@@ -78,8 +78,8 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.6.0');
-    expect(Store.get().settings.lastVersion).toBe('2.6.0');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.7.0');
+    expect(Store.get().settings.lastVersion).toBe('2.7.0');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
     expect(document.querySelectorAll('.nav-item').length).toBe(13);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
@@ -240,25 +240,40 @@ describe('theme & interactions', () => {
     expect(App.effectiveTheme()).toBe('light');
   });
 
-  it('turquoise glow theme applies, persists and shows the aurora styles', () => {
-    App.setTheme('turquoise');
-    expect(App.effectiveTheme()).toBe('turquoise');
-    expect(document.documentElement.dataset.theme).toBe('turquoise');
-    expect(JSON.parse(dom.window.localStorage.getItem('momentum.data.v1.prof-test')).settings.theme).toBe('turquoise');
-    expect(document.getElementById('themeToggle').textContent).toContain('Turquoise');
+  it('glow accents: turquoise works in light and dark and persists', () => {
+    Store.updateSettings({ accent: 'turquoise' });
+    App.applyTheme();
+    expect(document.documentElement.dataset.accent).toBe('turquoise');
     const css = require('node:fs').readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
-    expect(css).toContain('html[data-theme="turquoise"]');
+    expect(css).toContain('html[data-accent="turquoise"]');
     expect(css).toContain('tg-aurora');
+    App.setTheme('dark');
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(document.documentElement.dataset.accent).toBe('turquoise');
     App.setTheme('light');
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(document.documentElement.dataset.accent).toBe('turquoise');
     expect(App.effectiveTheme()).toBe('light');
+    Store.updateSettings({ accent: 'indigo' });
+    App.applyTheme();
+    expect(document.documentElement.dataset.accent).toBe('indigo');
   });
 
-  it('settings theme picker offers the turquoise glow option', () => {
+  it('settings offers a glow accent picker with six colors', () => {
     App.go('settings');
-    const opt = Array.from(document.querySelectorAll('#setThemeMode option')).find(o => o.value === 'turquoise');
-    expect(opt).toBeTruthy();
-    expect(opt.textContent).toContain('Turquoise');
+    const sel = document.getElementById('setAccent');
+    expect(sel).toBeTruthy();
+    expect(Array.from(sel.options).map(o => o.value))
+      .toEqual(['indigo', 'turquoise', 'violet', 'sunset', 'ocean', 'rose']);
     App.go('dashboard');
+  });
+
+  it('old turquoise theme migrates to dark mode + turquoise accent', () => {
+    const legacy = Storage.emptyState();
+    legacy.settings.theme = 'turquoise';
+    const fixed = Storage.normalize(legacy);
+    expect(fixed.settings.theme).toBe('dark');
+    expect(fixed.settings.accent).toBe('turquoise');
   });
 
   it('settings install card links to the real Mac app download', () => {
@@ -272,7 +287,7 @@ describe('theme & interactions', () => {
     App.go('settings');
     const sel = document.getElementById('setThemeMode');
     expect(sel).toBeTruthy();
-    expect(Array.from(sel.options).map(o => o.value)).toEqual(['auto', 'light', 'dark', 'turquoise']);
+    expect(Array.from(sel.options).map(o => o.value)).toEqual(['auto', 'light', 'dark']);
     sel.value = 'auto';
     sel.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
     expect(Store.get().settings.theme).toBe('auto');

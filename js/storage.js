@@ -43,6 +43,7 @@
       activity: [],
       settings: {
         theme: 'auto',
+        accent: 'indigo',
         userName: '',
         weekStartsOn: 1,
         browserNotifications: false,
@@ -305,7 +306,10 @@
   function normalizeSettings(s, prev) {
     const out = Object.assign({}, (prev || emptyState().settings));
     if (!s || typeof s !== 'object') return out;
-    if (['light', 'dark', 'auto', 'turquoise'].includes(s.theme)) out.theme = s.theme;
+    if (['light', 'dark', 'auto'].includes(s.theme)) out.theme = s.theme;
+    const ACCENTS = ['indigo', 'turquoise', 'violet', 'sunset', 'ocean', 'rose'];
+    if (ACCENTS.includes(s.accent)) out.accent = s.accent;
+    if (s.theme === 'turquoise') { out.theme = 'dark'; out.accent = 'turquoise'; }
     if (typeof s.userName === 'string') out.userName = s.userName.slice(0, 60);
     out.weekStartsOn = s.weekStartsOn === 0 ? 0 : 1;
     out.browserNotifications = bool(s.browserNotifications);

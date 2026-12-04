@@ -78,8 +78,8 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.7.0');
-    expect(Store.get().settings.lastVersion).toBe('2.7.0');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.7.1');
+    expect(Store.get().settings.lastVersion).toBe('2.7.1');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
     expect(document.querySelectorAll('.nav-item').length).toBe(13);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
@@ -274,6 +274,37 @@ describe('theme & interactions', () => {
     const fixed = Storage.normalize(legacy);
     expect(fixed.settings.theme).toBe('dark');
     expect(fixed.settings.accent).toBe('turquoise');
+  });
+
+  it('favicon is generated and matches the default indigo accent', () => {
+    Store.updateSettings({ accent: 'indigo' });
+    App.setTheme('dark');
+    App.applyTheme();
+    const href = document.querySelector('link[rel="icon"]').href;
+    expect(href.startsWith('data:image/svg+xml,')).toBe(true);
+    expect(decodeURIComponent(href)).toContain('#6366f1');
+  });
+
+  it('favicon recolors for every accent and flips with light/dark', () => {
+    const cases = [
+      ['turquoise', 'dark', '#2dd4bf'],
+      ['turquoise', 'light', '#0d9488'],
+      ['violet', 'dark', '#a78bfa'],
+      ['sunset', 'light', '#ea580c'],
+      ['ocean', 'dark', '#38bdf8'],
+      ['rose', 'light', '#e11d48'],
+    ];
+    for (const [accent, mode, expected] of cases) {
+      Store.updateSettings({ accent });
+      App.setTheme(mode);
+      App.applyTheme();
+      const href = document.querySelector('link[rel="icon"]').href;
+      expect(href.startsWith('data:image/svg+xml,')).toBe(true);
+      expect(decodeURIComponent(href)).toContain(expected);
+    }
+    Store.updateSettings({ accent: 'indigo' });
+    App.setTheme('dark');
+    App.applyTheme();
   });
 
   it('settings install card links to the real Mac app download', () => {

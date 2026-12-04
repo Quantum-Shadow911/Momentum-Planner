@@ -4,7 +4,7 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.7.0';
+  const APP_VERSION = '2.7.1';
 
   const NAV = [
     { section: 'Overview' },
@@ -134,6 +134,38 @@
     document.documentElement.dataset.accent = (Store.get().settings.accent || 'indigo');
     updateThemeToggle();
     wireTurquoiseGlow();
+    applyFavicon();
+  }
+
+  /* ---------- Dynamic favicon (matches accent + light/dark) ---------- */
+  const FAVICON_COLORS = {
+    indigo:    { light: ['#4f46e5', '#6366f1'], dark: ['#6366f1', '#818cf8'] },
+    turquoise: { light: ['#0f766e', '#0d9488'], dark: ['#2dd4bf', '#5eead4'] },
+    violet:    { light: ['#6d28d9', '#7c3aed'], dark: ['#a78bfa', '#c4b5fd'] },
+    sunset:    { light: ['#c2410c', '#ea580c'], dark: ['#fb923c', '#fdba74'] },
+    ocean:     { light: ['#0369a1', '#0284c7'], dark: ['#38bdf8', '#7dd3fc'] },
+    rose:      { light: ['#be123c', '#e11d48'], dark: ['#fb7185', '#fda4af'] },
+  };
+
+  function applyFavicon() {
+    try {
+      const accent = Store.get().settings.accent || 'indigo';
+      const pair = (FAVICON_COLORS[accent] || FAVICON_COLORS.indigo)[effectiveTheme() === 'dark' ? 'dark' : 'light'];
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
+        + '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
+        + '<stop offset="0" stop-color="' + pair[0] + '"/><stop offset="1" stop-color="' + pair[1] + '"/>'
+        + '</linearGradient></defs>'
+        + '<rect width="100" height="100" rx="22" fill="url(#g)"/>'
+        + '<path d="M58 8 L26 56 H45 L40 92 L74 40 H52 Z" fill="#fff"/></svg>';
+      let link = document.querySelector('link[rel="icon"]');
+      if (!link) {
+        link = document.createElement('link');
+        link.rel = 'icon';
+        document.head.appendChild(link);
+      }
+      link.type = 'image/svg+xml';
+      link.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+    } catch (e) { /* favicon is cosmetic — never block boot */ }
   }
 
   /* ---------- Global search (Ctrl+K) ---------- */

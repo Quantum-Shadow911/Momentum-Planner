@@ -78,8 +78,8 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.7.1');
-    expect(Store.get().settings.lastVersion).toBe('2.7.1');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.7.2');
+    expect(Store.get().settings.lastVersion).toBe('2.7.2');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
     expect(document.querySelectorAll('.nav-item').length).toBe(13);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
@@ -132,6 +132,30 @@ describe('app boot', () => {
     expect(document.getElementById('viewHost').textContent).toContain('My Classes');
     Store.deleteTask(Store.get().tasks.find(t => t.title === 'Science homework 1').id);
     Store.deleteTask(Store.get().tasks.find(t => t.title === 'Science quiz 2').id);
+  });
+
+  it('dashboard schedule shows an Up next / In class / Next banner', () => {
+    App.go('dashboard');
+    const banner = document.querySelector('#dashPeriods .upnext');
+    expect(banner).toBeTruthy();
+    expect(banner.textContent).toMatch(/In class:|Up next:|Next: /);
+  });
+
+  it('tasks due tomorrow or within 3 days get urgency badges', () => {
+    const today = Utils.todayStr();
+    const t1 = Store.saveTask({ title: 'URG tomorrow', dueDate: Utils.addDays(today, 1) });
+    const t2 = Store.saveTask({ title: 'URG in 3', dueDate: Utils.addDays(today, 3) });
+    const t3 = Store.saveTask({ title: 'CALM in 6', dueDate: Utils.addDays(today, 6) });
+    const el1 = UI.taskItem(Store.get().tasks.find(t => t.id === t1.id));
+    const el2 = UI.taskItem(Store.get().tasks.find(t => t.id === t2.id));
+    const el3 = UI.taskItem(Store.get().tasks.find(t => t.id === t3.id));
+    expect(el1.querySelector('.badge-soon').textContent).toContain('Tomorrow');
+    expect(el2.querySelector('.badge-soon').textContent).toContain('in 3 days');
+    expect(el3.querySelector('.badge-soon')).toBeNull();
+    expect(el3.textContent).toContain(Utils.fmtDateSmart(Utils.addDays(today, 6)));
+    Store.deleteTask(t1.id);
+    Store.deleteTask(t2.id);
+    Store.deleteTask(t3.id);
   });
 
   it('persists to localStorage automatically', () => {

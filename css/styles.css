@@ -340,6 +340,7 @@ html[data-theme="dark"] .nav-item.active { color: var(--accent-strong); box-shad
 .badge-prio-low { background: var(--surface-3); color: var(--text-3); }
 .badge-overdue { background: var(--red-soft); color: var(--red); }
 .badge-today { background: var(--amber-soft); color: var(--amber); }
+.badge-soon { background: var(--amber-soft); color: var(--amber); }
 .badge-done { background: var(--green-soft); color: var(--green); }
 .badge-cat { background: var(--surface-3); }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
@@ -856,6 +857,21 @@ html[data-theme="dark"] .nav-item.active { color: var(--accent-strong); box-shad
 }
 .period-row:hover { background: var(--surface-2); }
 .period-row.now { border-color: var(--accent); background: var(--accent-soft, var(--surface-3)); }
+.upnext {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.upnext .un-icon { font-size: 16px; line-height: 1; }
+.upnext .un-main { display: flex; flex-direction: column; min-width: 0; }
+.upnext .un-strong { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.upnext .un-sub { font-size: 12px; color: var(--text-3); }
 .p-badge { font-weight: 800; font-size: 11px; color: var(--text-3); min-width: 28px; }
 .p-icon { font-size: 16px; }
 .p-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }

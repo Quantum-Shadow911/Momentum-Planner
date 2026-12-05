@@ -163,6 +163,9 @@
     if (task.status === 'completed') return `<span class="meta-txt">📅 ${H(Utils.fmtDateSmart(task.dueDate))}</span>`;
     if (n < 0) return `<span class="badge badge-overdue">⚠ ${Math.abs(n)}d overdue</span>`;
     if (n === 0) return `<span class="badge badge-today">Today${task.time ? ' · ' + H(Utils.fmtTime(task.time)) : ''}</span>`;
+    const when = task.time ? ' · ' + H(Utils.fmtTime(task.time)) : '';
+    if (n === 1) return `<span class="badge badge-soon">⏳ Tomorrow</span><span class="meta-txt">📅 ${H(Utils.fmtDateSmart(task.dueDate))}${when}</span>`;
+    if (n <= 3) return `<span class="badge badge-soon">⏳ in ${n} days</span><span class="meta-txt">📅 ${H(Utils.fmtDateSmart(task.dueDate))}${when}</span>`;
     return `<span class="meta-txt">📅 ${H(Utils.fmtDateSmart(task.dueDate))}${task.time ? ' · ' + H(Utils.fmtTime(task.time)) : ''}</span>`;
   }
 

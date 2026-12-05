@@ -301,10 +301,59 @@
     host.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => App.go(b.dataset.go)));
   }
 
+  /* 'Up next' banner: live countdown to the current or next period */
+  const DOW_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  function upNextBanner(classes, now) {
+    const dow = now.getDay();
+    const mins = now.getHours() * 60 + now.getMinutes();
+    for (const c of classes) {
+      const slot = (c.slots || []).find(s => s.day === dow);
+      if (slot && Utils.minutesOf(slot.start) <= mins && mins < Utils.minutesOf(slot.end)) {
+        const left = Utils.minutesOf(slot.end) - mins;
+        return bannerEl('🔔', 'In class: ' + periodLabel(c), 'ends in ' + left + ' min');
+      }
+    }
+    const later = [];
+    classes.forEach(c => (c.slots || []).forEach(s => {
+      if (s.day === dow && Utils.minutesOf(s.start) > mins) later.push({ c, s });
+    }));
+    later.sort((a, b) => Utils.minutesOf(a.s.start) - Utils.minutesOf(b.s.start));
+    if (later.length) {
+      const f = later[0];
+      return bannerEl('⏭️', 'Up next: ' + periodLabel(f.c),
+        'starts in ' + (Utils.minutesOf(f.s.start) - mins) + ' min at ' + Utils.fmtTime(f.s.start));
+    }
+    for (let i = 1; i <= 7; i++) {
+      const d = (dow + i) % 7;
+      const daySlots = [];
+      classes.forEach(c => (c.slots || []).forEach(s => { if (s.day === d) daySlots.push({ c, s }); }));
+      if (daySlots.length) {
+        daySlots.sort((a, b) => Utils.minutesOf(a.s.start) - Utils.minutesOf(b.s.start));
+        const f = daySlots[0];
+        return bannerEl('⏭️', 'Next: ' + DOW_LONG[d] + ' \u00b7 ' + periodLabel(f.c),
+          Utils.fmtTime(f.s.start) + ' \u00b7 in ' + i + ' day' + (i > 1 ? 's' : ''));
+      }
+    }
+    return null;
+  }
+  function periodLabel(c) {
+    return (c.period ? c.period + ' ' : '') + c.name;
+  }
+  function bannerEl(icon, strong, sub) {
+    const div = document.createElement('div');
+    div.className = 'upnext';
+    div.innerHTML = '<span class="un-icon">' + H(icon) + '</span>'
+      + '<span class="un-main"><span class="un-strong">' + H(strong) + '</span>'
+      + '<span class="un-sub">' + H(sub) + '</span></span>';
+    return div;
+  }
+
   /* Left panel: periods with classes; the current period is highlighted live */
   function buildPeriods(host, state, now) {
     const el = host.querySelector('#dashPeriods');
     const classes = [...state.classes].sort((a, b) => periodNum(a) - periodNum(b));
+    const banner = upNextBanner(classes, now);
+    if (banner) el.appendChild(banner);
     if (!classes.length) {
       el.innerHTML = `<div class="empty"><span class="empty-icon">🏫</span>No classes yet.<br>Add your periods in My Classes.</div>`;
     } else {

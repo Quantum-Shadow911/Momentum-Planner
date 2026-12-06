@@ -50,7 +50,7 @@
         reminderDefault: 30,
         hideCompleted: false,
         dailyLoadLimit: 180,
-        musicStyle: 'rainy-piano',
+        musicStyle: 'reading-rain',
         musicVolume: 0.35,
         studyCards: [],
         studyEssentials: {},
@@ -320,8 +320,10 @@
     out.reminderDefault = Utils.clamp(num(s.reminderDefault, 30), 0, 10080);
     out.hideCompleted = bool(s.hideCompleted);
     out.dailyLoadLimit = Utils.clamp(num(s.dailyLoadLimit, out.dailyLoadLimit || 180), 15, 720);
-    const MUSIC_STYLES = ['soft-piano', 'rainy-piano', 'warm-lofi'];
+    const MUSIC_STYLES = ['reading-rain', 'math-pulse', 'science-drift', 'writing-air', 'creative-keys', 'quiet-room'];
+    const oldStyle = { 'soft-piano': 'creative-keys', 'rainy-piano': 'reading-rain', 'warm-lofi': 'math-pulse' }[s.musicStyle];
     if (MUSIC_STYLES.includes(s.musicStyle)) out.musicStyle = s.musicStyle;
+    else if (oldStyle) out.musicStyle = oldStyle;
     out.musicVolume = Utils.clamp(num(s.musicVolume, out.musicVolume == null ? 0.35 : out.musicVolume), 0, 1);
     out.seeded = bool(s.seeded);
     if (Array.isArray(s.studyCards)) {

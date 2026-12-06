@@ -1,50 +1,53 @@
-/* Momentum — gentle, local study soundscapes. Audio only starts after a click. */
+/* Momentum — original, locally generated study soundscapes. Audio starts on click. */
 (function (global) {
   'use strict';
 
   const STYLES = [
-    { id: 'soft-piano', label: 'Soft piano', detail: 'Slow, warm piano notes' },
-    { id: 'rainy-piano', label: 'Rainy window', detail: 'Piano with a soft rain sound' },
-    { id: 'warm-lofi', label: 'Cozy lo-fi', detail: 'Mellow notes with a gentle low pulse' }
+    { id: 'reading-rain', label: 'Reading · soft rain', detail: 'Smooth, melody-free rain texture' },
+    { id: 'math-pulse', label: 'Math · steady pulse', detail: 'A gentle, even low pulse' },
+    { id: 'science-drift', label: 'Science · slow orbit', detail: 'Soft chords that change slowly' },
+    { id: 'writing-air', label: 'Writing · quiet air', detail: 'A very soft, melody-free sound bed' },
+    { id: 'creative-keys', label: 'Creative · drifting keys', detail: 'Sparse original notes with long pauses' },
+    { id: 'quiet-room', label: 'Any subject · quiet room', detail: 'Barely-there low room tone' }
   ];
+  const ALIASES = { 'soft-piano': 'creative-keys', 'rainy-piano': 'reading-rain', 'warm-lofi': 'math-pulse' };
   const CHORDS = [
-    [261.63, 329.63, 392.00, 523.25],
-    [220.00, 261.63, 329.63, 440.00],
-    [174.61, 220.00, 261.63, 349.23],
-    [196.00, 246.94, 293.66, 392.00]
+    [196.00, 246.94, 293.66, 392.00],
+    [174.61, 220.00, 261.63, 329.63],
+    [220.00, 261.63, 329.63, 392.00],
+    [196.00, 233.08, 293.66, 349.23],
+    [164.81, 196.00, 246.94, 329.63]
   ];
-  const MELODY = [0, 2, 1, 2, 3, 2, 1, 2];
-  let audio = null;
-  let master = null;
-  let noise = null;
-  let noiseFilter = null;
-  let noiseLevel = null;
-  let loop = null;
-  let playing = false;
-  let step = 0;
-  let style = 'rainy-piano';
-  let volume = 0.35;
+  const PROFILE = {
+    'reading-rain': { noise: 0.22, cutoff: 1150, notes: 'none' },
+    'math-pulse': { noise: 0.035, cutoff: 520, notes: 'pulse' },
+    'science-drift': { noise: 0.06, cutoff: 850, notes: 'pad' },
+    'writing-air': { noise: 0.10, cutoff: 700, notes: 'none' },
+    'creative-keys': { noise: 0.055, cutoff: 950, notes: 'keys' },
+    'quiet-room': { noise: 0.025, cutoff: 360, notes: 'none' }
+  };
 
-  function styleIsValid(value) {
-    return STYLES.some(item => item.id === value);
+  let audio = null, master = null, noise = null, noiseFilter = null, noiseLevel = null;
+  let loop = null, playing = false, step = 0;
+  let style = 'reading-rain', volume = 0.30;
+
+  function normalizeStyle(value) {
+    const normalized = ALIASES[value] || value;
+    return STYLES.some(item => item.id === normalized) ? normalized : 'reading-rain';
   }
 
   function updateButtons() {
     const button = global.document && global.document.getElementById('musicBtn');
     if (button) {
       button.innerHTML = '<span aria-hidden="true">' + (playing ? '♫' : '♪') + '</span><span class="btn-label">' + (playing ? 'Music on' : 'Music') + '</span>';
-      button.setAttribute('aria-label', playing ? 'Pause study music' : 'Start study music');
+      button.setAttribute('aria-label', playing ? 'Pause study sound' : 'Play study sound');
       button.setAttribute('aria-pressed', playing ? 'true' : 'false');
-      button.title = playing ? 'Pause study music' : 'Start study music';
+      button.title = playing ? 'Pause study sound' : 'Play study sound';
       button.classList.toggle('music-active', playing);
     }
     if (global.document) {
-      global.document.querySelectorAll('[data-music-label]').forEach(el => {
-        el.textContent = playing ? 'Pause music' : 'Play study music';
-      });
-      global.document.querySelectorAll('[data-music-status]').forEach(el => {
-        el.textContent = playing ? 'Music is playing' : 'Music is paused';
-      });
+      global.document.querySelectorAll('[data-music-label]').forEach(el => { el.textContent = playing ? 'Pause sound' : 'Play study sound'; });
+      global.document.querySelectorAll('[data-music-status]').forEach(el => { el.textContent = playing ? 'Sound is playing' : 'Sound is paused'; });
     }
   }
 
@@ -59,46 +62,49 @@
     return true;
   }
 
-  function playNote(frequency, when, strength) {
+  function makeTone(frequency, when, peak, duration, wave) {
     if (!audio || !master) return;
     const oscillator = audio.createOscillator();
-    const tone = audio.createBiquadFilter();
+    const filter = audio.createBiquadFilter();
     const envelope = audio.createGain();
-    oscillator.type = style === 'warm-lofi' ? 'triangle' : 'sine';
+    oscillator.type = wave || 'sine';
     oscillator.frequency.setValueAtTime(frequency, when);
-    tone.type = 'lowpass';
-    tone.frequency.setValueAtTime(style === 'warm-lofi' ? 1000 : 1700, when);
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(760, when);
     envelope.gain.setValueAtTime(0.0001, when);
-    envelope.gain.linearRampToValueAtTime(strength || 0.11, when + 0.12);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, when + 2.9);
-    oscillator.connect(tone);
-    tone.connect(envelope);
+    envelope.gain.linearRampToValueAtTime(peak, when + Math.min(1.8, duration * 0.32));
+    envelope.gain.setTargetAtTime(0.0001, when + duration * 0.45, duration * 0.2);
+    oscillator.connect(filter);
+    filter.connect(envelope);
     envelope.connect(master);
     oscillator.start(when);
-    oscillator.stop(when + 3);
-    oscillator.onended = () => {
-      oscillator.disconnect();
-      tone.disconnect();
-      envelope.disconnect();
-    };
+    oscillator.stop(when + duration + 1);
+    oscillator.onended = () => { oscillator.disconnect(); filter.disconnect(); envelope.disconnect(); };
   }
 
   function tick() {
     if (!playing || !audio) return;
-    const chord = CHORDS[Math.floor(step / MELODY.length) % CHORDS.length];
-    const note = chord[MELODY[step % MELODY.length]];
     const now = audio.currentTime + 0.04;
-    playNote(note, now, 0.12);
-    if (step % 2 === 0) playNote(note * 1.5, now + 0.12, 0.035);
-    if (style === 'warm-lofi' && step % 4 === 0) {
-      playNote(chord[0] / 2, now, 0.045);
+    const profile = PROFILE[style];
+    if (profile.notes === 'pulse') {
+      // A soft rounded throb, not a drumbeat or melody.
+      const f = step % 4 === 0 ? 110 : 82.41;
+      makeTone(f, now, 0.018, 0.75, 'sine');
+    } else if (profile.notes === 'pad' && step % 4 === 0) {
+      const chord = CHORDS[Math.floor(step / 4) % CHORDS.length];
+      chord.slice(0, 3).forEach((frequency, i) => makeTone(frequency, now + i * 0.16, 0.012, 11, 'sine'));
+    } else if (profile.notes === 'keys' && step % 3 === 0) {
+      const chord = CHORDS[Math.floor(step / 3) % CHORDS.length];
+      const note = chord[(step / 3) % 4];
+      makeTone(note, now, 0.025, 4.2, 'triangle');
+      if (step % 6 === 0) makeTone(note * 1.5, now + 0.24, 0.008, 5.2, 'sine');
     }
     step += 1;
   }
 
-  function startRain() {
-    if (!audio || !master || noise) return;
-    const seconds = 6;
+  function startTexture() {
+    if (!audio || noise) return;
+    const seconds = 12;
     const buffer = audio.createBuffer(1, Math.floor(audio.sampleRate * seconds), audio.sampleRate);
     const data = buffer.getChannelData(0);
     let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
@@ -110,75 +116,62 @@
       b3 = 0.86650 * b3 + white * 0.3104856;
       b4 = 0.55000 * b4 + white * 0.5329522;
       b5 = -0.7616 * b5 - white * 0.0168980;
-      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+      data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.10;
       b6 = white * 0.115926;
     }
+    const profile = PROFILE[style];
     noise = audio.createBufferSource();
     noise.buffer = buffer;
     noise.loop = true;
     noiseFilter = audio.createBiquadFilter();
     noiseFilter.type = 'lowpass';
-    noiseFilter.frequency.value = 1050;
+    noiseFilter.frequency.value = profile.cutoff;
     noiseLevel = audio.createGain();
-    noiseLevel.gain.value = style === 'rainy-piano' ? 0.7 : 0.24;
+    noiseLevel.gain.value = profile.noise;
     noise.connect(noiseFilter);
     noiseFilter.connect(noiseLevel);
     noiseLevel.connect(master);
     noise.start();
   }
 
-  function stopRain() {
+  function stopTexture() {
     if (!noise) return;
-    const oldNoise = noise;
-    const oldFilter = noiseFilter;
-    const oldLevel = noiseLevel;
-    noise = null;
-    noiseFilter = null;
-    noiseLevel = null;
+    const oldNoise = noise, oldFilter = noiseFilter, oldLevel = noiseLevel;
+    noise = null; noiseFilter = null; noiseLevel = null;
     try {
       const now = audio.currentTime;
       oldLevel.gain.cancelScheduledValues(now);
       oldLevel.gain.setValueAtTime(Math.max(oldLevel.gain.value, 0.0001), now);
-      oldLevel.gain.linearRampToValueAtTime(0.0001, now + 0.3);
-      oldNoise.stop(now + 0.32);
-      oldNoise.onended = () => {
-        oldNoise.disconnect();
-        oldFilter.disconnect();
-        oldLevel.disconnect();
-      };
-    } catch (error) {
-      try { oldNoise.disconnect(); oldFilter.disconnect(); oldLevel.disconnect(); } catch (ignored) {}
-    }
+      oldLevel.gain.linearRampToValueAtTime(0.0001, now + 0.25);
+      oldNoise.stop(now + 0.28);
+      oldNoise.onended = () => { oldNoise.disconnect(); oldFilter.disconnect(); oldLevel.disconnect(); };
+    } catch (error) { try { oldNoise.disconnect(); oldFilter.disconnect(); oldLevel.disconnect(); } catch (ignored) {} }
   }
 
   async function start() {
     if (playing) return true;
     try {
       if (!ensureAudio()) {
-        if (global.UI) UI.toast('warning', 'Study music is unavailable', 'This browser does not support built-in audio.');
+        if (global.UI) UI.toast('warning', 'Study sound is unavailable', 'This browser does not support built-in audio.');
         return false;
       }
       await audio.resume();
       playing = audio.state === 'running';
-      if (!playing) {
-        if (global.UI) UI.toast('warning', 'Study music could not start', 'Check that this browser can play sound.');
-        updateButtons();
-        return false;
-      }
+      if (!playing) { updateButtons(); return false; }
       step = 0;
       const now = audio.currentTime;
       master.gain.cancelScheduledValues(now);
       master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), now);
-      master.gain.linearRampToValueAtTime(volume * 0.75, now + 0.8);
-      if (style !== 'soft-piano') startRain();
+      master.gain.linearRampToValueAtTime(volume * 0.55, now + 1.4);
+      startTexture();
       tick();
-      loop = global.setInterval(tick, 1450);
+      loop = global.setInterval(tick, 2600);
       updateButtons();
       return true;
     } catch (error) {
       playing = false;
       updateButtons();
-      if (global.UI) UI.toast('warning', 'Study music could not start', 'Check that this browser can play sound.');
+      if (global.UI) UI.toast('warning', 'Study sound could not start', 'Check that this browser can play sound.');
       return false;
     }
   }
@@ -190,30 +183,24 @@
       const now = audio.currentTime;
       master.gain.cancelScheduledValues(now);
       master.gain.setValueAtTime(Math.max(master.gain.value, 0.0001), now);
-      master.gain.linearRampToValueAtTime(0.0001, now + 0.35);
-      stopRain();
+      master.gain.linearRampToValueAtTime(0.0001, now + 0.45);
+      stopTexture();
     }
     playing = false;
     updateButtons();
-    global.setTimeout(() => {
-      if (!playing && audio && audio.state === 'running') audio.suspend().catch(() => {});
-    }, 450);
+    global.setTimeout(() => { if (!playing && audio && audio.state === 'running') audio.suspend().catch(() => {}); }, 550);
     return false;
   }
 
-  async function toggle() {
-    return playing ? stop() : start();
-  }
+  async function toggle() { return playing ? stop() : start(); }
 
   function setStyle(next) {
-    if (!styleIsValid(next) || next === style) return;
-    style = next;
+    const chosen = normalizeStyle(next);
+    if (chosen === style) return;
+    style = chosen;
     if (playing) {
-      if (style === 'soft-piano') stopRain();
-      else if (noise && noiseLevel) {
-        noiseLevel.gain.setTargetAtTime(style === 'rainy-piano' ? 0.7 : 0.24, audio.currentTime, 0.25);
-      } else startRain();
-      step = 0;
+      stopTexture();
+      global.setTimeout(() => { if (playing) { startTexture(); tick(); } }, 300);
     }
     updateButtons();
   }
@@ -222,32 +209,20 @@
     const value = Number(next);
     if (!Number.isFinite(value)) return;
     volume = Math.max(0, Math.min(1, value));
-    if (audio && master) {
-      master.gain.setTargetAtTime(playing ? volume * 0.75 : 0.0001, audio.currentTime, 0.12);
-    }
+    if (audio && master) master.gain.setTargetAtTime(playing ? volume * 0.55 : 0.0001, audio.currentTime, 0.18);
   }
 
   function syncSettings() {
     const settings = global.Store && Store.get() && Store.get().settings;
     if (settings) {
-      if (styleIsValid(settings.musicStyle)) setStyle(settings.musicStyle);
+      setStyle(settings.musicStyle || style);
       if (Number.isFinite(Number(settings.musicVolume))) setVolume(settings.musicVolume);
     }
     updateButtons();
   }
 
-  function isPlaying() { return playing; }
-  function currentStyle() { return style; }
-
   global.Music = {
-    styles: STYLES.slice(),
-    start,
-    stop,
-    toggle,
-    setStyle,
-    setVolume,
-    syncSettings,
-    isPlaying,
-    currentStyle
+    styles: STYLES.slice(), normalizeStyle, start, stop, toggle, setStyle, setVolume,
+    syncSettings, isPlaying: () => playing, currentStyle: () => style
   };
 })(typeof window !== 'undefined' ? window : globalThis);

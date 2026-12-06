@@ -156,6 +156,7 @@
     const prof = Auth.sessionProfile();
     const notifState = global.Reminders.notificationState();
     const cfg = s.ai || { enabled: false, baseUrl: 'https://api.mistral.ai/v1', model: 'mistral-small-latest', apiKey: '' };
+    const musicStyle = global.Music ? Music.normalizeStyle(s.musicStyle) : (s.musicStyle || 'reading-rain');
 
     host.innerHTML = `
       <div class="page-head">
@@ -167,20 +168,23 @@
           <div class="music-settings-mark" aria-hidden="true">♫</div>
           <div>
             <div class="card-title" id="musicSettingsTitle" style="margin-bottom:5px">🎧 Study music</div>
-            <div class="muted small">Soft sounds for a quiet study space. Music only plays when you press play.</div>
-            <div class="music-status small" data-music-status>Music is paused</div>
+            <div class="muted small">Original, lyric-free sounds. There isn’t one sound that works best for everyone.</div>
+            <div class="music-status small" data-music-status>Sound is paused</div>
           </div>
         </div>
         <div class="music-settings-controls">
           <div class="field">
-            <label for="musicStyle">Choose a sound</label>
+            <label for="musicStyle">Choose for your work</label>
             <select class="select" id="musicStyle">
-              <option value="soft-piano" ${s.musicStyle === 'soft-piano' ? 'selected' : ''}>🎹 Soft piano</option>
-              <option value="rainy-piano" ${s.musicStyle === 'rainy-piano' ? 'selected' : ''}>🌧️ Rainy window</option>
-              <option value="warm-lofi" ${s.musicStyle === 'warm-lofi' ? 'selected' : ''}>☁️ Cozy lo-fi</option>
+              <option value="reading-rain" ${musicStyle === 'reading-rain' ? 'selected' : ''}>📖 Reading · soft rain</option>
+              <option value="math-pulse" ${musicStyle === 'math-pulse' ? 'selected' : ''}>➗ Math · steady pulse</option>
+              <option value="science-drift" ${musicStyle === 'science-drift' ? 'selected' : ''}>🧪 Science · slow orbit</option>
+              <option value="writing-air" ${musicStyle === 'writing-air' ? 'selected' : ''}>✍️ Writing · quiet air</option>
+              <option value="creative-keys" ${musicStyle === 'creative-keys' ? 'selected' : ''}>🎨 Creative · drifting keys</option>
+              <option value="quiet-room" ${musicStyle === 'quiet-room' ? 'selected' : ''}>🌙 Any subject · quiet room</option>
             </select>
           </div>
-          <button class="btn btn-primary music-settings-toggle" type="button" data-music-label>Play study music</button>
+          <button class="btn btn-primary music-settings-toggle" type="button" data-music-label>Play study sound</button>
           <div class="music-volume">
             <label for="musicVolume">Volume <span id="musicVolumeValue">${Math.round(s.musicVolume * 100)}%</span></label>
             <input id="musicVolume" type="range" min="0" max="1" step="0.05" value="${s.musicVolume}" aria-label="Study music volume">

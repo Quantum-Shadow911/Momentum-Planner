@@ -156,7 +156,7 @@
     const prof = Auth.sessionProfile();
     const notifState = global.Reminders.notificationState();
     const cfg = s.ai || { enabled: false, baseUrl: 'https://api.mistral.ai/v1', model: 'mistral-small-latest', apiKey: '' };
-    const musicStyle = global.Music ? Music.normalizeStyle(s.musicStyle) : (s.musicStyle || 'reading-rain');
+    const musicStyle = global.Music ? Music.normalizeStyle(s.musicStyle) : (s.musicStyle || 'reading-piano');
 
     host.innerHTML = `
       <div class="page-head">
@@ -168,7 +168,7 @@
           <div class="music-settings-mark" aria-hidden="true">♫</div>
           <div>
             <div class="card-title" id="musicSettingsTitle" style="margin-bottom:5px">🎧 Study music</div>
-            <div class="muted small">Original, lyric-free sounds. There isn’t one sound that works best for everyone.</div>
+            <div class="muted small">Original instrumental music—no copied songs or lyrics. Pick a sound you enjoy.</div>
             <div class="music-status small" data-music-status>Sound is paused</div>
           </div>
         </div>
@@ -176,11 +176,11 @@
           <div class="field">
             <label for="musicStyle">Choose for your work</label>
             <select class="select" id="musicStyle">
-              <option value="reading-rain" ${musicStyle === 'reading-rain' ? 'selected' : ''}>📖 Reading · soft rain</option>
-              <option value="math-pulse" ${musicStyle === 'math-pulse' ? 'selected' : ''}>➗ Math · steady pulse</option>
-              <option value="science-drift" ${musicStyle === 'science-drift' ? 'selected' : ''}>🧪 Science · slow orbit</option>
-              <option value="writing-air" ${musicStyle === 'writing-air' ? 'selected' : ''}>✍️ Writing · quiet air</option>
-              <option value="creative-keys" ${musicStyle === 'creative-keys' ? 'selected' : ''}>🎨 Creative · drifting keys</option>
+              <option value="reading-piano" ${musicStyle === 'reading-piano' ? 'selected' : ''}>📖 Reading · mellow piano</option>
+              <option value="math-groove" ${musicStyle === 'math-groove' ? 'selected' : ''}>➗ Math · mellow groove</option>
+              <option value="science-melody" ${musicStyle === 'science-melody' ? 'selected' : ''}>🧪 Science · floating melody</option>
+              <option value="writing-piano" ${musicStyle === 'writing-piano' ? 'selected' : ''}>✍️ Writing · soft piano</option>
+              <option value="creative-mallet" ${musicStyle === 'creative-mallet' ? 'selected' : ''}>🎨 Creative · bright mallets</option>
               <option value="quiet-room" ${musicStyle === 'quiet-room' ? 'selected' : ''}>🌙 Any subject · quiet room</option>
             </select>
           </div>

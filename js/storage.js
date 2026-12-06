@@ -50,7 +50,7 @@
         reminderDefault: 30,
         hideCompleted: false,
         dailyLoadLimit: 180,
-        musicStyle: 'reading-rain',
+        musicStyle: 'reading-piano',
         musicVolume: 0.35,
         studyCards: [],
         studyEssentials: {},
@@ -320,8 +320,8 @@
     out.reminderDefault = Utils.clamp(num(s.reminderDefault, 30), 0, 10080);
     out.hideCompleted = bool(s.hideCompleted);
     out.dailyLoadLimit = Utils.clamp(num(s.dailyLoadLimit, out.dailyLoadLimit || 180), 15, 720);
-    const MUSIC_STYLES = ['reading-rain', 'math-pulse', 'science-drift', 'writing-air', 'creative-keys', 'quiet-room'];
-    const oldStyle = { 'soft-piano': 'creative-keys', 'rainy-piano': 'reading-rain', 'warm-lofi': 'math-pulse' }[s.musicStyle];
+    const MUSIC_STYLES = ['reading-piano', 'math-groove', 'science-melody', 'writing-piano', 'creative-mallet', 'quiet-room'];
+    const oldStyle = { 'soft-piano': 'reading-piano', 'rainy-piano': 'reading-piano', 'warm-lofi': 'math-groove', 'reading-rain': 'reading-piano', 'math-pulse': 'math-groove', 'science-drift': 'science-melody', 'writing-air': 'writing-piano', 'creative-keys': 'creative-mallet' }[s.musicStyle];
     if (MUSIC_STYLES.includes(s.musicStyle)) out.musicStyle = s.musicStyle;
     else if (oldStyle) out.musicStyle = oldStyle;
     out.musicVolume = Utils.clamp(num(s.musicVolume, out.musicVolume == null ? 0.35 : out.musicVolume), 0, 1);

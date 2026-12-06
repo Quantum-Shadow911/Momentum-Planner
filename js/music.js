@@ -3,14 +3,14 @@
   'use strict';
 
   const STYLES = [
-    { id: 'reading-rain', label: 'Reading · soft rain', detail: 'Smooth, melody-free rain texture' },
-    { id: 'math-pulse', label: 'Math · steady pulse', detail: 'A gentle, even low pulse' },
-    { id: 'science-drift', label: 'Science · slow orbit', detail: 'Soft chords that change slowly' },
-    { id: 'writing-air', label: 'Writing · quiet air', detail: 'A very soft, melody-free sound bed' },
-    { id: 'creative-keys', label: 'Creative · drifting keys', detail: 'Sparse original notes with long pauses' },
-    { id: 'quiet-room', label: 'Any subject · quiet room', detail: 'Barely-there low room tone' }
+    { id: 'reading-piano', label: 'Reading · mellow piano', detail: 'A gentle original piano-like tune' },
+    { id: 'math-groove', label: 'Math · mellow groove', detail: 'A clear melody over a steady soft beat' },
+    { id: 'science-melody', label: 'Science · floating melody', detail: 'Slow chords with a simple tune' },
+    { id: 'writing-piano', label: 'Writing · soft piano', detail: 'A calm, lyric-free piano melody' },
+    { id: 'creative-mallet', label: 'Creative · bright mallets', detail: 'Warm, rounded notes and chords' },
+    { id: 'quiet-room', label: 'Any subject · quiet room', detail: 'A melody-free soft background' }
   ];
-  const ALIASES = { 'soft-piano': 'creative-keys', 'rainy-piano': 'reading-rain', 'warm-lofi': 'math-pulse' };
+  const ALIASES = { 'soft-piano': 'reading-piano', 'rainy-piano': 'reading-piano', 'warm-lofi': 'math-groove', 'reading-rain': 'reading-piano', 'math-pulse': 'math-groove', 'science-drift': 'science-melody', 'writing-air': 'writing-piano', 'creative-keys': 'creative-mallet' };
   const CHORDS = [
     [196.00, 246.94, 293.66, 392.00],
     [174.61, 220.00, 261.63, 329.63],
@@ -19,21 +19,29 @@
     [164.81, 196.00, 246.94, 329.63]
   ];
   const PROFILE = {
-    'reading-rain': { noise: 0.22, cutoff: 1150, notes: 'none' },
-    'math-pulse': { noise: 0.035, cutoff: 520, notes: 'pulse' },
-    'science-drift': { noise: 0.06, cutoff: 850, notes: 'pad' },
-    'writing-air': { noise: 0.10, cutoff: 700, notes: 'none' },
-    'creative-keys': { noise: 0.055, cutoff: 950, notes: 'keys' },
-    'quiet-room': { noise: 0.025, cutoff: 360, notes: 'none' }
+    'reading-piano': { noise: 0.006, cutoff: 1300, tempo: 76, color: 'piano' },
+    'math-groove': { noise: 0.002, cutoff: 1000, tempo: 92, color: 'plucky' },
+    'science-melody': { noise: 0.004, cutoff: 1100, tempo: 68, color: 'pad' },
+    'writing-piano': { noise: 0.002, cutoff: 900, tempo: 70, color: 'piano' },
+    'creative-mallet': { noise: 0.002, cutoff: 1500, tempo: 84, color: 'mallet' },
+    'quiet-room': { noise: 0.025, cutoff: 360, tempo: 60, color: 'none' }
+  };
+  const SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+  const TUNES = {
+    'reading-piano': [4, 2, 1, 2, 4, 5, 4, 2],
+    'math-groove': [0, 2, 4, 2, 3, 4, 2, 1],
+    'science-melody': [4, 5, 4, 2, 3, 4, 2, 1],
+    'writing-piano': [2, 4, 5, 4, 2, 1, 2, 0],
+    'creative-mallet': [4, 5, 7, 5, 4, 2, 3, 4]
   };
 
   let audio = null, master = null, noise = null, noiseFilter = null, noiseLevel = null;
   let loop = null, playing = false, step = 0;
-  let style = 'reading-rain', volume = 0.30;
+  let style = 'reading-piano', volume = 0.34;
 
   function normalizeStyle(value) {
     const normalized = ALIASES[value] || value;
-    return STYLES.some(item => item.id === normalized) ? normalized : 'reading-rain';
+    return STYLES.some(item => item.id === normalized) ? normalized : 'reading-piano';
   }
 
   function updateButtons() {
@@ -70,10 +78,11 @@
     oscillator.type = wave || 'sine';
     oscillator.frequency.setValueAtTime(frequency, when);
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(760, when);
+    filter.frequency.setValueAtTime(wave === 'triangle' ? 2100 : 1450, when);
     envelope.gain.setValueAtTime(0.0001, when);
-    envelope.gain.linearRampToValueAtTime(peak, when + Math.min(1.8, duration * 0.32));
-    envelope.gain.setTargetAtTime(0.0001, when + duration * 0.45, duration * 0.2);
+    envelope.gain.linearRampToValueAtTime(peak, when + Math.min(0.16, duration * 0.18));
+    envelope.gain.exponentialRampToValueAtTime(Math.max(peak * 0.35, 0.0002), when + Math.max(0.3, duration * 0.32));
+    envelope.gain.setTargetAtTime(0.0001, when + duration * 0.5, duration * 0.18);
     oscillator.connect(filter);
     filter.connect(envelope);
     envelope.connect(master);
@@ -86,19 +95,22 @@
     if (!playing || !audio) return;
     const now = audio.currentTime + 0.04;
     const profile = PROFILE[style];
-    if (profile.notes === 'pulse') {
-      // A soft rounded throb, not a drumbeat or melody.
-      const f = step % 4 === 0 ? 110 : 82.41;
-      makeTone(f, now, 0.018, 0.75, 'sine');
-    } else if (profile.notes === 'pad' && step % 4 === 0) {
-      const chord = CHORDS[Math.floor(step / 4) % CHORDS.length];
-      chord.slice(0, 3).forEach((frequency, i) => makeTone(frequency, now + i * 0.16, 0.012, 11, 'sine'));
-    } else if (profile.notes === 'keys' && step % 3 === 0) {
-      const chord = CHORDS[Math.floor(step / 3) % CHORDS.length];
-      const note = chord[(step / 3) % 4];
-      makeTone(note, now, 0.025, 4.2, 'triangle');
-      if (step % 6 === 0) makeTone(note * 1.5, now + 0.24, 0.008, 5.2, 'sine');
+    const beat = step % 8, bar = Math.floor(step / 8);
+    const chord = CHORDS[bar % CHORDS.length];
+    if (beat === 0) {
+      const chordLevel = profile.color === 'pad' ? 0.055 : 0.038;
+      chord.slice(0, 3).forEach((frequency, i) => makeTone(frequency, now + i * 0.035, chordLevel, profile.color === 'pad' ? 3.4 : 1.8, 'triangle'));
+      makeTone(chord[0] / 2, now, 0.05, 1.1, 'sine');
     }
+    const tune = TUNES[style];
+    if (tune) {
+      const degree = tune[beat];
+      const frequency = SCALE[degree] * (profile.color === 'pad' && beat > 5 ? 2 : 1);
+      const wave = profile.color === 'piano' ? 'triangle' : 'sine';
+      const peak = profile.color === 'mallet' ? 0.085 : profile.color === 'plucky' ? 0.065 : 0.058;
+      makeTone(frequency, now, peak, profile.color === 'pad' ? 1.25 : 0.82, wave);
+    }
+    if (profile.color === 'plucky' && (beat === 2 || beat === 6)) makeTone(82.41, now, 0.045, 0.48, 'sine');
     step += 1;
   }
 
@@ -165,7 +177,7 @@
       master.gain.linearRampToValueAtTime(volume * 0.55, now + 1.4);
       startTexture();
       tick();
-      loop = global.setInterval(tick, 2600);
+      loop = global.setInterval(tick, 60000 / PROFILE[style].tempo);
       updateButtons();
       return true;
     } catch (error) {
@@ -200,7 +212,8 @@
     style = chosen;
     if (playing) {
       stopTexture();
-      global.setTimeout(() => { if (playing) { startTexture(); tick(); } }, 300);
+      if (loop) global.clearInterval(loop);
+      global.setTimeout(() => { if (playing) { startTexture(); tick(); loop = global.setInterval(tick, 60000 / PROFILE[style].tempo); } }, 300);
     }
     updateButtons();
   }

@@ -46,7 +46,7 @@ npm run test:watch
 | **Smart prioritization** | Weighted scoring: deadline proximity, overdue boost, assigned priority, in-progress momentum, quick-win bonus, long-task drag for far-out work, dependency blocking (blocked tasks are never recommended) |
 | **Analytics** | 14-day completion trend (line), overall completion (donut), category & project progress (bars), per-class progress, study time trend (hours of completed sessions), 7-day workload chart with over-limit warnings, submission pipeline, completion-by-weekday history, open-tasks-by-priority — all computed from real saved data |
 | **Reminders** | Per-task reminder times + app-wide default; in-app toasts always; real device notifications only after explicit browser permission (status shown honestly in Settings) |
-| **Inbox** | Quick capture without deadlines: undated tasks collect in the Assignment Inbox until you schedule them |
+| **To-do list** | One place for schoolwork, home tasks and everything else, with filters for dates, classes and progress |
 | **Data reliability** | Autosave to localStorage on every change, schema validation on load, 5 rolling automatic snapshots with one-click restore, JSON export/import, trash with restore for every item type, "delete all" behind confirmation |
 
 ## Keyboard shortcuts

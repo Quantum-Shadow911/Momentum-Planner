@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Momentum">
-<link rel="stylesheet" href="css/styles.css?v=2.8.1">
+<link rel="stylesheet" href="css/styles.css?v=2.8.3">
 </head>
 <body>
 <div id="app">
@@ -36,7 +36,7 @@
 
   <div class="main">
     <header class="topbar">
-      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">☰</button>
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false" title="Open navigation">☰</button>
       <div class="topbar-title" id="topbarTitle">Dashboard</div>
       <div class="topbar-actions">
         <button class="btn btn-ghost topbar-music" id="musicBtn" aria-label="Start study music" aria-pressed="false" title="Start study music">
@@ -48,6 +48,15 @@
     </header>
     <main class="view-host" id="viewHost" tabindex="-1"></main>
   </div>
+
+<nav class="mobile-nav" id="mobileNav" aria-label="Quick navigation">
+  <button class="mobile-nav-item" type="button" data-mobile-view="dashboard" aria-label="Today"><span aria-hidden="true">🏠</span><small>Today</small></button>
+  <button class="mobile-nav-item" type="button" data-mobile-view="tasks" aria-label="To-do list"><span aria-hidden="true">✅</span><small>To-do</small></button>
+  <button class="mobile-nav-item" type="button" data-mobile-view="classes" aria-label="My classes"><span aria-hidden="true">📘</span><small>Classes</small></button>
+  <button class="mobile-nav-item" type="button" data-mobile-view="study" aria-label="Study Studio"><span aria-hidden="true">🧠</span><small>Study</small></button>
+  <button class="mobile-nav-item" type="button" data-mobile-action="menu" aria-label="Open all pages"><span aria-hidden="true">☰</span><small>More</small></button>
+</nav>
+<button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="Close navigation" hidden></button>
 </div>
 
 <div id="modalRoot"></div>
@@ -60,30 +69,30 @@
   </div>
 </div>
 
-<script src="js/utils.js?v=2.8.1"></script>
-<script src="js/auth.js?v=2.8.1"></script>
-<script src="js/storage.js?v=2.8.1"></script>
-<script src="js/store.js?v=2.8.1"></script>
-<script src="js/priority.js?v=2.8.1"></script>
-<script src="js/planner.js?v=2.8.1"></script>
-  <script src="js/ai.js?v=2.8.1"></script>
-<script src="js/timer.js?v=2.8.1"></script>
-<script src="js/music.js?v=2.8.1"></script>
-<script src="js/charts.js?v=2.8.1"></script>
-<script src="js/reminders.js?v=2.8.1"></script>
-<script src="js/ui.js?v=2.8.1"></script>
-<script src="js/views/dashboard.js?v=2.8.1"></script>
-<script src="js/views/classes.js?v=2.8.1"></script>
-<script src="js/views/activities.js?v=2.8.1"></script>
-<script src="js/views/exams.js?v=2.8.1"></script>
-<script src="js/views/tasks.js?v=2.8.1"></script>
-<script src="js/views/dates.js?v=2.8.1"></script>
-<script src="js/views/daily.js?v=2.8.1"></script>
-<script src="js/views/monthly.js?v=2.8.1"></script>
-<script src="js/views/agenda.js?v=2.8.1"></script>
-<script src="js/views/analytics.js?v=2.8.1"></script>
-<script src="js/views/study.js?v=2.8.1"></script>
-<script src="js/views/settings.js?v=2.8.1"></script>
-<script src="js/app.js?v=2.8.1"></script>
+<script src="js/utils.js?v=2.8.3"></script>
+<script src="js/auth.js?v=2.8.3"></script>
+<script src="js/storage.js?v=2.8.3"></script>
+<script src="js/store.js?v=2.8.3"></script>
+<script src="js/priority.js?v=2.8.3"></script>
+<script src="js/planner.js?v=2.8.3"></script>
+  <script src="js/ai.js?v=2.8.3"></script>
+<script src="js/timer.js?v=2.8.3"></script>
+<script src="js/music.js?v=2.8.3"></script>
+<script src="js/charts.js?v=2.8.3"></script>
+<script src="js/reminders.js?v=2.8.3"></script>
+<script src="js/ui.js?v=2.8.3"></script>
+<script src="js/views/dashboard.js?v=2.8.3"></script>
+<script src="js/views/classes.js?v=2.8.3"></script>
+<script src="js/views/activities.js?v=2.8.3"></script>
+<script src="js/views/exams.js?v=2.8.3"></script>
+<script src="js/views/tasks.js?v=2.8.3"></script>
+<script src="js/views/dates.js?v=2.8.3"></script>
+<script src="js/views/daily.js?v=2.8.3"></script>
+<script src="js/views/monthly.js?v=2.8.3"></script>
+<script src="js/views/agenda.js?v=2.8.3"></script>
+<script src="js/views/analytics.js?v=2.8.3"></script>
+<script src="js/views/study.js?v=2.8.3"></script>
+<script src="js/views/settings.js?v=2.8.3"></script>
+<script src="js/app.js?v=2.8.3"></script>
 </body>
 </html>

@@ -81,7 +81,7 @@
       <div class="dash-grid">
         <div class="dash-main stack">
           <div class="card">
-            <div class="card-title"><span>✅ Today’s checklist</span><button class="link-btn" data-go="daily">Open my day →</button></div>
+            <div class="card-title"><span>✅ Today’s to-do list</span><button class="link-btn" data-go="daily">Open my day →</button></div>
             <div class="today-col" id="dashToday"></div>
           </div>
           ${overdue.length ? `

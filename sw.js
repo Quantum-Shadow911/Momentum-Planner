@@ -1,7 +1,6 @@
-/* Momentum service worker — makes the planner installable and fast.
-   Strategy: network-first for page navigations (updates arrive on reload),
-   stale-while-revalidate for other assets. */
-const CACHE = 'momentum-v2.8.1';
+/* Momentum service worker — keeps the planner installable and current.
+   Pages and app code use the network first, with cached files as an offline fallback. */
+const CACHE = 'momentum-v2.8.3';
 const CORE = [
   './',
   './index.html',
@@ -44,6 +43,23 @@ self.addEventListener('fetch', (e) => {
           return res;
         })
         .catch(() => caches.match('./').then((r) => r || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  const isAppCode = req.destination === 'script' || req.destination === 'style'
+    || /\.(?:js|css)$/.test(url.pathname);
+  if (isAppCode) {
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
     );
     return;
   }

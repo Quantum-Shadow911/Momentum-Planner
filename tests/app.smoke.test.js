@@ -78,16 +78,16 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.8.1');
-    expect(Store.get().settings.lastVersion).toBe('2.8.1');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.8.3');
+    expect(Store.get().settings.lastVersion).toBe('2.8.3');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
-    expect(document.querySelectorAll('.nav-item').length).toBe(12);
+    expect(document.querySelectorAll('.nav-item').length).toBe(11);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
     expect(navViews).toContain('dates');
     expect(navViews).toContain('study');
     expect(navViews).not.toContain('monthly');
     expect(document.getElementById('viewHost').innerHTML).toContain('Your next step');
-    expect(document.getElementById('viewHost').innerHTML).toContain('Today’s checklist');
+    expect(document.getElementById('viewHost').innerHTML).toContain('Today’s to-do list');
     expect(document.getElementById('viewHost').innerHTML).toContain('Clubs &amp; events');
   });
 
@@ -349,21 +349,26 @@ describe('theme & interactions', () => {
     App.setTheme('light');
   });
 
-  it('nav Inbox opens a dedicated Inbox page (regression: mapping ran after the view guard)', () => {
-    document.querySelector('[data-view="inbox"]').click();
-    expect(document.getElementById('topbarTitle').textContent).toBe('Inbox');
-    expect(document.querySelector('#viewHost h2').textContent).toBe('📥 Inbox');
-    expect(document.querySelector('#fStatus').value).toBe('undated');
+  it('Overview has one clear to-do list and no duplicate Inbox entry', () => {
+    const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
+    expect(navViews).toContain('dashboard');
+    expect(navViews).toContain('tasks');
+    expect(navViews).not.toContain('inbox');
+    document.querySelector('[data-view="tasks"]').click();
+    expect(document.getElementById('topbarTitle').textContent).toBe('To-do list');
+    expect(document.querySelector('#viewHost h2').textContent).toBe('To-do list');
     expect(document.getElementById('taskList')).toBeTruthy();
   });
 
-  it('undated tasks appear in the Inbox; Other Responsibilities is its own page for non-school tasks', () => {
+  it('undated tasks stay in the to-do list; Home & other tasks has its own page', () => {
     Store.saveTask({ title: 'Captured idea', dueDate: null, startDate: null, time: null });
-    document.querySelector('[data-view="inbox"]').click();
+    document.querySelector('[data-view="tasks"]').click();
+    document.getElementById('fStatus').value = 'undated';
+    document.getElementById('fStatus').dispatchEvent(new dom.window.Event('change', { bubbles: true }));
     expect(document.getElementById('taskList').textContent).toContain('Captured idea');
     document.querySelector('[data-view="personal"]').click();
-    expect(document.getElementById('topbarTitle').textContent).toBe('Other Responsibilities');
-    expect(document.querySelector('#viewHost h2').textContent).toBe('🏠 Other Responsibilities');
+    expect(document.getElementById('topbarTitle').textContent).toBe('Home & other tasks');
+    expect(document.querySelector('#viewHost h2').textContent).toBe('🏡 Home & other tasks');
     expect(document.querySelector('#fStatus').value).toBe('open');
     expect(document.querySelector('#fCls').value).toBe('none');
   });

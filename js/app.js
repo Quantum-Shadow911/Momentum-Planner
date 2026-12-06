@@ -4,15 +4,14 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.8.1';
+  const APP_VERSION = '2.8.3';
 
   const NAV = [
     { section: 'Overview' },
     { id: 'dashboard', icon: '🏠', label: 'Today' },
-    { id: 'inbox', icon: '📥', label: 'Inbox' },
+    { id: 'tasks', icon: '✅', label: 'To-do list' },
     { section: 'School' },
     { id: 'classes', icon: '📘', label: 'My classes' },
-    { id: 'tasks', icon: '✅', label: 'Tasks & homework' },
     { id: 'exams', icon: '📄', label: 'Tests & projects' },
     { id: 'study', icon: '🧠', label: 'Study Studio' },
     { section: 'Plan' },
@@ -28,6 +27,46 @@
 
   let currentView = 'dashboard';
 
+  function closeSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    const menuBtn = document.getElementById('menuBtn');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (sidebar) sidebar.classList.remove('open');
+    if (menuBtn) {
+      menuBtn.setAttribute('aria-expanded', 'false');
+      menuBtn.setAttribute('aria-label', 'Open navigation');
+      menuBtn.title = 'Open navigation';
+    }
+    if (backdrop) backdrop.hidden = true;
+  }
+
+  function toggleSidebar() {
+    const sidebar = document.getElementById('sidebar');
+    if (!sidebar) return;
+    const open = !sidebar.classList.contains('open');
+    if (open) sidebar.classList.add('open');
+    else sidebar.classList.remove('open');
+    const menuBtn = document.getElementById('menuBtn');
+    const backdrop = document.getElementById('sidebarBackdrop');
+    if (menuBtn) {
+      menuBtn.setAttribute('aria-expanded', String(open));
+      menuBtn.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+      menuBtn.title = open ? 'Close navigation' : 'Open navigation';
+    }
+    if (backdrop) backdrop.hidden = !open;
+  }
+
+  function syncMobileNav() {
+    const nav = document.getElementById('mobileNav');
+    if (!nav) return;
+    nav.querySelectorAll('[data-mobile-view]').forEach(btn => {
+      const active = btn.dataset.mobileView === currentView;
+      btn.classList.toggle('active', active);
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+  }
+
   function buildNav() {
     const nav = document.getElementById('sideNav');
     const state = Store.get();
@@ -35,7 +74,7 @@
     nav.innerHTML = NAV.map(item => {
       if (item.section) return `<div class="nav-section">${H(item.section)}</div>`;
       const badge = item.id === 'tasks' && overdue ? `<span class="nav-badge">${overdue}</span>` : '';
-      return `<button class="nav-item ${item.id === currentView ? 'active' : ''}" data-view="${item.id}">
+      return `<button class="nav-item ${item.id === currentView ? 'active' : ''}" data-view="${item.id}" aria-label="${H(item.label)}" title="${H(item.label)}">
         <span class="nav-icon">${item.icon}</span><span>${H(item.label)}</span>${badge}</button>`;
     }).join('');
     nav.querySelectorAll('[data-view]').forEach(btn => {
@@ -44,22 +83,19 @@
       else btn.removeAttribute('aria-current');
       btn.addEventListener('click', () => {
         go(btn.dataset.view);
-        document.getElementById('sidebar').classList.remove('open');
       });
     });
+    syncMobileNav();
   }
 
   function go(view, opts) {
     let titleOverride = null;
-    if (view === 'inbox') {
-      view = 'tasks';
-      titleOverride = 'Inbox';
-      if (Views.tasks.preset) Views.tasks.preset({ status: 'undated', cls: '', sub: '', mode: 'inbox' });
-    }
     if (view === 'personal') {
       view = 'tasks';
       titleOverride = 'Home & other tasks';
       if (Views.tasks.preset) Views.tasks.preset({ status: 'open', cls: 'none', sub: '', mode: 'personal' });
+    } else if (view === 'tasks') {
+      if (Views.tasks.preset) Views.tasks.preset({ mode: '' });
     }
     if (!Views[view]) view = 'dashboard';
     currentView = view;
@@ -68,6 +104,7 @@
     if (global.Music) Music.syncSettings();
     document.getElementById('topbarTitle').textContent = titleOverride || Views[view].title;
     buildNav();
+    closeSidebar();
     host.focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   }
@@ -396,7 +433,16 @@
 
   function wireApp() {
     document.getElementById('quickAddBtn').addEventListener('click', () => UI.quickAdd());
-    document.getElementById('menuBtn').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('open'));
+    document.getElementById('menuBtn').addEventListener('click', toggleSidebar);
+    const mobileNav = document.getElementById('mobileNav');
+    if (mobileNav) mobileNav.addEventListener('click', e => {
+      const btn = e.target.closest('[data-mobile-view], [data-mobile-action]');
+      if (!btn) return;
+      if (btn.dataset.mobileAction === 'menu') toggleSidebar();
+      else if (btn.dataset.mobileView) go(btn.dataset.mobileView);
+    });
+    const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', closeSidebar);
     document.getElementById('settingsQuickBtn').addEventListener('click', () => go('settings'));
     const settingsSidebarBtn = document.getElementById('settingsSidebarBtn');
     if (settingsSidebarBtn) settingsSidebarBtn.addEventListener('click', () => go('settings'));
@@ -418,6 +464,7 @@
       if (e.key === 'Escape') {
         if (!document.getElementById('searchOverlay').classList.contains('hidden')) closeSearch();
         else if (UI.modalIsOpen()) UI.closeModal();
+        else closeSidebar();
       }
     });
 
@@ -427,7 +474,7 @@
     if (global.Music) Store.subscribe(() => Music.syncSettings());
     Reminders.start();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* not available */ }
+      try { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); } catch (e) { /* not available */ }
     }
     Timer.init();
     Timer.onTick(renderTimerWidget);

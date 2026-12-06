@@ -78,17 +78,17 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.7.2');
-    expect(Store.get().settings.lastVersion).toBe('2.7.2');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.8.0');
+    expect(Store.get().settings.lastVersion).toBe('2.8.0');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
     expect(document.querySelectorAll('.nav-item').length).toBe(13);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
     expect(navViews).toContain('dates');
     expect(navViews).toContain('study');
     expect(navViews).not.toContain('monthly');
-    expect(document.getElementById('viewHost').innerHTML).toContain('Recommended next task');
-    expect(document.getElementById('viewHost').innerHTML).toContain('To-do list — today');
-    expect(document.getElementById('viewHost').innerHTML).toContain('appointments');
+    expect(document.getElementById('viewHost').innerHTML).toContain('Your next step');
+    expect(document.getElementById('viewHost').innerHTML).toContain('Today’s checklist');
+    expect(document.getElementById('viewHost').innerHTML).toContain('Clubs &amp; events');
   });
 
   it('shows no storage warning on a healthy http origin and proves saving works', () => {
@@ -333,7 +333,7 @@ describe('theme & interactions', () => {
 
   it('settings install card links to the real Mac app download', () => {
     App.go('settings');
-    const link = document.querySelector('#viewHost a[href*="github.com/Quantum-Shadow911/Planner/releases/latest"]');
+    const link = document.querySelector('#viewHost a[href*="github.com/Quantum-Shadow911/Momentum-Planner/releases/latest"]');
     expect(link).toBeTruthy();
     expect(link.textContent).toContain('Download Momentum for Mac');
   });
@@ -531,12 +531,12 @@ describe('v2.1.0 app-level features', () => {
   });
 });
 
-describe('study timer & essentials page', () => {
+describe('Study Studio', () => {
   it('has a sidebar item and renders the full study page', () => {
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
     expect(navViews).toContain('study');
     App.go('study');
-    expect(document.querySelector('#viewHost h2').textContent).toContain('Study Timer & Essentials');
+    expect(document.querySelector('#viewHost h2').textContent).toContain('Welcome to Study Studio');
     expect(document.getElementById('studyClock')).toBeTruthy();
     expect(document.getElementById('studyTask')).toBeTruthy();
     expect(document.querySelectorAll('#essList input[type="checkbox"]').length).toBe(6);

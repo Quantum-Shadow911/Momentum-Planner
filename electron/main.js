@@ -3,7 +3,7 @@
    exactly like a normal desktop application that updates in the background. */
 const { app, BrowserWindow, shell, dialog } = require('electron');
 
-const LIVE = 'https://quantum-shadow911.github.io/Planner/';
+const LIVE = 'https://quantum-shadow911.github.io/Momentum-Planner/';
 
 let win = null;
 

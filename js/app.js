@@ -4,25 +4,24 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.7.2';
+  const APP_VERSION = '2.8.0';
 
   const NAV = [
-    { section: 'Overview' },
-    { id: 'dashboard', icon: '🏠', label: 'Dashboard' },
+    { section: 'Start here' },
+    { id: 'dashboard', icon: '🏠', label: 'Today' },
     { id: 'inbox', icon: '📥', label: 'Inbox' },
-    { section: 'School' },
-    { id: 'classes', icon: '📘', label: 'My Classes' },
-    { id: 'tasks', icon: '✅', label: 'Assignments' },
-    { id: 'exams', icon: '📄', label: 'Exams & Quizzes' },
-    { id: 'study', icon: '\u23f1\ufe0f', label: 'Study Timer' },
-    { id: 'daily', icon: '📅', label: 'Daily Planner' },
-    { id: 'dates', icon: '📌', label: 'Important Dates/Calendar' },
+    { section: 'School & study' },
+    { id: 'classes', icon: '📘', label: 'My classes' },
+    { id: 'tasks', icon: '✅', label: 'Tasks & homework' },
+    { id: 'exams', icon: '📄', label: 'Tests & projects' },
+    { id: 'study', icon: '🧠', label: 'Study Studio' },
+    { id: 'daily', icon: '📅', label: 'My day' },
+    { id: 'dates', icon: '📌', label: 'Calendar & dates' },
     { id: 'agenda', icon: '📋', label: 'Agenda' },
-    { section: 'Activities' },
-    { id: 'activities', icon: '⭐', label: 'Activities & Events' },
-    { id: 'personal', icon: '🏠', label: 'Other Responsibilities' },
-    { section: 'Personal' },
-    { id: 'analytics', icon: '📊', label: 'Analytics' },
+    { section: 'Life & progress' },
+    { id: 'activities', icon: '⭐', label: 'Clubs & events' },
+    { id: 'personal', icon: '🏡', label: 'Home & other tasks' },
+    { id: 'analytics', icon: '📊', label: 'My progress' },
     { id: 'settings', icon: '⚙️', label: 'Settings' }
   ];
 
@@ -39,6 +38,9 @@
         <span class="nav-icon">${item.icon}</span><span>${H(item.label)}</span>${badge}</button>`;
     }).join('');
     nav.querySelectorAll('[data-view]').forEach(btn => {
+      btn.type = 'button';
+      if (btn.dataset.view === currentView) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
       btn.addEventListener('click', () => {
         go(btn.dataset.view);
         document.getElementById('sidebar').classList.remove('open');
@@ -55,13 +57,14 @@
     }
     if (view === 'personal') {
       view = 'tasks';
-      titleOverride = 'Other Responsibilities';
+      titleOverride = 'Home & other tasks';
       if (Views.tasks.preset) Views.tasks.preset({ status: 'open', cls: 'none', sub: '', mode: 'personal' });
     }
     if (!Views[view]) view = 'dashboard';
     currentView = view;
     const host = document.getElementById('viewHost');
     Views[view].render(host);
+    if (global.Music) Music.syncSettings();
     document.getElementById('topbarTitle').textContent = titleOverride || Views[view].title;
     buildNav();
     host.focus({ preventScroll: true });
@@ -187,13 +190,24 @@
     const root = document.getElementById('searchResults');
     const query = q.trim().toLowerCase();
     if (!query) {
-      root.innerHTML = `<div class="empty" style="margin:8px"><span class="empty-icon">🔍</span>Type to search tasks and events.</div>`;
+      root.innerHTML = `<div class="empty" style="margin:8px"><span class="empty-icon">🔍</span>Search tasks, classes, events, and dates.</div>`;
       return;
     }
     const results = [];
     state.tasks.forEach(t => {
       const hay = (t.title + ' ' + t.description + ' ' + t.notes + ' ' + t.tags.join(' ')).toLowerCase();
       if (hay.includes(query)) results.push({ kind: 'Task', title: t.title, sub: t.dueDate ? Utils.fmtDateSmart(t.dueDate) : 'no deadline', go: () => UI.openTaskViewer(t.id) });
+    });
+    state.classes.forEach(c => {
+      const hay = [c.name, c.teacher, c.room, c.period].join(' ').toLowerCase();
+      if (hay.includes(query)) results.push({ kind: 'Class', title: c.icon + ' ' + c.name, sub: [c.period, c.room].filter(Boolean).join(' · ') || 'class', go: () => { Views.classes.selectClass(c.id); go('classes'); } });
+    });
+    state.events.forEach(e => {
+      const hay = [e.title, e.location, e.notes, e.date].join(' ').toLowerCase();
+      if (hay.includes(query)) results.push({ kind: e.kind === 'key-date' ? 'Important date' : 'Event', title: (e.icon || '⭐') + ' ' + e.title, sub: Utils.fmtDateSmart(e.date), go: () => go(e.kind === 'key-date' ? 'dates' : 'activities') });
+    });
+    state.breaks.forEach(b => {
+      if ((b.name + ' ' + b.start + ' ' + b.end).toLowerCase().includes(query)) results.push({ kind: 'School break', title: '🏖 ' + b.name, sub: Utils.fmtDateSmart(b.start) + ' – ' + Utils.fmtDateSmart(b.end), go: () => go('settings') });
     });
     state.categories.forEach(c => {
       if (c.name.toLowerCase().includes(query)) results.push({ kind: 'Category', title: `${c.icon} ${c.name}`, sub: 'category', go: () => { closeSearch(); go('settings'); } });
@@ -358,6 +372,7 @@
     const lr = document.getElementById('loginRoot');
     if (lr) lr.remove();
     Store.init();
+    if (global.Music) Music.syncSettings();
     applyTheme();
     if (!appWired) { wireApp(); appWired = true; }
 
@@ -368,7 +383,7 @@
     const lockBtn = document.getElementById('lockBtn');
     if (lockBtn) {
       lockBtn.style.display = '';
-      lockBtn.onclick = () => { Timer.pause(); Auth.logout(); boot(); };
+      lockBtn.onclick = () => { Timer.pause(); if (global.Music) Music.stop(); Auth.logout(); boot(); };
     }
     if (!Store.get().settings.userName) Store.updateSettings({ userName: profile.name });
     purgeSample(profile);
@@ -381,10 +396,15 @@
   function wireApp() {
     document.getElementById('quickAddBtn').addEventListener('click', () => UI.quickAdd());
     document.getElementById('menuBtn').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('open'));
+    document.getElementById('settingsQuickBtn').addEventListener('click', () => go('settings'));
+    document.getElementById('musicBtn').addEventListener('click', () => {
+      if (global.Music) Music.toggle();
+    });
     document.getElementById('themeToggle').addEventListener('click', () => {
       setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
     });
     document.getElementById('globalSearchBtn').addEventListener('click', openSearch);
+    document.getElementById('searchInput').placeholder = 'Search tasks, classes, events, and dates…';
     document.getElementById('searchInput').addEventListener('input', e => renderSearch(e.target.value));
     document.getElementById('searchOverlay').addEventListener('click', e => { if (e.target.id === 'searchOverlay') closeSearch(); });
 
@@ -401,6 +421,7 @@
     setInterval(applyTheme, 10 * 60 * 1000);
     Store.subscribe(rerender);
     Store.subscribe(updateSaveStatus);
+    if (global.Music) Store.subscribe(() => Music.syncSettings());
     Reminders.start();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* not available */ }
@@ -481,7 +502,7 @@
       let dismissed = false;
       try { dismissed = global.sessionStorage.getItem('momentum.fileBannerDismissed') === '1'; } catch (e) { dismissed = false; }
       if (!dismissed) {
-        html = `<strong>\u2139\uFE0F You're using a downloaded copy.</strong> Data saved here stays in this folder only and won't appear anywhere else. For one planner that's always up to date, use the live link instead: <strong>https://quantum-shadow911.github.io/Planner/</strong>`;
+        html = `<strong>\u2139\uFE0F You're using a downloaded copy.</strong> Data saved here stays in this folder only and won't appear anywhere else. For one planner that's always up to date, use the live link instead: <strong>https://quantum-shadow911.github.io/Momentum-Planner/</strong>`;
       }
     }
     if (!html) { updateSaveStatus(); return; }

@@ -1,6 +1,6 @@
 # ⚡ Momentum — School-First Academic Planner
 
-A fully interactive, school-first planner that combines an assignment tracker, class workspaces, study-session planner, digital calendar, daily workload planner, extracurricular schedule and productivity dashboard. **Zero runtime dependencies** — plain HTML/CSS/JS with localStorage persistence.
+A friendly planner for middle school students to keep track of homework, classes, tests, activities, home responsibilities, and study goals. Momentum gives each day a clear next step, a quiet Study Studio, and one place for the things you need to remember. **Zero runtime dependencies** — plain HTML/CSS/JS with localStorage persistence.
 
 ## Run it
 
@@ -19,14 +19,14 @@ npm run test:watch
 
 | Area | What's included |
 |---|---|
-| **Dashboard** | School-portal layout — class period schedule panel on the left (with live “now” highlight), to-do list, exams & quizzes, important dates, activities, mini month calendar and next-days preview; auto day/night theme (dark at night, light in daytime); greeting + date, stat tiles (due today / assignments due soon / upcoming assessments / overdue), ✨ recommended next task with reasoning, today's priorities, today's planned study sessions (toggleable), overdue panel, upcoming deadlines, tests & quizzes ahead, extracurricular schedule, recently completed, next-4-days preview with ⚖ workload badges, inline quick-add (date optional — undated tasks land in the Inbox) |
+| **Dashboard** | A calm “Today” home with a quick add box for school or life tasks, clear next step, due-today and upcoming counts, review cards, today’s checklist and study sessions, class schedule, important dates, clubs and events, and a small calendar. Settings and study music stay in the top bar on every screen |
 | **My Classes** | Subject workspaces with teacher, room, icon & color, recurring class schedule slots; per-class view of assignments, upcoming tests, completed work, related notes and auto-calculated progress |
 | **Assignments & study sessions** | Tasks support class, assignment type (homework / essay / project / lab / reading / revision / test-prep / quiz / test) and submission status (not started / working / ready / submitted — filterable); each assignment can carry multiple planned **study sessions** with date, time, duration and objective, toggleable from the dashboard, daily planner and task viewer |
 | **Assignment templates** | One-click templates (homework, essay, lab report, project, exam prep, reading) that pre-fill type, checklist and a realistic session plan spread before the due date, skipping breaks |
 | **Exams & Quizzes** | Dedicated view: every upcoming assessment grouped per class with countdown, revision sessions and minutes-revised tracking, one-click “＋ Revision session”, past/missed and recently completed sections |
 | **Study timer** | Floating ⏱ timer (refresh-safe) started from any task; on finish it logs real minutes into the task's “time spent” |
 | **AI tools (built-in, optional remote model)** | ✨ Describe a task (natural language → task preview), ✨ Break into steps (checklist + study sessions), ✨ time estimates that learn from your history, 🧪 Study kits (flashcards, quiz, summary, key concepts from the task's own text), ✍️ writing feedback, 🧪 weekly insights from real data, ✨ suggested study plan in the Daily Planner. Everything works offline with the built-in smart engine; connect your own AI model in Settings → AI assistant (optional, key stays in your browser, previews only — nothing is saved until you confirm) |
-| **Study Timer & Essentials** | Dedicated sidebar page: pick a task, run the focus timer (pause/resume/finish/discard), see study stats (today, last 7 days, all-time, sessions done), today's planned sessions with one-click ▶ Study this, a persisted 6-item get-ready checklist and study tips |
+| **Study Studio** | A quiet study space with a focus timer, planned sessions, a six-step get-ready checklist, simple study tips, active-recall cards, spaced review, and three built-in study soundscapes. Music starts only when the student presses play; style and volume are saved in Settings |
 | **Attachments** | Attach worksheets and instruction files (up to 2 MB each, stored locally in your browser) to any task; download from the task viewer |
 | **School breaks** | Define holiday ranges in Settings; they are shaded in the calendar, flagged in the daily planner and skipped by workload balancing and smart rescheduling |
 | **Task management** | Create / edit / duplicate / delete / complete; description, start & due dates, scheduled time, duration, priority (Low→Urgent), status, category, tags, estimate vs. actual time, subtask checklists, recurrence (daily / weekdays / weekly / biweekly / monthly — every option respects its interval), reminders, reference links, dependencies, notes; search, 5 sort orders, combined filters (incl. class & type); completed tasks move to a collapsible history |
@@ -59,21 +59,22 @@ npm run test:watch
 
 ```
 index.html            app shell
-css/styles.css        design system: light/dark tokens, components, responsive
+css/styles.css        friendly design system, themes, responsive layouts
 js/utils.js           date math, formatting, escaping (tested)
 js/storage.js         persistence, validation, backups, trash, import/export (tested)
 js/store.js           central state + actions + pub/sub, recurrence engine (tested)
 js/priority.js        smart scoring, recommended-next-task, shared selectors (tested)
 js/planner.js         workload distribution, smart rescheduling, templates, breaks (tested)
-js/timer.js           refresh-safe study timer (tested)
+js/timer.js           refresh-safe study timer
+js/music.js           gentle browser-generated study soundscapes
 js/charts.js          dependency-free canvas charts
 js/reminders.js       in-app + device notification scheduler
 js/ui.js              toasts, modals, task editor, shared task item renderer
-js/views/*.js         one module per view (dashboard, classes, exams,
+js/views/*.js         one module per planner area
                       tasks, daily, monthly, agenda,
                       activities, analytics, settings)
-js/app.js             router, nav, theme, global search, seed data
-tests/                Vitest unit tests + full-app jsdom smoke test
+js/app.js             app navigation, global search, and startup
+tests/                Vitest + jsdom unit and app smoke tests
 ```
 
 All data stays on your device — nothing is sent anywhere.

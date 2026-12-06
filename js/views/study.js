@@ -1,10 +1,25 @@
-/* Momentum — Study Timer & Essentials: a dedicated focus page with the study
-   timer, today's planned sessions, a get-ready checklist and study stats */
+/* Momentum — Study Studio: active recall, spaced repetition and focused practice. */
 (function (global) {
   'use strict';
 
-  /* Live clock subscription — wired once, updates only when the page is open */
   let tickWired = false;
+  let reviewState = null;
+  const ESSENTIALS = [
+    { id: 'plan', icon: '🎯', label: 'I picked one thing to work on' },
+    { id: 'phone', icon: '📵', label: 'My phone is quiet or away' },
+    { id: 'water', icon: '💧', label: 'I have a drink nearby' },
+    { id: 'materials', icon: '📚', label: 'I have the things I need' },
+    { id: 'spot', icon: '🪑', label: 'I found a comfy place to sit' },
+    { id: 'snack', icon: '🌿', label: 'I planned a short break' }
+  ];
+  const H = s => Utils.escapeHtml(s || '');
+
+  function clockText(sec) {
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    const mm = String(m).padStart(2, '0'), ss = String(s).padStart(2, '0');
+    return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+  }
+
   function wireTick() {
     if (tickWired) return;
     tickWired = true;
@@ -13,220 +28,241 @@
       if (!el) return;
       el.textContent = clockText(st.elapsedSec);
       const btn = document.getElementById('studyToggle');
-      if (btn && st.active) btn.textContent = st.running ? '⏸ Pause' : '▶️ Resume';
+      if (btn && st.active) btn.textContent = st.running ? '⏸ Pause' : '▶ Resume';
     });
   }
 
-  function clockText(sec) {
-    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
-    const mm = String(m).padStart(2, '0'), ss = String(s).padStart(2, '0');
-    return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
-  }
+  function cards() { return Store.get().settings.studyCards || []; }
+  function today() { return Utils.todayStr(); }
+  function dueCards() { return cards().filter(c => c.dueDate <= today() && c.lastReviewed !== today()); }
+  function saveCards(next) { Store.updateSettings({ studyCards: next }); }
 
-  const ESSENTIALS = [
-    { id: 'plan', icon: '🎯', label: 'I know what I\u2019m working on (picked my top task)' },
-    { id: 'phone', icon: '📵', label: 'Phone away or on silent' },
-    { id: 'water', icon: '💧', label: 'Water or drink within reach' },
-    { id: 'materials', icon: '📚', label: 'Books, worksheets & materials out' },
-    { id: 'spot', icon: '🪑', label: 'Quiet spot, chair & desk ready' },
-    { id: 'snack', icon: '🍎', label: 'Light snack if I\u2019m hungry' }
-  ];
-
-  const TIPS = [
-    ['⏱️', 'Start with 15–25 minutes. Starting is the hard part — momentum does the rest.'],
-    ['🎯', 'One task at a time. Multitasking makes everything slower.'],
-    ['📝', 'Harder before easier: tackle the subject you like least while you\u2019re freshest.'],
-    ['🧠', 'Test yourself instead of re-reading. Closing the book and recalling is what sticks.'],
-    ['☕', 'Take a real 5-minute break between sessions — move around, look away from screens.'],
-    ['🌙', 'Don\u2019t plan late-night marathons. Sleep is when your brain saves what you studied.']
-  ];
-
-  function parseTrackedMin(text) {
-    const m = /^Tracked (.+?) on /.exec(text || '');
-    if (!m) return 0;
-    let mins = 0;
-    const h = /(\d+)h/.exec(m[1]);
-    const mm = /(\d+)m/.exec(m[1]);
-    if (h) mins += Number(h[1]) * 60;
-    if (mm) mins += Number(mm[1]);
-    return mins;
-  }
-
-  function trackedMinutesSince(state, sinceStr) {
-    return state.activity
-      .filter(a => a.type === 'progress' && String(a.ts).slice(0, 10) >= sinceStr)
-      .reduce((sum, a) => sum + parseTrackedMin(a.text), 0);
-  }
-
-  function sessionRow(entry) {
-    const { session: ses, task } = entry;
-    const cls = Store.get().classes.find(c => c.id === task.classId);
-    const row = document.createElement('div');
-    row.className = 'task-item';
-    if (ses.done) row.style.opacity = '.55';
-    row.innerHTML = `
-      <div style="font-size:20px">${cls ? H(cls.icon) : '⏱️'}</div>
-      <div class="task-main">
-        <div class="task-title" style="${ses.done ? 'text-decoration:line-through' : ''}">${H(task.title)}</div>
-        <div class="task-meta">
-          <span class="meta-txt">⏱ ${H(Utils.fmtDuration(ses.durationMin || 30))}</span>
-          ${ses.time ? `<span class="meta-txt">🕐 ${H(Utils.fmtTime(ses.time))}</span>` : ''}
-          ${ses.objective ? `<span class="meta-txt">🎯 ${H(ses.objective)}</span>` : ''}
-          ${cls ? `<span class="meta-txt">${H(cls.name)}</span>` : ''}
-        </div>
-      </div>
-      <div class="task-actions">
-        <button class="icon-btn" data-done title="${ses.done ? 'Mark not done' : 'Mark done'}">${ses.done ? '↩️' : '✅'}</button>
-        ${ses.done ? '' : '<button class="btn btn-sm btn-primary" data-start>▶ Study this</button>'}
-      </div>`;
-    row.querySelector('[data-done]').addEventListener('click', () => Store.toggleSession(task.id, ses.id));
-    const startBtn = row.querySelector('[data-start]');
-    if (startBtn) startBtn.addEventListener('click', () => startFor(task.id));
-    return row;
-  }
-
-  function startFor(taskId) {
-    const st = Timer.start(taskId);
-    if (!st) { UI.toast('warning', 'Cannot start', 'That task no longer exists.'); return; }
-    UI.toast('info', 'Timer started ⏱', st.title);
+  function startReview(all) {
+    const pool = all ? cards().filter(c => c.lastReviewed !== today()) : dueCards();
+    if (!pool.length) {
+      UI.toast('info', all ? 'You’re all caught up' : 'No cards due yet', all ? 'Come back later for another round.' : 'Add a recall card or check back when a review is ready.');
+      return;
+    }
+    reviewState = { queue: pool.map(c => c.id), index: 0, revealed: false, total: pool.length };
     render(document.getElementById('viewHost'));
   }
 
+  function rateCard(rating) {
+    if (!reviewState) return;
+    const id = reviewState.queue[reviewState.index];
+    const now = today();
+    const next = cards().map(c => {
+      if (c.id !== id) return c;
+      let interval = c.intervalDays || 0, ease = c.ease || 2.2, reps = c.repetitions || 0;
+      if (rating === 'again') { interval = 1; ease = Math.max(1.3, ease - 0.2); reps = 0; }
+      else if (rating === 'hard') { interval = Math.max(1, Math.round((interval || 1) * 1.2)); ease = Math.max(1.3, ease - 0.15); reps += 1; }
+      else if (rating === 'good') { interval = reps === 0 ? 1 : reps === 1 ? 3 : Math.max(1, Math.round(interval * ease)); reps += 1; }
+      else { interval = Math.max(2, Math.round((interval || 1) * (ease + 0.35))); ease = Math.min(3.5, ease + 0.15); reps += 1; }
+      return { ...c, intervalDays: interval, ease, repetitions: reps, lastReviewed: now, dueDate: Utils.addDays(now, interval) };
+    });
+    reviewState.index += 1;
+    reviewState.revealed = false;
+    if (reviewState.index >= reviewState.queue.length) {
+      const total = reviewState.total;
+      reviewState = null;
+      UI.toast('success', 'Practice round complete', 'You reviewed ' + total + ' card' + (total === 1 ? '' : 's') + '. Nice work!');
+    }
+    saveCards(next);
+  }
+
+  function renderReview() {
+    if (!reviewState) return '';
+    const id = reviewState.queue[reviewState.index];
+    const card = cards().find(c => c.id === id);
+    if (!card) { reviewState = null; return ''; }
+    const cls = Store.get().classes.find(c => c.id === card.classId);
+    return `<section class="card" id="reviewCard" style="margin-bottom:16px;border:2px solid var(--accent)">
+      <div class="card-title"><span>🧠 Recall practice</span><span class="small muted">${reviewState.index + 1} of ${reviewState.total}</span></div>
+      <div class="small muted">${cls ? `${H(cls.icon)} ${H(cls.name)} · ` : ''}${H(card.topic)}</div>
+      <div style="font-size:22px;font-weight:700;line-height:1.4;margin:20px 0">${H(card.question)}</div>
+      ${reviewState.revealed ? `<div class="review-sect" style="font-size:17px;line-height:1.55;white-space:pre-wrap">${H(card.answer)}</div>
+        <p class="muted small">How did that feel to remember?</p>
+        <div class="row-wrap"><button class="btn" type="button" data-rate="again">I forgot</button><button class="btn" type="button" data-rate="hard">A little tricky</button><button class="btn btn-primary" type="button" data-rate="good">Got it</button><button class="btn" type="button" data-rate="easy">Easy!</button></div>
+        <div class="small muted" style="margin-top:8px">Your answer helps choose when to show this card again.</div>`
+      : `<button class="btn btn-primary" id="showAnswer">Show answer</button>`}
+      <button class="btn btn-ghost btn-sm" id="stopReview" style="float:right">End practice</button>
+    </section>`;
+  }
+
   function render(host) {
+    if (!host) return;
     wireTick();
-    const state = Store.get();
-    const today = Utils.todayStr();
+    const state = Store.get(), allCards = cards(), due = dueCards();
     const st = Timer.status();
-    const openTasks = state.tasks
-      .filter(t => t.status !== 'completed')
-      .sort((a, b) => Priority.score(b) - Priority.score(a));
-    const sessionsToday = Priority.sessionsOn(state, today);
-    const doneToday = sessionsToday.filter(e => e.session.done).length;
-
-    const trackedToday = trackedMinutesSince(state, today);
-    const weekStart = Utils.addDays(today, -6);
-    const trackedWeek = trackedMinutesSince(state, weekStart);
-    const totalMin = state.tasks.reduce((sum, t) => sum + (t.actualMin || 0), 0);
-
-    const ess = state.settings.studyEssentials || {};
-    const readyCount = ESSENTIALS.filter(e => ess[e.id]).length;
-
-    const taskOptions = openTasks.map(t => {
-      const cls = state.classes.find(c => c.id === t.classId);
-      return `<option value="${H(t.id)}" ${st.taskId === t.id ? 'selected' : ''}>${cls ? H(cls.icon + ' ' + cls.name + ' — ') : ''}${H(t.title)}</option>`;
-    }).join('');
+    const tasks = state.tasks.filter(t => t.status !== 'completed');
+    const essentials = state.settings.studyEssentials || {};
+    const readyCount = ESSENTIALS.filter(item => essentials[item.id]).length;
+    const sessions = Priority.sessionsOn(state, today());
+    const subjects = state.classes;
+    const topics = [...new Set(allCards.map(c => c.topic))];
+    const recentReview = allCards.filter(c => c.lastReviewed === today()).length;
+    const libraryAvailable = allCards.filter(c => c.lastReviewed !== today()).length;
+    const taskOptions = ['<option value="">General focus (no assignment)</option>', ...tasks.map(t => {
+      const cls = subjects.find(c => c.id === t.classId);
+      return `<option value="${H(t.id)}" ${st.taskId === t.id ? 'selected' : ''}>${cls ? `${H(cls.icon)} ${H(cls.name)} — ` : ''}${H(t.title)}</option>`;
+    })].join('');
+    const kitTasks = tasks.filter(t => t.studyKit && t.studyKit.flashcards && t.studyKit.flashcards.length);
 
     host.innerHTML = `
-      <div class="page-head">
-        <div><h2>Study Timer & Essentials</h2><div class="sub">Focus on one thing at a time — every finished timer logs real time to that task.</div></div>
+      <section class="study-welcome">
+        <div class="study-welcome-copy">
+          <div class="study-welcome-mark" aria-hidden="true">🧠</div>
+          <div>
+            <div class="eyebrow">Your quiet place to focus</div>
+            <h2>Welcome to Study Studio</h2>
+            <p>Choose one thing, take a breath, and start small.</p>
+          </div>
+        </div>
+        <div class="study-welcome-actions">
+          <button class="btn btn-ghost" id="studyMusicToggle" data-music-label type="button">Play study music</button>
+          <span class="small muted">Soft sounds, only when you choose.</span>
+        </div>
+      </section>
+      <div class="grid grid-3" style="margin-bottom:16px">
+        <div class="stat"><span class="stat-label">Ready to review</span><span class="stat-value tone-accent">${due.length}</span><span class="stat-sub">cards due today</span></div>
+        <div class="stat"><span class="stat-label">In your library</span><span class="stat-value">${allCards.length}</span><span class="stat-sub">across ${topics.length} ${topics.length === 1 ? 'topic' : 'topics'}</span></div>
+        <div class="stat"><span class="stat-label">Recalled today</span><span class="stat-value tone-green">${recentReview}</span><span class="stat-sub">cards reviewed</span></div>
       </div>
-
-      <div class="grid grid-2">
-        <div class="card">
-          <div class="card-title"><span>⏱️ Study timer</span></div>
-          ${openTasks.length ? `
-            <div class="field">
-              <label>What are you working on?</label>
-              <select class="select" id="studyTask">${taskOptions}</select>
-            </div>
-            <div id="studyClock" style="font-size:56px;font-weight:700;text-align:center;letter-spacing:2px;margin:14px 0;font-variant-numeric:tabular-nums">${clockText(st.active ? st.elapsedSec : 0)}</div>
-            <div class="row-wrap" style="justify-content:center">
-              ${st.active
-                ? `<button class="btn btn-primary" id="studyToggle">${st.running ? '⏸ Pause' : '▶️ Resume'}</button>
-                   <button class="btn" id="studyFinish">✅ Finish & log time</button>
-                   <button class="btn btn-ghost" id="studyCancel">✕ Discard</button>`
-                : `<button class="btn btn-primary" id="studyToggle" style="min-width:160px">▶️ Start studying</button>`}
-            </div>
-            <p class="muted small" style="margin-bottom:0;text-align:center">Finished time is added to the task\u2019s \u201ctime spent\u201d automatically.</p>
-          ` : '<div class="empty"><span class="empty-icon">🎉</span>No open tasks — add one and the timer is ready for it.</div>'}
+      ${renderReview()}
+      <div class="grid grid-2" style="margin-bottom:16px">
+        <div class="card" style="border-color:var(--accent)">
+          <div class="card-title"><span>🎯 Your next study session</span></div>
+          <p class="muted">${due.length ? `${due.length} card${due.length === 1 ? '' : 's'} are ready. Try to answer from memory before revealing each one.` : allCards.length ? 'You’re caught up on reviews. Keep the ideas fresh with a quick practice round.' : 'Add a few question and answer cards to start building recall practice.'}</p>
+          <div class="row-wrap"><button class="btn btn-primary" id="reviewDue" ${due.length ? '' : 'disabled'}>🧠 Review due cards${due.length ? ` (${due.length})` : ''}</button><button class="btn" id="practiceAll" ${libraryAvailable ? '' : 'disabled'}>↻ Practice library</button></div>
+          ${allCards.length && !libraryAvailable ? '<div class="small muted" style="margin-top:10px">You practiced every card today—nice work! New reviews will be ready when they are due.</div>' : ''}
+          ${topics.length ? `<div class="small muted" style="margin-top:12px">Topics: ${topics.slice(0, 6).map(H).join(' · ')}</div>` : ''}
         </div>
-
         <div class="card">
-          <div class="card-title"><span>📊 Study stats</span></div>
-          <div class="grid grid-2" style="gap:10px">
-            <div class="stat"><span class="stat-label">studied today</span><span class="stat-value tone-accent">${trackedToday ? Utils.fmtDuration(trackedToday) : '—'}</span></div>
-            <div class="stat"><span class="stat-label">last 7 days</span><span class="stat-value tone-accent">${trackedWeek ? Utils.fmtDuration(trackedWeek) : '—'}</span></div>
-            <div class="stat"><span class="stat-label">all time on tasks</span><span class="stat-value tone-accent">${totalMin ? Utils.fmtDuration(totalMin) : '—'}</span></div>
-            <div class="stat"><span class="stat-label">sessions done today</span><span class="stat-value tone-accent">${doneToday}/${sessionsToday.length}</span></div>
-          </div>
-          <div class="meter-row" style="margin-top:14px">
-            <span class="bar"><span class="bar-fill bar-green" style="width:${sessionsToday.length ? Math.round(doneToday / sessionsToday.length * 100) : 0}%"></span></span>
-            <span class="small muted">${sessionsToday.length ? Math.round(doneToday / sessionsToday.length * 100) + '% of today\u2019s sessions' : 'No sessions planned today'}</span>
-          </div>
+          <div class="card-title"><span>⏱️ Focus timer</span></div>
+          <label class="small muted" for="studyTask">Choose an assignment if you want to track time there, or use quiet focus.</label>
+          <select class="select" id="studyTask" style="margin:6px 0 12px">${taskOptions}</select>
+          <div id="studyClock" role="timer" aria-live="off" style="font-size:42px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:8px 0">${clockText(st.active ? st.elapsedSec : 0)}</div>
+          <div class="row-wrap" style="justify-content:center">${st.active ? `<button class="btn btn-primary" id="studyToggle">${st.running ? '⏸ Pause' : '▶ Resume'}</button><button class="btn" id="studyFinish">Finish &amp; save</button><button class="btn btn-ghost" id="studyCancel">Discard</button>` : `<button class="btn btn-primary" id="studyToggle">▶ Start focus block</button>`}</div>
         </div>
-
+      </div>
+      <div class="grid grid-2" style="margin-bottom:16px">
         <div class="card">
-          <div class="card-title"><span>🗓️ Today\u2019s planned study sessions</span></div>
+          <div class="card-title"><span>＋ Build your recall deck</span></div>
+          <form id="cardForm" class="stack" style="gap:10px">
+            <div class="grid grid-2" style="gap:10px"><div><label class="small muted" for="cardClass">Subject</label><select class="select" id="cardClass"><option value="">No subject</option>${subjects.map(c => `<option value="${H(c.id)}">${H(c.icon)} ${H(c.name)}</option>`).join('')}</select></div><div><label class="small muted" for="cardTopic">Topic</label><input class="input" id="cardTopic" placeholder="e.g. Cell division" maxlength="120"></div></div>
+            <div><label class="small muted" for="cardQuestion">Question or prompt</label><textarea class="input" id="cardQuestion" rows="2" required placeholder="What should you be able to explain from memory?"></textarea></div>
+            <div><label class="small muted" for="cardAnswer">Answer or explanation</label><textarea class="input" id="cardAnswer" rows="3" required placeholder="Write the answer in your own words"></textarea></div>
+            <div class="row-wrap"><button class="btn btn-primary" type="submit">Add to study library</button>${kitTasks.length ? `<select class="select" id="kitImport" style="max-width:250px"><option value="">Import a task study kit…</option>${kitTasks.map(t => `<option value="${H(t.id)}">${H(t.title)}</option>`).join('')}</select><button class="btn" type="button" id="importKit">Import cards</button>` : ''}</div>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>🗓️ Today’s planned sessions</span><span class="small muted">${sessions.filter(e => e.session.done).length}/${sessions.length} done</span></div>
           <div id="studySessions"></div>
         </div>
-
+      </div>
+      <div class="grid grid-2" style="margin-bottom:16px">
         <div class="card">
-          <div class="card-title"><span>✅ Study essentials — get ready</span>
-            <span class="small muted">${readyCount}/${ESSENTIALS.length} ready</span></div>
+          <div class="card-title"><span>✅ Ready to start?</span><span class="small muted" id="essCount"></span></div>
           <div id="essList"></div>
-          <div class="row-wrap" style="margin-top:10px">
-            <button class="btn btn-sm btn-ghost" id="essReset">↩️ Reset checklist</button>
-          </div>
+          <button class="btn btn-sm btn-ghost" id="essReset" type="button">↩ Reset checklist</button>
         </div>
-
-        <div class="card" style="grid-column:1/-1">
-          <div class="card-title"><span>🧠 Study tips that actually work</span></div>
-          <div class="grid grid-3" style="gap:10px">
-            ${TIPS.map(([icon, tip]) => `<div class="review-sect"><div style="font-size:20px;margin-bottom:6px">${icon}</div><span class="small">${H(tip)}</span></div>`).join('')}
+        <div class="card">
+          <div class="card-title"><span>💡 Small study tips</span></div>
+          <div class="study-tips">
+            <div class="review-sect"><strong>Try to remember first</strong><div class="small muted">Close your notes and say what you know.</div></div>
+            <div class="review-sect"><strong>Take a short break</strong><div class="small muted">Stand up, stretch, and rest your eyes.</div></div>
+            <div class="review-sect"><strong>Write down questions</strong><div class="small muted">A question is a great next step when you feel stuck.</div></div>
           </div>
         </div>
       </div>
-    `;
+      <div class="card">
+        <div class="card-title"><span>📚 Your study library</span><span class="small muted">${allCards.length} cards · schedules update after each review</span></div>
+        <div id="cardLibrary"></div>
+      </div>`;
 
-    /* timer controls */
-    const taskSel = host.querySelector('#studyTask');
-    const toggleBtn = host.querySelector('#studyToggle');
-    if (toggleBtn) toggleBtn.addEventListener('click', () => {
+    const reviewDue = host.querySelector('#reviewDue');
+    if (reviewDue) reviewDue.addEventListener('click', () => startReview(false));
+    const practiceAll = host.querySelector('#practiceAll');
+    if (practiceAll) practiceAll.addEventListener('click', () => startReview(true));
+    const musicToggle = host.querySelector('#studyMusicToggle');
+    if (musicToggle) musicToggle.addEventListener('click', () => {
+      if (global.Music) Music.toggle();
+    });
+    const show = host.querySelector('#showAnswer');
+    if (show) show.addEventListener('click', () => { reviewState.revealed = true; render(host); });
+    host.querySelectorAll('[data-rate]').forEach(btn => btn.addEventListener('click', () => rateCard(btn.dataset.rate)));
+    const stop = host.querySelector('#stopReview');
+    if (stop) stop.addEventListener('click', () => { reviewState = null; render(host); });
+
+    const form = host.querySelector('#cardForm');
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const question = host.querySelector('#cardQuestion').value.trim(), answer = host.querySelector('#cardAnswer').value.trim();
+      if (!question || !answer) return;
+      saveCards([...cards(), { id: Utils.uid('card'), classId: host.querySelector('#cardClass').value || null, topic: host.querySelector('#cardTopic').value.trim() || 'General', question, answer, intervalDays: 0, ease: 2.2, repetitions: 0, dueDate: today(), lastReviewed: null, createdAt: new Date().toISOString() }]);
+      UI.toast('success', 'Added to your study library', 'This card is ready for active recall.');
+    });
+    const importBtn = host.querySelector('#importKit');
+    if (importBtn) importBtn.addEventListener('click', () => {
+      const task = Store.get().tasks.find(t => t.id === host.querySelector('#kitImport').value);
+      if (!task || !task.studyKit) return;
+      const cls = subjects.find(c => c.id === task.classId);
+      const imported = task.studyKit.flashcards.map(x => ({ id: Utils.uid('card'), classId: task.classId || null, topic: task.title, question: x.front, answer: x.back, intervalDays: 0, ease: 2.2, repetitions: 0, dueDate: today(), lastReviewed: null, createdAt: new Date().toISOString() }));
+      saveCards([...cards(), ...imported]);
+      UI.toast('success', 'Study kit imported', `${imported.length} cards added${cls ? ` for ${cls.name}` : ''}.`);
+    });
+
+    const taskSel = host.querySelector('#studyTask'), toggle = host.querySelector('#studyToggle');
+    if (toggle) toggle.addEventListener('click', () => {
       if (!st.active) {
-        const id = taskSel && taskSel.value;
-        if (!id) { UI.toast('warning', 'Pick a task first', 'Choose what you\u2019re working on.'); return; }
-        startFor(id);
-      } else {
-        Timer.toggle();
-      }
+        const result = Timer.start(taskSel && taskSel.value || null, 'Study focus');
+        if (!result) { UI.toast('warning', 'Could not start timer', 'Try again in a moment.'); return; }
+        render(host);
+      } else Timer.toggle();
     });
-    const finishBtn = host.querySelector('#studyFinish');
-    if (finishBtn) finishBtn.addEventListener('click', () => {
-      const res = Timer.finish();
-      if (res && res.committed) UI.toast('success', 'Time logged ⏱', `${Utils.fmtDuration(res.minutes)} added to \u201C${res.title}\u201D.`);
-      else if (res) UI.toast('info', 'Timer finished', 'The task no longer exists — time was discarded.');
-      render(host);
-    });
-    const cancelBtn = host.querySelector('#studyCancel');
-    if (cancelBtn) cancelBtn.addEventListener('click', () => { Timer.cancel(); render(host); });
+    const finish = host.querySelector('#studyFinish');
+    if (finish) finish.addEventListener('click', () => { const res = Timer.finish(); if (res && res.committed) UI.toast('success', 'Focus time saved', `${Utils.fmtDuration(res.minutes)} added to “${res.title}”.`); else if (res) UI.toast('success', 'Focus block complete', `${Utils.fmtDuration(res.minutes)} of focused study.`); render(host); });
+    const cancel = host.querySelector('#studyCancel');
+    if (cancel) cancel.addEventListener('click', () => { Timer.cancel(); render(host); });
 
-    /* today's sessions */
     const sesHost = host.querySelector('#studySessions');
-    if (!sessionsToday.length) {
-      sesHost.innerHTML = '<div class="empty"><span class="empty-icon">🗓️</span>Nothing planned for today. Plan sessions from a task\u2019s editor (\u201cPlan a session\u201d) or use the timer above.</div>';
-    } else {
-      sessionsToday.forEach(e => sesHost.appendChild(sessionRow(e)));
-    }
+    if (!sessions.length) sesHost.innerHTML = '<div class="empty"><span class="empty-icon">🌱</span>No sessions planned for today. You can start with a short review above.</div>';
+    else sessions.forEach(({ session, task }) => {
+      const row = document.createElement('div'); row.className = 'task-item';
+      row.innerHTML = `<div class="task-main"><div class="task-title">${H(task.title)}</div><div class="task-meta"><span class="meta-txt">${H(session.objective || 'Study session')}</span><span class="meta-txt">${H(Utils.fmtDuration(session.durationMin || 30))}</span></div></div><div class="task-actions"><button class="btn btn-sm" data-done>${session.done ? 'Undo' : 'Done'}</button>${session.done ? '' : '<button class="btn btn-sm btn-primary" data-start>Study</button>'}</div>`;
+      row.querySelector('[data-done]').addEventListener('click', () => Store.toggleSession(task.id, session.id));
+      const start = row.querySelector('[data-start]'); if (start) start.addEventListener('click', () => { Timer.start(task.id); render(host); });
+      sesHost.appendChild(row);
+    });
 
-    /* essentials checklist */
-    const essHost = host.querySelector('#essList');
+    const essentialsHost = host.querySelector('#essList');
+    host.querySelector('#essCount').textContent = readyCount + '/' + ESSENTIALS.length + ' ready';
     ESSENTIALS.forEach(item => {
       const row = document.createElement('label');
-      row.className = 'check-row';
-      row.style.cssText = 'display:flex;gap:10px;align-items:center;padding:9px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;cursor:pointer;background:var(--surface-2)';
-      row.innerHTML = `<input type="checkbox" ${ess[item.id] ? 'checked' : ''}> <span>${item.icon}</span> <span style="${ess[item.id] ? 'text-decoration:line-through;opacity:.6' : ''}">${H(item.label)}</span>`;
+      row.className = 'check-row study-essential';
+      row.innerHTML = '<input type="checkbox"' + (essentials[item.id] ? ' checked' : '') + '><span aria-hidden="true">' + H(item.icon) + '</span><span>' + H(item.label) + '</span>';
       row.querySelector('input').addEventListener('change', e => {
         const next = { ...(Store.get().settings.studyEssentials || {}), [item.id]: e.target.checked };
         Store.updateSettings({ studyEssentials: next });
       });
-      essHost.appendChild(row);
+      essentialsHost.appendChild(row);
     });
     host.querySelector('#essReset').addEventListener('click', () => {
       Store.updateSettings({ studyEssentials: {} });
-      render(host);
+      UI.toast('info', 'Checklist reset', 'Your study space is ready to set up again.');
+    });
+
+    const lib = host.querySelector('#cardLibrary');
+    if (!allCards.length) lib.innerHTML = '<div class="empty"><span class="empty-icon">🧠</span>Your library is empty. Add prompts for the ideas you want to remember, or import cards from a task study kit.</div>';
+    else allCards.slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate)).forEach(card => {
+      const cls = subjects.find(c => c.id === card.classId);
+      const row = document.createElement('div'); row.className = 'task-item';
+      row.innerHTML = `<div class="task-main"><div class="task-title">${H(card.question)}</div><div class="task-meta"><span class="meta-txt">${cls ? `${H(cls.icon)} ${H(cls.name)} · ` : ''}${H(card.topic)}</span><span class="meta-txt">${card.dueDate <= today() ? 'Due now' : `Next review ${H(Utils.fmtDateSmart(card.dueDate))}`}</span></div></div><div class="task-actions"><button class="icon-btn" data-delete title="Delete card">🗑</button></div>`;
+      row.querySelector('[data-delete]').addEventListener('click', () => { saveCards(cards().filter(c => c.id !== card.id)); UI.toast('info', 'Card removed', ''); });
+      lib.appendChild(row);
     });
   }
 
-  global.Views.study = { title: 'Study Timer & Essentials', render };
+  global.Views.study = { title: 'Study Studio', render };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.Views.study;
 })(typeof window !== 'undefined' ? window : globalThis);

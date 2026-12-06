@@ -159,8 +159,34 @@
 
     host.innerHTML = `
       <div class="page-head">
-        <div><h2>Settings & Data</h2><div class="sub">Personalize Momentum and manage your saved data.</div></div>
+        <div><h2>Settings</h2><div class="sub">Make your planner feel right for you.</div></div>
       </div>
+
+      <section class="card music-settings" aria-labelledby="musicSettingsTitle">
+        <div class="music-settings-copy">
+          <div class="music-settings-mark" aria-hidden="true">♫</div>
+          <div>
+            <div class="card-title" id="musicSettingsTitle" style="margin-bottom:5px">🎧 Study music</div>
+            <div class="muted small">Soft sounds for a quiet study space. Music only plays when you press play.</div>
+            <div class="music-status small" data-music-status>Music is paused</div>
+          </div>
+        </div>
+        <div class="music-settings-controls">
+          <div class="field">
+            <label for="musicStyle">Choose a sound</label>
+            <select class="select" id="musicStyle">
+              <option value="soft-piano" ${s.musicStyle === 'soft-piano' ? 'selected' : ''}>🎹 Soft piano</option>
+              <option value="rainy-piano" ${s.musicStyle === 'rainy-piano' ? 'selected' : ''}>🌧️ Rainy window</option>
+              <option value="warm-lofi" ${s.musicStyle === 'warm-lofi' ? 'selected' : ''}>☁️ Cozy lo-fi</option>
+            </select>
+          </div>
+          <button class="btn btn-primary music-settings-toggle" type="button" data-music-label>Play study music</button>
+          <div class="music-volume">
+            <label for="musicVolume">Volume <span id="musicVolumeValue">${Math.round(s.musicVolume * 100)}%</span></label>
+            <input id="musicVolume" type="range" min="0" max="1" step="0.05" value="${s.musicVolume}" aria-label="Study music volume">
+          </div>
+        </div>
+      </section>
 
       <div class="grid grid-2">
         <div class="card">
@@ -256,8 +282,8 @@
         <div class="card">
           <div class="card-title"><span>📲 Install as an app</span></div>
           <p class="muted small" style="margin-top:0">Momentum can live in your Dock (Mac) or Home Screen (iPhone/iPad) with its own icon and full-screen window — no App Store needed.</p>
-<div class="settings-row"><div><div class="s-label">Real Mac app (full desktop version)</div><div class="s-desc">Download the actual Momentum.app — a real desktop application that loads the live planner, so it always has the newest features: <a href="https://github.com/Quantum-Shadow911/Planner/releases/latest" target="_blank" rel="noopener"><strong>⬇️ Download Momentum for Mac (.dmg)</strong></a> — on the releases page, pick the file ending in <strong>universal.dmg</strong>. First launch: if your Mac says it can't verify the app, click <strong>Done</strong> (don't click Move to Trash), then open <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>.</div></div></div>
-          <div class="settings-row"><div><div class="s-label">Real Windows app (full desktop version)</div><div class="s-desc">Same idea on Windows: <a href="https://github.com/Quantum-Shadow911/Planner/releases/latest" target="_blank" rel="noopener"><strong>⬇️ Download Momentum for Windows (.exe)</strong></a> — on the releases page, download <strong>Momentum-Setup-&lt;version&gt;.exe</strong> and run it. If Windows SmartScreen says "Windows protected your PC", click <strong>More info</strong> → <strong>Run anyway</strong> (the app is unsigned because it's free and open-source). Momentum then appears in your Start menu and desktop.</div></div></div>
+<div class="settings-row"><div><div class="s-label">Real Mac app (full desktop version)</div><div class="s-desc">Download the actual Momentum.app — a real desktop application that loads the live planner, so it always has the newest features: <a href="https://github.com/Quantum-Shadow911/Momentum-Planner/releases/latest" target="_blank" rel="noopener"><strong>⬇️ Download Momentum for Mac (.dmg)</strong></a> — on the releases page, pick the file ending in <strong>universal.dmg</strong>. First launch: if your Mac says it can't verify the app, click <strong>Done</strong> (don't click Move to Trash), then open <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>.</div></div></div>
+          <div class="settings-row"><div><div class="s-label">Real Windows app (full desktop version)</div><div class="s-desc">Same idea on Windows: <a href="https://github.com/Quantum-Shadow911/Momentum-Planner/releases/latest" target="_blank" rel="noopener"><strong>⬇️ Download Momentum for Windows (.exe)</strong></a> — on the releases page, download <strong>Momentum-Setup-&lt;version&gt;.exe</strong> and run it. If Windows SmartScreen says "Windows protected your PC", click <strong>More info</strong> → <strong>Run anyway</strong> (the app is unsigned because it's free and open-source). Momentum then appears in your Start menu and desktop.</div></div></div>
           <div class="settings-row"><div><div class="s-label">Mac — Safari</div><div class="s-desc">Open the planner → <strong>Share</strong> button (or File menu) → <strong>Add to Dock…</strong></div></div></div>
           <div class="settings-row"><div><div class="s-label">Mac — Chrome / Edge</div><div class="s-desc">Click the install icon (computer with ↓) at the right end of the address bar → <strong>Install</strong></div></div></div>
           <div class="settings-row"><div><div class="s-label">iPhone / iPad</div><div class="s-desc">In Safari: <strong>Share</strong> → scroll down → <strong>Add to Home Screen</strong></div></div></div>
@@ -327,6 +353,18 @@
     host.querySelector('#setWeekStart').addEventListener('change', e => Store.updateSettings({ weekStartsOn: Number(e.target.value) }));
     host.querySelector('#setReminder').addEventListener('change', e => Store.updateSettings({ reminderDefault: Number(e.target.value) }));
     host.querySelector('#setLoadLimit').addEventListener('change', e => Store.updateSettings({ dailyLoadLimit: Number(e.target.value) }));
+    host.querySelector('#musicStyle').addEventListener('change', e => Store.updateSettings({ musicStyle: e.target.value }));
+    host.querySelector('.music-settings-toggle').addEventListener('click', () => {
+      if (global.Music) Music.toggle();
+    });
+    const musicVolume = host.querySelector('#musicVolume');
+    const musicVolumeValue = host.querySelector('#musicVolumeValue');
+    musicVolume.addEventListener('input', e => {
+      const value = Number(e.target.value);
+      musicVolumeValue.textContent = Math.round(value * 100) + '%';
+      if (global.Music) Music.setVolume(value);
+    });
+    musicVolume.addEventListener('change', e => Store.updateSettings({ musicVolume: Number(e.target.value) }));
 
     /* AI assistant */
     const aiSave = () => Store.updateSettings({
@@ -554,6 +592,7 @@
       if (!ok) return;
       const res = Auth.deleteProfile(prof.id, prof.name);
       if (res.error) { UI.toast('danger', 'Could not delete', res.error); return; }
+      if (global.Music) Music.stop();
       Auth.logout();
       App.boot();
     });
@@ -566,6 +605,8 @@
       if (ok) {
         const fresh = Storage.emptyState();
         fresh.settings = { ...Store.get().settings, seeded: true };
+        fresh.settings.studyCards = [];
+        fresh.settings.studyEssentials = {};
         Store.replaceState(fresh);
         UI.toast('info', 'All data deleted', 'You are starting fresh.');
       }
@@ -580,5 +621,5 @@
   }
 
   global.Views = global.Views || {};
-  global.Views.settings = { title: 'Settings & Data', render };
+  global.Views.settings = { title: 'Settings', render };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,8 +1,8 @@
 {
   "name": "momentum",
   "productName": "Momentum",
-  "version": "2.7.2",
-  "description": "Momentum \u2014 all-in-one productivity planner (desktop app)",
+  "version": "2.8.0",
+  "description": "Momentum — a friendly study planner for school and everyday life (desktop app)",
   "main": "main.js",
   "scripts": {
     "dist": "electron-builder --mac zip dmg --publish never"

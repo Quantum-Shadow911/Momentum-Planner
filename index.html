@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Momentum — an all-in-one productivity planner for tasks, projects, goals and schedules.">
-<title>Momentum · Productivity Planner</title>
+<meta name="description" content="Momentum — a friendly study planner for school, activities, goals and everything you need to remember.">
+<title>Momentum · Study Studio</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#6366f1">
@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Momentum">
-<link rel="stylesheet" href="css/styles.css?v=2.7.2">
+<link rel="stylesheet" href="css/styles.css?v=2.8.0">
 </head>
 <body>
 <div id="app">
@@ -38,7 +38,11 @@
       <button class="icon-btn menu-btn" id="menuBtn" aria-label="Toggle menu">☰</button>
       <div class="topbar-title" id="topbarTitle">Dashboard</div>
       <div class="topbar-actions">
-        <button class="btn btn-primary" id="quickAddBtn">＋ New task</button>
+        <button class="btn btn-ghost topbar-music" id="musicBtn" aria-label="Start study music" aria-pressed="false" title="Start study music">
+          <span aria-hidden="true">♫</span><span class="btn-label">Music</span>
+        </button>
+        <button class="btn btn-ghost topbar-settings" id="settingsQuickBtn" aria-label="Open settings" title="Settings">⚙️ <span class="btn-label">Settings</span></button>
+        <button class="btn btn-primary" id="quickAddBtn" aria-label="Add a task">＋ <span class="btn-label">New task</span></button>
       </div>
     </header>
     <main class="view-host" id="viewHost" tabindex="-1"></main>
@@ -55,29 +59,30 @@
   </div>
 </div>
 
-<script src="js/utils.js?v=2.7.2"></script>
-<script src="js/auth.js?v=2.7.2"></script>
-<script src="js/storage.js?v=2.7.2"></script>
-<script src="js/store.js?v=2.7.2"></script>
-<script src="js/priority.js?v=2.7.2"></script>
-<script src="js/planner.js?v=2.7.2"></script>
-  <script src="js/ai.js?v=2.7.2"></script>
-<script src="js/timer.js?v=2.7.2"></script>
-<script src="js/charts.js?v=2.7.2"></script>
-<script src="js/reminders.js?v=2.7.2"></script>
-<script src="js/ui.js?v=2.7.2"></script>
-<script src="js/views/dashboard.js?v=2.7.2"></script>
-<script src="js/views/classes.js?v=2.7.2"></script>
-<script src="js/views/activities.js?v=2.7.2"></script>
-<script src="js/views/exams.js?v=2.7.2"></script>
-<script src="js/views/tasks.js?v=2.7.2"></script>
-<script src="js/views/dates.js?v=2.7.2"></script>
-<script src="js/views/daily.js?v=2.7.2"></script>
-<script src="js/views/monthly.js?v=2.7.2"></script>
-<script src="js/views/agenda.js?v=2.7.2"></script>
-<script src="js/views/analytics.js?v=2.7.2"></script>
-<script src="js/views/study.js?v=2.7.2"></script>
-<script src="js/views/settings.js?v=2.7.2"></script>
-<script src="js/app.js?v=2.7.2"></script>
+<script src="js/utils.js?v=2.8.0"></script>
+<script src="js/auth.js?v=2.8.0"></script>
+<script src="js/storage.js?v=2.8.0"></script>
+<script src="js/store.js?v=2.8.0"></script>
+<script src="js/priority.js?v=2.8.0"></script>
+<script src="js/planner.js?v=2.8.0"></script>
+  <script src="js/ai.js?v=2.8.0"></script>
+<script src="js/timer.js?v=2.8.0"></script>
+<script src="js/music.js?v=2.8.0"></script>
+<script src="js/charts.js?v=2.8.0"></script>
+<script src="js/reminders.js?v=2.8.0"></script>
+<script src="js/ui.js?v=2.8.0"></script>
+<script src="js/views/dashboard.js?v=2.8.0"></script>
+<script src="js/views/classes.js?v=2.8.0"></script>
+<script src="js/views/activities.js?v=2.8.0"></script>
+<script src="js/views/exams.js?v=2.8.0"></script>
+<script src="js/views/tasks.js?v=2.8.0"></script>
+<script src="js/views/dates.js?v=2.8.0"></script>
+<script src="js/views/daily.js?v=2.8.0"></script>
+<script src="js/views/monthly.js?v=2.8.0"></script>
+<script src="js/views/agenda.js?v=2.8.0"></script>
+<script src="js/views/analytics.js?v=2.8.0"></script>
+<script src="js/views/study.js?v=2.8.0"></script>
+<script src="js/views/settings.js?v=2.8.0"></script>
+<script src="js/app.js?v=2.8.0"></script>
 </body>
 </html>

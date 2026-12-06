@@ -39,7 +39,7 @@ describe('PWA install support', () => {
 
   it('service worker caches the app shell, refreshes on navigation and cleans old caches', () => {
     const sw = readFileSync(root + 'sw.js', 'utf8');
-    expect(sw).toContain("const CACHE = 'momentum-v2.7.2'");
+    expect(sw).toContain("const CACHE = 'momentum-v2.8.0'");
     expect(sw).toContain("addEventListener('install'");
     expect(sw).toContain("addEventListener('activate'");
     expect(sw).toContain("addEventListener('fetch'");
@@ -57,7 +57,7 @@ describe('PWA install support', () => {
   it('desktop app shell is valid and loads the live site', () => {
     const main = readFileSync(root + 'electron/main.js', 'utf8');
     expect(() => new Function(main)).not.toThrow();
-    expect(main).toContain('https://quantum-shadow911.github.io/Planner/');
+    expect(main).toContain('https://quantum-shadow911.github.io/Momentum-Planner/');
     expect(main).toContain('new BrowserWindow');
     const pkg = JSON.parse(readFileSync(root + 'electron/package.json', 'utf8'));
     expect(pkg.productName).toBe('Momentum');
@@ -82,7 +82,7 @@ describe('PWA install support', () => {
 
   it('launcher file redirects to the live site (one-time download, always up to date)', () => {
     const launcher = readFileSync(root + 'Open-Momentum.html', 'utf8');
-    expect(launcher).toContain('https://quantum-shadow911.github.io/Planner/');
+    expect(launcher).toContain('https://quantum-shadow911.github.io/Momentum-Planner/');
     expect(launcher).toContain('location.replace');
   });
 

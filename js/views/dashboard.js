@@ -22,91 +22,97 @@
     const todays = Priority.allOn(state, today);
     const overdue = Priority.overdueTasks(state);
     const dueSoon = Priority.upcoming(state, 7).filter(t => t.dueDate !== today);
-    const assessments = Priority.upcomingAssessments(state, 14);
     const sessionsToday = Priority.sessionsOn(state, today);
+    const reviewDue = (state.settings.studyCards || []).filter(c => c.dueDate <= today && c.lastReviewed !== today).length;
     const eventsWeek = Priority.upcomingEvents(state, 7).filter(e => e.kind !== 'key-date');
     const keyDatesWeek = Priority.upcomingEvents(state, 7).filter(e => e.kind === 'key-date');
     const recentlyDone = state.tasks.filter(t => t.status === 'completed' && t.completedAt)
       .sort((a, b) => b.completedAt.localeCompare(a.completedAt)).slice(0, 5);
 
     host.innerHTML = `
-      <div class="dash-hero">
-        <div>
+      <section class="dash-welcome">
+        <div class="dash-welcome-copy">
+          <div class="eyebrow">A little planning goes a long way</div>
           <h1>${Utils.greeting(now.getHours())}${H(name)} 👋</h1>
-          <div class="date-line">${Utils.fmtDate(today, { long: true })} · Your school planning overview</div>
+          <div class="date-line">${Utils.fmtDate(today, { long: true })} · Pick one small step and start there.</div>
+          <div class="dash-quick-links">
+            <button class="btn btn-primary" data-go="study">🧠 Study Studio</button>
+            <button class="btn" data-go="daily">📅 Plan my day</button>
+            <button class="btn btn-ghost" id="dashReview">📋 Weekly check-in</button>
+          </div>
         </div>
-        <div class="quick-add">
-          <input class="input" id="dashQuickTitle" placeholder="Quick add… (Enter) · clear the date to unschedule">
-          <input class="input" id="dashQuickDate" type="date" value="${today}" style="flex:0 0 140px" title="Due date — clear for no date">
-          <button class="btn btn-primary" id="dashQuickBtn">＋ Add</button>
-          <button class="btn btn-ghost" id="dashReview" title="Summarize unfinished work, upcoming tests, workload and activities">📋 Weekly review</button>
-          <button class="btn btn-ghost" id="dashDescribe" title="Describe a task in your own words — the details are picked out automatically">✨ Describe</button>
-        </div>
+        <div class="dash-welcome-art" aria-hidden="true">🌱</div>
+      </section>
+
+      <section class="card quick-capture" aria-label="Quick add a task">
+        <div class="quick-capture-title"><strong>Quick add</strong><span>School, home, clubs—anything you want to remember.</span></div>
+        <label class="sr-only" for="dashQuickTitle">What do you need to do?</label>
+        <input class="input" id="dashQuickTitle" placeholder="What do you need to do?" maxlength="300">
+        <label class="sr-only" for="dashQuickDate">Due date</label>
+        <input class="input" id="dashQuickDate" type="date" value="${today}" aria-label="Due date" title="Optional due date — clear it if this task has no deadline">
+        <button class="btn btn-primary" id="dashQuickBtn">＋ Add task</button>
+        <button class="btn btn-ghost quick-help" id="dashDescribe" title="Describe it and get help turning it into steps">✨ Help me plan</button>
+      </section>
+
+      <div class="grid grid-4 dashboard-stats">
+        <div class="stat"><span class="stat-label">Today</span><span class="stat-value tone-amber">${todays.length}</span><span class="stat-sub">${todays.filter(t => t.status === 'completed').length} of ${todays.length} done</span></div>
+        <div class="stat"><span class="stat-label">Coming up</span><span class="stat-value tone-accent">${sch.dueSoon}</span><span class="stat-sub">tasks due this week</span></div>
+        <div class="stat"><span class="stat-label">Cards to review</span><span class="stat-value tone-accent">${reviewDue}</span><span class="stat-sub">${reviewDue ? 'ready in Study Studio' : 'you’re all caught up'}</span></div>
+        <div class="stat"><span class="stat-label">Needs a new date</span><span class="stat-value ${st.overdue ? 'tone-red' : 'tone-green'}">${st.overdue}</span><span class="stat-sub">${st.overdue ? 'you can reschedule these' : 'nothing overdue'}</span></div>
       </div>
 
-      <div class="grid grid-4" style="margin-bottom:16px">
-        <div class="stat"><span class="stat-label">Due today</span><span class="stat-value tone-amber">${st.dueToday}</span><span class="stat-sub">${todays.filter(t => t.status === 'completed').length} done of ${todays.length} scheduled</span></div>
-        <div class="stat"><span class="stat-label">Assignments due soon</span><span class="stat-value tone-accent">${sch.dueSoon}</span><span class="stat-sub">next 7 days</span></div>
-        <div class="stat"><span class="stat-label">Upcoming assessments</span><span class="stat-value ${assessments.length ? 'tone-red' : 'tone-green'}">${sch.assessments}</span><span class="stat-sub">tests & quizzes · 14 days</span></div>
-        <div class="stat"><span class="stat-label">Overdue</span><span class="stat-value ${st.overdue ? 'tone-red' : 'tone-green'}">${st.overdue}</span><span class="stat-sub">${st.overdue ? 'needs attention' : 'nothing overdue'}</span></div>
-      </div>
-
-      <div class="reco-card" style="margin-bottom:16px">
-        <div class="reco-label">✨ Recommended next task</div>
+      <div class="reco-card">
+        <div class="reco-label">✨ Your next step</div>
         ${reco ? `
           <div class="spread row-wrap">
             <div class="grow">
-              <div class="reco-title" id="recoTitle">${H(reco.task.title)}</div>
+              <button class="reco-title reco-open" type="button" id="recoTitle">${H(reco.task.title)}</button>
               <div class="reco-why">${H(reco.why)}</div>
             </div>
             <div class="row">
               ${UI.prioBadge(reco.task)}
-              <button class="btn btn-sm btn-primary" id="recoDone">✓ Mark done</button>
+              <button class="btn btn-sm btn-primary" id="recoDone">✓ I finished this</button>
             </div>
           </div>` : `
-          <div class="reco-title">You're all caught up 🎉</div>
-          <div class="reco-why">No unblocked tasks right now — add something new or enjoy the break.</div>`}
+          <div class="reco-title">You’re all caught up 🎉</div>
+          <div class="reco-why">Add a task, review a few cards, or enjoy a little free time.</div>`}
       </div>
 
       <div class="dash-grid">
-        <div class="dash-side">
-          <div class="card">
-            <div class="card-title"><span>🏫 My schedule</span><button class="link-btn" data-go="daily">Daily planner →</button></div>
-            <div id="dashPeriods"></div>
-            <button class="link-btn" id="dashEditCls" style="margin-top:8px">✏️ Edit classes & periods</button>
-          </div>
-        </div>
         <div class="dash-main stack">
           <div class="card">
-            <div class="card-title"><span>✅ To-do list — today</span><button class="link-btn" data-go="daily">Daily planner →</button></div>
+            <div class="card-title"><span>✅ Today’s checklist</span><button class="link-btn" data-go="daily">Open my day →</button></div>
             <div class="today-col" id="dashToday"></div>
           </div>
           ${overdue.length ? `
           <div class="card" style="border-color:var(--red)">
-            <div class="card-title"><span style="color:var(--red)">⚠ Overdue (${overdue.length})</span>
-              <button class="link-btn" id="dashResched" title="Move overdue work to realistic new days">⚖ Smart reschedule…</button></div>
+            <div class="card-title"><span style="color:var(--red)">🕒 Past due (${overdue.length})</span>
+              <button class="link-btn" id="dashResched" title="Find lighter days for overdue work">Help me pick new dates</button></div>
             <div class="today-col" id="dashOverdue"></div>
           </div>` : ''}
           <div class="card">
-            <div class="card-title"><span>🧠 Today's planned study sessions (${sch.sessionsTodayDone}/${sessionsToday.length} done)</span></div>
+            <div class="card-title"><span>🧠 Study sessions today</span><span class="small muted">${sch.sessionsTodayDone} of ${sessionsToday.length} done</span></div>
             <div id="dashSessions"></div>
           </div>
+          <div class="card">
+            <div class="card-title"><span>📝 Tests & quizzes coming up</span><button class="link-btn" data-go="exams">See test prep →</button></div>
+            <div class="today-col" id="dashTests"></div>
+          </div>
         </div>
-      </div>
-
-      <div class="card" style="margin-bottom:16px">
-        <div class="card-title"><span>📝 Exams & quizzes</span><button class="link-btn" data-go="exams">Exam prep →</button></div>
-        <div class="today-col" id="dashTests"></div>
-      </div>
-
-      <div class="grid grid-2" style="margin-bottom:16px">
-        <div class="card">
-          <div class="card-title"><span>📌 Important dates — deadlines</span><button class="link-btn" data-go="agenda">Full agenda →</button></div>
-          <div class="today-col" id="dashUpcoming"></div>
-        </div>
-        <div class="card">
-          <div class="card-title"><span>⭐ Activities & appointments</span><button class="link-btn" data-go="activities">All events →</button></div>
-          <div class="today-col" id="dashEvents"></div>
+        <div class="dash-side stack">
+          <div class="card">
+            <div class="card-title"><span>🏫 My school day</span><button class="link-btn" data-go="classes">My classes →</button></div>
+            <div id="dashPeriods"></div>
+            <button class="link-btn" id="dashEditCls" style="margin-top:8px">✏️ Edit my schedule</button>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>📌 Important dates</span><button class="link-btn" data-go="agenda">See agenda →</button></div>
+            <div class="today-col" id="dashUpcoming"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>⭐ Clubs & events</span><button class="link-btn" data-go="activities">All events →</button></div>
+            <div class="today-col" id="dashEvents"></div>
+          </div>
         </div>
       </div>
 
@@ -122,16 +128,16 @@
           <div class="mini-cal" id="miniCal"></div>
         </div>
         <div class="card">
-          <div class="card-title"><span>🗓 Next several days</span><button class="link-btn" data-go="dates">Full calendar →</button></div>
+          <div class="card-title"><span>🧭 The next few days</span><button class="link-btn" data-go="dates">Full calendar →</button></div>
           <div class="grid grid-2" id="dashNextDays"></div>
         </div>
       </div>
 
       ${recentlyDone.length ? `
-      <div class="card">
-        <div class="card-title"><span>✅ Recently completed</span></div>
+      <details class="card completed-history">
+        <summary class="card-title"><span>🌟 Things you finished recently</span><span class="small muted">${recentlyDone.length} items</span></summary>
         <div class="today-col" id="dashDone"></div>
-      </div>` : ''}
+      </details>` : ''}
     `;
 
     /* quick add with clearable date */
@@ -142,9 +148,10 @@
       if (!v) { qi.focus(); return; }
       const saved = Store.saveTask({ title: v, dueDate: qd.value || null, reminders: [state.settings.reminderDefault] });
       UI.toast('success', 'Task added', saved.title + (saved.dueDate ? ` · due ${Utils.fmtDateSmart(saved.dueDate)}` : ' · unscheduled'));
-      qi.value = '';
-      qd.value = today;
-      qi.focus();
+      const nextTitle = host.querySelector('#dashQuickTitle');
+      if (nextTitle) { nextTitle.value = ''; nextTitle.focus(); }
+      const nextDate = host.querySelector('#dashQuickDate');
+      if (nextDate && !nextDate.value) nextDate.value = today;
     };
     host.querySelector('#dashQuickBtn').addEventListener('click', doQuick);
     qi.addEventListener('keydown', e => { if (e.key === 'Enter') doQuick(); });
@@ -510,5 +517,5 @@
   }
 
   global.Views = global.Views || {};
-  global.Views.dashboard = { title: 'Dashboard', render };
+  global.Views.dashboard = { title: 'Today', render };
 })(typeof window !== 'undefined' ? window : globalThis);

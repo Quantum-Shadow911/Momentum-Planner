@@ -50,6 +50,10 @@
         reminderDefault: 30,
         hideCompleted: false,
         dailyLoadLimit: 180,
+        musicStyle: 'rainy-piano',
+        musicVolume: 0.35,
+        studyCards: [],
+        studyEssentials: {},
         seeded: false,
         ai: { enabled: false, baseUrl: 'https://api.mistral.ai/v1', model: 'mistral-small-latest', apiKey: '' }
       }
@@ -316,7 +320,42 @@
     out.reminderDefault = Utils.clamp(num(s.reminderDefault, 30), 0, 10080);
     out.hideCompleted = bool(s.hideCompleted);
     out.dailyLoadLimit = Utils.clamp(num(s.dailyLoadLimit, out.dailyLoadLimit || 180), 15, 720);
+    const MUSIC_STYLES = ['soft-piano', 'rainy-piano', 'warm-lofi'];
+    if (MUSIC_STYLES.includes(s.musicStyle)) out.musicStyle = s.musicStyle;
+    out.musicVolume = Utils.clamp(num(s.musicVolume, out.musicVolume == null ? 0.35 : out.musicVolume), 0, 1);
     out.seeded = bool(s.seeded);
+    if (Array.isArray(s.studyCards)) {
+      const seenCards = new Set();
+      out.studyCards = s.studyCards.slice(0, 5000).map(c => {
+        if (!c || typeof c !== 'object') return null;
+        const question = str(c.question).trim().slice(0, 1000);
+        const answer = str(c.answer).trim().slice(0, 3000);
+        if (!question || !answer) return null;
+        const id = str(c.id) || Utils.uid('card');
+        if (seenCards.has(id)) return null;
+        seenCards.add(id);
+        return {
+          id,
+          classId: str(c.classId) || null,
+          topic: str(c.topic).trim().slice(0, 120) || 'General',
+          question,
+          answer,
+          intervalDays: Utils.clamp(num(c.intervalDays, 0), 0, 3650),
+          ease: Utils.clamp(num(c.ease, 2.2), 1.3, 3.5),
+          repetitions: Utils.clamp(num(c.repetitions, 0), 0, 10000),
+          dueDate: dateOrNull(c.dueDate) || Utils.todayStr(),
+          lastReviewed: dateOrNull(c.lastReviewed),
+          createdAt: str(c.createdAt) || new Date().toISOString()
+        };
+      }).filter(Boolean);
+    } else if (!Array.isArray(out.studyCards)) out.studyCards = [];
+    const essentialKeys = ['plan', 'phone', 'water', 'materials', 'spot', 'snack'];
+    if (s.studyEssentials && typeof s.studyEssentials === 'object') {
+      out.studyEssentials = {};
+      essentialKeys.forEach(key => { out.studyEssentials[key] = bool(s.studyEssentials[key]); });
+    } else if (!out.studyEssentials || typeof out.studyEssentials !== 'object') {
+      out.studyEssentials = {};
+    }
     if (typeof s.lastVersion === 'string') out.lastVersion = s.lastVersion.slice(0, 40);
     if (s.ai && typeof s.ai === 'object') {
       out.ai = {

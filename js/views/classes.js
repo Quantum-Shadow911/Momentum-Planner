@@ -9,7 +9,7 @@
 
     host.innerHTML = `
       <div class="page-head">
-        <div><h2>My Classes</h2><div class="sub">Each subject gets its own workspace: assignments, tests, schedule and workload.</div></div>
+        <div><h2>My classes</h2><div class="sub">See your subjects, schoolwork, tests, and class schedule.</div></div>
         <button class="btn btn-primary" id="newClass">＋ New class</button>
       </div>
       <div class="grid grid-3" id="classGrid"></div>
@@ -293,5 +293,5 @@
   function selectClass(id) { selectedClassId = id; }
 
   global.Views = global.Views || {};
-  global.Views.classes = { title: 'My Classes', render, openClassEditor, selectClass };
+  global.Views.classes = { title: 'My classes', render, openClassEditor, selectClass };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -61,7 +61,7 @@
 
     host.innerHTML = `
       <div class="page-head">
-        <div><h2>Productivity Analytics</h2><div class="sub">Every number here is computed from your actual saved tasks.</div></div>
+        <div><h2>My progress</h2><div class="sub">Look back at the things you’ve finished and the progress you’ve made.</div></div>
       </div>
 
       <div class="grid grid-4" style="margin-bottom:16px">
@@ -97,7 +97,7 @@
       <div class="card" style="margin-bottom:16px">
         <div class="card-title"><span>🎓 School progress</span></div>
         ${classData.length ? '<div class="chart-wrap"><canvas id="clsChart"></canvas></div><div class="muted small" style="margin-top:8px">Completed or submitted work per class</div>'
-          : '<div class="empty"><span class="empty-icon">📚</span>Add classes in My Classes and assign schoolwork to see per-subject progress.</div>'}
+          : '<div class="empty"><span class="empty-icon">📚</span>Add classes in My classes and assign schoolwork to see per-subject progress.</div>'}
       </div>
 
       <div class="grid grid-2" style="margin-bottom:16px">
@@ -167,5 +167,5 @@
   }
 
   global.Views = global.Views || {};
-  global.Views.analytics = { title: 'Analytics', render };
+  global.Views.analytics = { title: 'My progress', render };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -14,7 +14,7 @@
 
     host.innerHTML = `
       <div class="page-head">
-        <div><h2>Activities &amp; Events</h2><div class="sub">Practices, club meetings, performances and appointments — fixed commitments, not tasks.</div></div>
+        <div><h2>Clubs &amp; events</h2><div class="sub">Keep track of practices, club meetings, and other plans.</div></div>
         <button class="btn btn-primary" id="newEvent">＋ New event</button>
       </div>
       <div id="eventsBody"></div>
@@ -193,5 +193,5 @@
   }
 
   global.Views = global.Views || {};
-  global.Views.activities = { title: 'Activities & Events', render, openEventEditor };
+  global.Views.activities = { title: 'Clubs & events', render, openEventEditor };
 })(typeof window !== 'undefined' ? window : globalThis);

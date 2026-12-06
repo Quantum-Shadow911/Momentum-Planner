@@ -22,7 +22,7 @@
 
     host.innerHTML = `
       <div class="page-head">
-        <div><h2>Exams & Quizzes</h2><div class="sub">Every upcoming assessment with its revision plan — organize study by subject and topic.</div></div>
+        <div><h2>Tests &amp; projects</h2><div class="sub">See what’s coming up and break big projects into smaller steps.</div></div>
         <button class="btn btn-primary" id="exNew">＋ New assessment</button>
       </div>
       <div class="row-wrap" style="margin-bottom:16px" id="exClassChips">
@@ -161,5 +161,5 @@
   }
 
   global.Views = global.Views || {};
-  global.Views.exams = { title: 'Exams & Quizzes', render };
+  global.Views.exams = { title: 'Tests & projects', render };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -25,7 +25,7 @@
 
     host.innerHTML = `
       <div class="page-head">
-        <div><h2>Daily Planner</h2><div class="sub">Drag tasks between hours to reschedule. Click a task for details.</div></div>
+        <div><h2>My day</h2><div class="sub">See what you have planned. Drag a task to move it to another time.</div></div>
         <div class="row">
           <button class="btn" id="dBalance" title="Move study sessions off overloaded days">⚖ Balance workload</button>
           <button class="btn" id="dSuggest" title="Suggest study sessions for upcoming deadlines, placed after your last class on lighter days">✨ Suggest sessions</button>
@@ -222,5 +222,5 @@
   }
 
   global.Views = global.Views || {};
-  global.Views.daily = { title: 'Daily Planner', render, currentDate: () => currentDate, setDate: d => { currentDate = d; } };
+  global.Views.daily = { title: 'My day', render, currentDate: () => currentDate, setDate: d => { currentDate = d; } };
 })(typeof window !== 'undefined' ? window : globalThis);

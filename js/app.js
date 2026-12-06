@@ -4,25 +4,26 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.8.0';
+  const APP_VERSION = '2.8.1';
 
   const NAV = [
-    { section: 'Start here' },
+    { section: 'Overview' },
     { id: 'dashboard', icon: '🏠', label: 'Today' },
     { id: 'inbox', icon: '📥', label: 'Inbox' },
-    { section: 'School & study' },
+    { section: 'School' },
     { id: 'classes', icon: '📘', label: 'My classes' },
     { id: 'tasks', icon: '✅', label: 'Tasks & homework' },
     { id: 'exams', icon: '📄', label: 'Tests & projects' },
     { id: 'study', icon: '🧠', label: 'Study Studio' },
+    { section: 'Plan' },
     { id: 'daily', icon: '📅', label: 'My day' },
     { id: 'dates', icon: '📌', label: 'Calendar & dates' },
     { id: 'agenda', icon: '📋', label: 'Agenda' },
-    { section: 'Life & progress' },
+    { section: 'Life' },
     { id: 'activities', icon: '⭐', label: 'Clubs & events' },
     { id: 'personal', icon: '🏡', label: 'Home & other tasks' },
-    { id: 'analytics', icon: '📊', label: 'My progress' },
-    { id: 'settings', icon: '⚙️', label: 'Settings' }
+    { section: 'Progress' },
+    { id: 'analytics', icon: '📊', label: 'My progress' }
   ];
 
   let currentView = 'dashboard';
@@ -307,7 +308,7 @@
                 App.loadSampleData();
                 UI.closeModal();
                 App.go('dashboard');
-                UI.toast('success', 'School sample data loaded', 'Explore My Classes, the weekly \u2696 Balance workload button and Exams & Quizzes.');
+                UI.toast('success', 'School sample data loaded', 'Explore My classes, Balance workload, and Tests & projects.');
               }
             }
       ]
@@ -397,6 +398,8 @@
     document.getElementById('quickAddBtn').addEventListener('click', () => UI.quickAdd());
     document.getElementById('menuBtn').addEventListener('click', () => document.getElementById('sidebar').classList.toggle('open'));
     document.getElementById('settingsQuickBtn').addEventListener('click', () => go('settings'));
+    const settingsSidebarBtn = document.getElementById('settingsSidebarBtn');
+    if (settingsSidebarBtn) settingsSidebarBtn.addEventListener('click', () => go('settings'));
     document.getElementById('musicBtn').addEventListener('click', () => {
       if (global.Music) Music.toggle();
     });

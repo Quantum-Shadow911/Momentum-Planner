@@ -6,14 +6,14 @@
   let showHistory = false;
 
   const MODES = {
-    inbox: { title: '📥 Inbox', sub: 'Tasks you captured without a date. Open one to schedule it, or drag it into a day when you are ready.' },
-    personal: { title: '🏠 Other Responsibilities', sub: 'Open tasks that are not tied to a school class — personal, household and everything else.' }
+    inbox: { title: '📥 Inbox', sub: 'Things to sort later. Give each one a date when you’re ready.' },
+    personal: { title: '🏡 Home & other tasks', sub: 'Keep chores, hobbies, and other things together here.' }
   };
 
   function render(host) {
     const state = Store.get();
     const allTags = Array.from(new Set(state.tasks.flatMap(t => t.tags))).sort();
-    const mode = MODES[filters.mode] || { title: 'Assignments', sub: 'Create, organize and track everything on your plate.' };
+    const mode = MODES[filters.mode] || { title: 'Tasks & homework', sub: 'Keep track of schoolwork and anything else you need to do.' };
 
     host.innerHTML = `
       <div class="page-head">
@@ -150,5 +150,5 @@
   }
 
   global.Views = global.Views || {};
-  global.Views.tasks = { title: 'Assignments', render, preset };
+  global.Views.tasks = { title: 'Tasks & homework', render, preset };
 })(typeof window !== 'undefined' ? window : globalThis);

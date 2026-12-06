@@ -52,7 +52,7 @@
 
     host.innerHTML = `
       <div class="page-head">
-        <div><h2>Important Dates/Calendar</h2><div class="sub">Your own important dates, the full calendar, and everything coming up.</div></div>
+        <div><h2>Calendar &amp; dates</h2><div class="sub">See school deadlines, events, and dates coming up.</div></div>
         <button class="btn btn-primary" id="addKeyDate">＋ Add important date</button>
       </div>
       <div id="datesCal"></div>
@@ -156,5 +156,5 @@
   }
 
   global.Views = global.Views || {};
-  global.Views.dates = { title: 'Important Dates/Calendar', render };
+  global.Views.dates = { title: 'Calendar & dates', render };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -362,7 +362,7 @@
     const banner = upNextBanner(classes, now);
     if (banner) el.appendChild(banner);
     if (!classes.length) {
-      el.innerHTML = `<div class="empty"><span class="empty-icon">🏫</span>No classes yet.<br>Add your periods in My Classes.</div>`;
+      el.innerHTML = `<div class="empty"><span class="empty-icon">🏫</span>No classes yet.<br>Add your periods in My classes.</div>`;
     } else {
       const dow = now.getDay();
       const mins = now.getHours() * 60 + now.getMinutes();

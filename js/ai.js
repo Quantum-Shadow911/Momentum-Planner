@@ -453,7 +453,7 @@
     if (!improve.length) improve.push('Nothing is overdue and your estimates look healthy. Keep it up!');
 
     const suggestion = dueSoon.length >= 3
-      ? 'You have ' + dueSoon.length + ' deadlines in the next 7 days \u2014 use \u2696 Balance workload in the Daily Planner to spread them out.'
+      ? 'You have ' + dueSoon.length + ' deadlines in the next 7 days \u2014 use Balance workload in My day to spread them out.'
       : overdue.length
         ? 'Start with the oldest overdue task; even 15 minutes shrinks the pile.'
         : 'Plan your study sessions for next week\u2019s deadlines before the weekend.';

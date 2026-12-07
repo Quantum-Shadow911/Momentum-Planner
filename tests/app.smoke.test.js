@@ -78,8 +78,8 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.8.9');
-    expect(Store.get().settings.lastVersion).toBe('2.8.9');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.9.0');
+    expect(Store.get().settings.lastVersion).toBe('2.9.0');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
     expect(document.querySelectorAll('.nav-item').length).toBe(11);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
@@ -88,7 +88,7 @@ describe('app boot', () => {
     expect(navViews).not.toContain('monthly');
     expect(document.getElementById('viewHost').innerHTML).toContain('Your next step');
     expect(document.getElementById('viewHost').innerHTML).toContain('Today’s to-do list');
-    expect(document.getElementById('viewHost').innerHTML).toContain('Clubs &amp; events');
+    expect(document.getElementById('viewHost').innerHTML).toContain('Dates &amp; events');
   });
 
   it('shows no storage warning on a healthy http origin and proves saving works', () => {

@@ -872,6 +872,15 @@ html[data-theme="dark"] .nav-item.active { color: var(--accent-strong); box-shad
 .upnext .un-main { display: flex; flex-direction: column; min-width: 0; }
 .upnext .un-strong { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .upnext .un-sub { font-size: 12px; color: var(--text-3); }
+.de-subhead {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-3);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  margin: 12px 2px 4px;
+}
+.cal-center .mini-cal-label, .cal-center .mini-cal { max-width: 560px; margin-left: auto; margin-right: auto; }
 .p-badge { font-weight: 800; font-size: 11px; color: var(--text-3); min-width: 28px; }
 .p-icon { font-size: 16px; }
 .p-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }

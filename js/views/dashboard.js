@@ -28,8 +28,6 @@
     const reviewDue = (state.settings.studyCards || []).filter(c => c.dueDate <= today && c.lastReviewed !== today).length;
     const eventsWeek = Priority.upcomingEvents(state, 7).filter(e => e.kind !== 'key-date');
     const keyDatesWeek = Priority.upcomingEvents(state, 7).filter(e => e.kind === 'key-date');
-    const recentlyDone = state.tasks.filter(t => t.status === 'completed' && t.completedAt)
-      .sort((a, b) => b.completedAt.localeCompare(a.completedAt)).slice(0, 5);
 
     host.innerHTML = `
       <section class="dash-welcome">
@@ -117,38 +115,25 @@
             <button class="link-btn" id="dashEditCls" style="margin-top:8px">✏️ Edit my schedule</button>
           </div>
           <div class="card">
-            <div class="card-title"><span>📌 Important dates</span><button class="link-btn" data-go="agenda">See agenda →</button></div>
+            <div class="card-title"><span>📌 Dates & events</span><button class="link-btn" data-go="agenda">See agenda →</button></div>
             <div class="today-col" id="dashUpcoming"></div>
-          </div>
-          <div class="card">
-            <div class="card-title"><span>⭐ Clubs & events</span><button class="link-btn" data-go="activities">All events →</button></div>
+            <div class="de-subhead" id="dashEventsHead">⭐ Clubs & appointments this week</div>
             <div class="today-col" id="dashEvents"></div>
           </div>
         </div>
       </div>
 
-      <div class="grid grid-2" style="margin-bottom:16px">
-        <div class="card">
-          <div class="card-title"><span>🗓 Calendar</span>
+      <section class="card cal-center" style="margin-bottom:16px">
+        <div class="card-title"><span>🗓 Calendar</span>
             <span class="row" style="gap:6px">
               <button class="icon-btn" id="calPrev" aria-label="Previous month">←</button>
               <button class="icon-btn" id="calToday" aria-label="This month">•</button>
               <button class="icon-btn" id="calNext" aria-label="Next month">→</button>
             </span></div>
-          <div class="mini-cal-label" id="miniCalLabel"></div>
-          <div class="mini-cal" id="miniCal"></div>
-        </div>
-        <div class="card">
-          <div class="card-title"><span>🧭 The next few days</span><button class="link-btn" data-go="dates">Full calendar →</button></div>
-          <div class="grid grid-2" id="dashNextDays"></div>
-        </div>
-      </div>
+        <div class="mini-cal-label" id="miniCalLabel"></div>
+        <div class="mini-cal" id="miniCal"></div>
+      </section>
 
-      ${recentlyDone.length ? `
-      <details class="card completed-history">
-        <summary class="card-title"><span>🌟 Things you finished recently</span><span class="small muted">${recentlyDone.length} items</span></summary>
-        <div class="today-col" id="dashDone"></div>
-      </details>` : ''}
     `;
 
     /* quick add with clearable date */
@@ -202,7 +187,6 @@
     });
     fillList(host.querySelector('#dashTests'), assessments.length ? assessments.slice(0, 5) : null,
       'No tests or quizzes in the next 14 days. 🎉', '📝');
-    fillList(host.querySelector('#dashDone'), recentlyDone, null, '✅');
 
     const reschedBtn = host.querySelector('#dashResched');
     if (reschedBtn) reschedBtn.addEventListener('click', () => {
@@ -248,7 +232,9 @@
 
     /* events this week */
     const evHost = host.querySelector('#dashEvents');
+    const evHead = host.querySelector('#dashEventsHead');
     if (!eventsWeek.length) {
+      if (evHead) evHead.style.display = 'none';
       evHost.innerHTML = `<div class="empty"><span class="empty-icon">⭐</span>No activities or appointments this week.</div>`;
     } else {
       eventsWeek.slice(0, 6).forEach(e => {
@@ -267,53 +253,6 @@
         row.querySelector('.task-main').addEventListener('click', () => App.go('activities'));
         evHost.appendChild(row);
       });
-    }
-
-    /* next 4 days with workload warnings */
-    const nextHost = host.querySelector('#dashNextDays');
-    const limit = state.settings.dailyLoadLimit || 180;
-    for (let i = 1; i <= 4; i++) {
-      const d = Utils.addDays(today, i);
-      const items = Priority.allOn(state, d);
-      const evts = Priority.eventsOn(state, d);
-      const load = Priority.workloadOn(state, d);
-      const col = document.createElement('div');
-      col.className = 'week-col';
-      col.innerHTML = `
-        <div class="week-col-head">
-          <span class="dow">${Utils.DOW_SHORT[Utils.parseDate(d).getDay()]}${i === 1 ? ' · tomorrow' : ''}</span>
-          <span class="dnum">${Utils.fmtDate(d).replace(', ' + Utils.parseDate(d).getFullYear(), '')}</span>
-          ${load.total >= limit ? `<span class="badge badge-overdue" title="Heavy day: ${Utils.fmtDuration(load.total)} planned">⚖ ${Utils.fmtDuration(load.total)} — heavy</span>` : load.total ? `<span class="badge badge-cat">⚖ ${Utils.fmtDuration(load.total)}</span>` : ''}
-        </div>
-        <div class="week-col-body"></div>`;
-      const bodyEl = col.querySelector('.week-col-body');
-      if (!items.length && !evts.length) bodyEl.innerHTML = `<div class="muted small" style="text-align:center;padding:8px 0">—</div>`;
-      evts.slice(0, 2).forEach(e => {
-        const mini = document.createElement('div');
-        mini.className = 'mini-task';
-        mini.style.borderLeftColor = e.color;
-        mini.innerHTML = `<div class="mt-title">${H(e.icon)} ${H(e.title)}</div><div class="mt-meta">${e.time ? H(Utils.fmtTime(e.time)) : 'event'}</div>`;
-        mini.addEventListener('click', () => App.go('activities'));
-        bodyEl.appendChild(mini);
-      });
-      items.slice(0, 3).forEach(t => {
-        const mini = document.createElement('div');
-        mini.className = 'mini-task' + (t.status === 'completed' ? ' done' : '');
-        const cat = UI.catOf(t) || UI.classOf(t);
-        mini.style.borderLeftColor = cat ? cat.color : 'var(--accent)';
-        mini.innerHTML = `<div class="mt-title">${t.time ? H(Utils.fmtTime(t.time)) + ' · ' : ''}${H(t.title)}</div>`;
-        mini.addEventListener('click', () => UI.openTaskViewer(t.id));
-        bodyEl.appendChild(mini);
-      });
-      const extra = evts.length + items.length - 5;
-      if (extra > 0) {
-        const more = document.createElement('div');
-        more.className = 'muted small';
-        more.style.padding = '2px 4px';
-        more.textContent = `+${extra} more`;
-        bodyEl.appendChild(more);
-      }
-      nextHost.appendChild(col);
     }
 
     host.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => App.go(b.dataset.go)));

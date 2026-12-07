@@ -44,6 +44,7 @@
       settings: {
         theme: 'auto',
         accent: 'indigo',
+        customAccent: { h1: 265, h2: 190, gradient: false },
         userName: '',
         weekStartsOn: 1,
         browserNotifications: false,
@@ -311,8 +312,15 @@
     const out = Object.assign({}, (prev || emptyState().settings));
     if (!s || typeof s !== 'object') return out;
     if (['light', 'dark', 'auto'].includes(s.theme)) out.theme = s.theme;
-    const ACCENTS = ['indigo', 'turquoise', 'violet', 'sunset', 'ocean', 'rose'];
+    const ACCENTS = ['indigo', 'turquoise', 'violet', 'sunset', 'ocean', 'rose', 'custom'];
     if (ACCENTS.includes(s.accent)) out.accent = s.accent;
+    const ca = (s.customAccent && typeof s.customAccent === 'object') ? s.customAccent : {};
+    const clampHue = v => {
+      const n = Math.round(Number(v));
+      return Number.isFinite(n) ? ((n % 360) + 360) % 360 : null;
+    };
+    const h1 = clampHue(ca.h1), h2 = clampHue(ca.h2);
+    out.customAccent = { h1: h1 === null ? 265 : h1, h2: h2 === null ? 190 : h2, gradient: ca.gradient === true };
     if (s.theme === 'turquoise') { out.theme = 'dark'; out.accent = 'turquoise'; }
     if (typeof s.userName === 'string') out.userName = s.userName.slice(0, 60);
     out.weekStartsOn = s.weekStartsOn === 0 ? 0 : 1;

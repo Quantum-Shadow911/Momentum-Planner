@@ -78,8 +78,8 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.9.0');
-    expect(Store.get().settings.lastVersion).toBe('2.9.0');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.9.1');
+    expect(Store.get().settings.lastVersion).toBe('2.9.1');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
     expect(document.querySelectorAll('.nav-item').length).toBe(11);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
@@ -283,13 +283,52 @@ describe('theme & interactions', () => {
     expect(document.documentElement.dataset.accent).toBe('indigo');
   });
 
-  it('settings offers a glow accent picker with six colors', () => {
+  it('settings offers a glow accent picker with six colors plus custom', () => {
     App.go('settings');
     const sel = document.getElementById('setAccent');
     expect(sel).toBeTruthy();
     expect(Array.from(sel.options).map(o => o.value))
-      .toEqual(['indigo', 'turquoise', 'violet', 'sunset', 'ocean', 'rose']);
+      .toEqual(['indigo', 'turquoise', 'violet', 'sunset', 'ocean', 'rose', 'custom']);
+    expect(document.getElementById('hue1')).toBeTruthy();
+    expect(document.getElementById('hue2')).toBeTruthy();
+    expect(document.getElementById('gradToggle').textContent).toContain('Gradient:');
+    expect(document.querySelector('.accent-swatch')).toBeTruthy();
     App.go('dashboard');
+  });
+
+  it('custom spectrum accent applies live CSS variables and cleans up on preset switch', () => {
+    Store.updateSettings({ accent: 'custom', customAccent: { h1: 120, h2: 320, gradient: false } });
+    App.applyTheme();
+    const root = document.documentElement;
+    expect(root.dataset.accent).toBe('custom');
+    expect(root.dataset.grad).toBe('0');
+    expect(root.style.getPropertyValue('--accent')).toMatch(/#|hsl/);
+    expect(root.style.getPropertyValue('--aurora-1')).toContain('hsla(120');
+    Store.updateSettings({ accent: 'turquoise', customAccent: { h1: 400, h2: -30, gradient: 'yes' } });
+    App.applyTheme();
+    expect(root.dataset.accent).toBe('turquoise');
+    expect(root.dataset.grad).toBe('0');
+    expect(root.style.getPropertyValue('--accent')).toBe('');
+    const fixed = Storage.normalize(Storage.emptyState());
+    expect(fixed.settings.accent).toBe('indigo');
+  });
+
+  it('gradient mode switches on data-grad and recolors the favicon', () => {
+    Store.updateSettings({ accent: 'custom', customAccent: { h1: 265, h2: 190, gradient: false } });
+    App.applyTheme();
+    const hrefOff = document.querySelector('link[rel="icon"]').href;
+    Store.updateSettings({ customAccent: { h1: 265, h2: 190, gradient: true } });
+    App.applyTheme();
+    const root = document.documentElement;
+    expect(root.dataset.grad).toBe('1');
+    const hrefOn = document.querySelector('link[rel="icon"]').href;
+    expect(hrefOn).not.toBe(hrefOff);
+    expect(decodeURIComponent(hrefOn)).toContain('#');
+    const css = require('node:fs').readFileSync(new URL('../css/styles.css', import.meta.url), 'utf8');
+    expect(css).toContain('html[data-grad="1"] .btn-primary');
+    expect(css).toContain('.spectrum');
+    Store.updateSettings({ accent: 'indigo', customAccent: { h1: 265, h2: 190, gradient: false } });
+    App.applyTheme();
   });
 
   it('old turquoise theme migrates to dark mode + turquoise accent', () => {

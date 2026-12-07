@@ -4,7 +4,7 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.9.0';
+  const APP_VERSION = '2.9.1';
 
   const NAV = [
     { section: 'Overview' },
@@ -171,9 +171,55 @@
     }, { passive: true });
   }
 
+  function hslToHex(h, sat, l) {
+    const a = (Math.min(sat, 100) / 100) * Math.min(l, 100) / 100;
+    const f = n => {
+      const k = (n + h / 30) % 12;
+      const c = l / 100 - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)));
+      return Math.round(255 * c).toString(16).padStart(2, '0');
+    };
+    return '#' + f(0) + f(8) + f(4);
+  }
+
+  function customAccentVars() {
+    const s = Store.get().settings;
+    const ca = s.customAccent || { h1: 265, h2: 190, gradient: false };
+    const h1 = ((Math.round(ca.h1) % 360) + 360) % 360;
+    const h2 = ((Math.round(ca.h2) % 360) + 360) % 360;
+    const dark = effectiveTheme() === 'dark';
+    const main = dark ? hslToHex(h1, 85, 72) : hslToHex(h1, 65, 45);
+    const strong = dark ? hslToHex(h1, 90, 84) : hslToHex(h1, 72, 38);
+    const soft = dark ? 'hsla(' + h1 + ', 85%, 72%, .14)' : 'hsla(' + h1 + ', 65%, 45%, .12)';
+    const blendHue = ca.gradient ? h2 : (h1 + 60) % 360;
+    const vars = {
+      'accent': main,
+      'accent-strong': strong,
+      'accent-soft': soft,
+      'aurora-1': 'hsla(' + h1 + ', 85%, 65%, .32)',
+      'aurora-2': 'hsla(' + blendHue + ', 85%, 65%, .22)',
+      'aurora-3': 'hsla(' + ((blendHue + 60) % 360) + ', 80%, 62%, .24)',
+      'glow': dark ? 'hsla(' + h1 + ', 90%, 75%, .13)' : 'hsla(' + h1 + ', 85%, 60%, .11)',
+      'grad-a': 'hsl(' + h1 + ', 85%, 62%)',
+      'grad-b': 'hsl(' + (ca.gradient ? h2 : h1) + ', ' + (ca.gradient ? 85 : 90) + '%, ' + (ca.gradient ? 62 : 78) + '%)'
+    };
+    return { vars, h1, h2, gradient: ca.gradient === true };
+  }
+
   function applyTheme() {
-    document.documentElement.dataset.theme = effectiveTheme();
-    document.documentElement.dataset.accent = (Store.get().settings.accent || 'indigo');
+    const settings = Store.get().settings;
+    const root = document.documentElement;
+    root.dataset.theme = effectiveTheme();
+    const accent = settings.accent || 'indigo';
+    root.dataset.accent = accent;
+    const CUSTOM_PROPS = ['--accent', '--accent-strong', '--accent-soft', '--aurora-1', '--aurora-2', '--aurora-3', '--glow', '--grad-a', '--grad-b'];
+    if (accent === 'custom') {
+      const cv = customAccentVars();
+      CUSTOM_PROPS.forEach(name => root.style.setProperty(name, cv.vars[name.slice(2)]));
+      root.dataset.grad = cv.gradient ? '1' : '0';
+    } else {
+      CUSTOM_PROPS.forEach(name => root.style.removeProperty(name));
+      root.dataset.grad = '0';
+    }
     updateThemeToggle();
     wireTurquoiseGlow();
     applyFavicon();
@@ -191,8 +237,18 @@
 
   function applyFavicon() {
     try {
-      const accent = Store.get().settings.accent || 'indigo';
-      const pair = (FAVICON_COLORS[accent] || FAVICON_COLORS.indigo)[effectiveTheme() === 'dark' ? 'dark' : 'light'];
+      const settings = Store.get().settings;
+      const accent = settings.accent || 'indigo';
+      let pair;
+      if (accent === 'custom') {
+        const cv = customAccentVars();
+        const dark = effectiveTheme() === 'dark';
+        pair = dark
+          ? [hslToHex(cv.h1, 85, 72), hslToHex(cv.gradient ? cv.h2 : cv.h1, 90, 84)]
+          : [hslToHex(cv.h1, 65, 45), hslToHex(cv.gradient ? cv.h2 : cv.h1, 65, 55)];
+      } else {
+        pair = (FAVICON_COLORS[accent] || FAVICON_COLORS.indigo)[effectiveTheme() === 'dark' ? 'dark' : 'light'];
+      }
       const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'
         + '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">'
         + '<stop offset="0" stop-color="' + pair[0] + '"/><stop offset="1" stop-color="' + pair[1] + '"/>'

@@ -153,6 +153,7 @@
   function render(host) {
     const state = Store.get();
     const s = state.settings;
+    const ca = s.customAccent || { h1: 265, h2: 190, gradient: false };
     const prof = Auth.sessionProfile();
     const notifState = global.Reminders.notificationState();
     const musicStyle = global.Music ? Music.normalizeStyle(s.musicStyle) : (s.musicStyle || 'reading-piano');
@@ -227,7 +228,17 @@
               <option value="sunset" ${s.accent === 'sunset' ? 'selected' : ''}>\ud83c\udf05 Sunset</option>
               <option value="ocean" ${s.accent === 'ocean' ? 'selected' : ''}>\ud83c\udf0a Ocean</option>
               <option value="rose" ${s.accent === 'rose' ? 'selected' : ''}>\ud83c\udf39 Rose</option>
+              <option value="custom" ${s.accent === 'custom' ? 'selected' : ''}>🌈 Custom (spectrum)</option>
             </select>
+          </div>
+          <div class="settings-row">
+            <div><div class="s-label">🌈 Spectrum</div><div class="s-desc">Drag the sliders to pick any colors. Turn on Gradient to blend the two colors across buttons, the aurora and your glow. Works with light and dark.</div></div>
+            <div class="row" style="gap:10px;flex-wrap:wrap;justify-content:flex-end;align-items:center">
+              <input type="range" class="spectrum" id="hue1" min="0" max="359" value="${ca.h1}" aria-label="First glow color">
+              <input type="range" class="spectrum" id="hue2" min="0" max="359" value="${ca.h2}" aria-label="Second glow color for the gradient">
+              <button class="btn btn-sm ${ca.gradient ? 'btn-primary' : 'btn-ghost'}" id="gradToggle" type="button">🌈 Gradient: ${ca.gradient ? 'On' : 'Off'}</button>
+              <span class="accent-swatch" aria-hidden="true"></span>
+            </div>
           </div>
           <div class="settings-row">
             <div><div class="s-label">Week starts on</div><div class="s-desc">Affects weekly planner and analytics.</div></div>
@@ -334,6 +345,24 @@
     host.querySelector('#setAccent').addEventListener('change', e => {
       Store.updateSettings({ accent: e.target.value });
       App.applyTheme();
+    });
+    const applyCustomGlow = patch => {
+      const cur = Store.get().settings.customAccent || { h1: 265, h2: 190, gradient: false };
+      Store.updateSettings({ accent: 'custom', customAccent: Object.assign({}, cur, patch) });
+      App.applyTheme();
+    };
+    const hue1 = host.querySelector('#hue1');
+    const hue2 = host.querySelector('#hue2');
+    const gradBtn = host.querySelector('#gradToggle');
+    hue1.addEventListener('input', () => { applyCustomGlow({ h1: Number(hue1.value) }); host.querySelector('#setAccent').value = 'custom'; });
+    hue2.addEventListener('input', () => { applyCustomGlow({ h2: Number(hue2.value) }); host.querySelector('#setAccent').value = 'custom'; });
+    gradBtn.addEventListener('click', () => {
+      applyCustomGlow({ gradient: !((Store.get().settings.customAccent || {}).gradient) });
+      const on = (Store.get().settings.customAccent || {}).gradient === true;
+      gradBtn.textContent = '🌈 Gradient: ' + (on ? 'On' : 'Off');
+      gradBtn.classList.toggle('btn-primary', on);
+      gradBtn.classList.toggle('btn-ghost', !on);
+      host.querySelector('#setAccent').value = 'custom';
     });
     host.querySelector('#setWeekStart').addEventListener('change', e => Store.updateSettings({ weekStartsOn: Number(e.target.value) }));
     host.querySelector('#setReminder').addEventListener('change', e => Store.updateSettings({ reminderDefault: Number(e.target.value) }));

@@ -1,10 +1,57 @@
-/* Momentum — built-in planner helper. It works offline and previews changes before saving. */
+/* Momentum — planner shortcuts plus real Groq chat through the Vercel API. */
 (function (global) {
   'use strict';
 
   const messages = [];
+  const remoteHistory = [];
   let waitingFor = null;
   const H = value => Utils.escapeHtml(String(value == null ? '' : value));
+
+  async function callGroq(chatMessages) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25000);
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: chatMessages }),
+        signal: controller.signal
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const error = new Error(data.error || 'The AI request did not work.');
+        error.status = response.status;
+        throw error;
+      }
+      if (!data.reply || typeof data.reply !== 'string') throw new Error('The AI returned an empty reply.');
+      return data.reply.trim();
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  function aiErrorText(error) {
+    if (error && error.status === 503) return 'Groq isn’t connected yet. Add the key in Vercel under Settings → Environment Variables as GROQ_API_KEY, then redeploy.';
+    if (error && error.status === 404) return 'The Groq chat server isn’t on this Vercel version yet. The planner update still needs to be added to GitHub.';
+    if (error && error.status === 429) return 'That’s a lot of questions at once. Wait a minute, then try again.';
+    return 'I couldn’t reach Groq just now. Check that Vercel says Ready, then try again.';
+  }
+
+  async function answerWithGroq(text) {
+    const last = { role: 'assistant', text: '', busy: true };
+    messages.push(last);
+    renderTranscript();
+    try {
+      const turn = { role: 'user', content: text };
+      const reply = await callGroq([...remoteHistory.slice(-10), turn]);
+      remoteHistory.push(turn, { role: 'assistant', content: reply });
+      last.text = reply;
+    } catch (error) {
+      last.text = aiErrorText(error);
+    }
+    last.busy = false;
+    renderTranscript();
+  }
 
   function dayInfo() {
     const state = Store.get();
@@ -149,18 +196,31 @@
   async function breakTaskDown(text) {
     const task = findTask(text);
     if (!task) { messages.push({ role: 'assistant', text: 'I couldn’t find an open task to break into steps. Add a task first, then ask me to break it down.' }); return; }
-    messages.push({ role: 'assistant', text: `I made a small-step plan for “${task.title}.” Look it over before adding it to the task.`, busy: true });
+    messages.push({ role: 'assistant', text: `Groq is making small steps for “${task.title}.” Check them before adding them to the task.`, busy: true });
     renderTranscript();
     try {
-      const plan = await AI.breakdown(task, Store.get());
+      const details = [
+        `Task: ${String(task.title || 'School task').slice(0, 180)}`,
+        task.assignmentType ? `Type: ${String(task.assignmentType).slice(0, 60)}` : '',
+        task.dueDate ? `Due date: ${String(task.dueDate).slice(0, 30)}` : '',
+        task.description ? `Details: ${String(task.description).slice(0, 600)}` : ''
+      ].filter(Boolean).join('\n');
+      const planText = await callGroq([{ role: 'user', content: `Make 3 to 6 short, realistic steps a middle-school student can follow to finish this task. Use one step per line, with no introduction.\n${details}` }]);
+      const steps = planText.split('\n')
+        .map(line => line.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
+        .filter(line => line && line.length < 180)
+        .slice(0, 6)
+        .map(title => ({ title }));
+      if (!steps.length) throw new Error('No steps returned.');
       const last = messages[messages.length - 1];
       last.busy = false;
-      last.steps = plan.steps || [];
+      last.text = `Groq suggested these steps for “${task.title}.” Check them before adding them.`;
+      last.steps = steps;
       last.draft = { type: 'subtasks', taskId: task.id, fields: { subtasks: last.steps.map(step => ({ id: Utils.uid('sub'), title: step.title, done: false })) } };
     } catch (error) {
       const last = messages[messages.length - 1];
       last.busy = false;
-      last.text = 'I couldn’t make the steps right now. Try the “Break into steps” button in the task editor.';
+      last.text = aiErrorText(error);
     }
     renderTranscript();
   }
@@ -239,13 +299,10 @@
     }
     if (/\b(break down|split into steps|make steps|plan steps)\b/i.test(clean)) { breakTaskDown(clean); return; }
     if (/\b(help|what can you do|commands)\b/i.test(lower)) {
-      messages.push({ role: 'assistant', text: 'I can summarize today or the week, draft tasks from plain language, create classes and events, and break a task into steps. I use your planner data on this device. I show a preview before adding anything.' });
+      messages.push({ role: 'assistant', text: 'I can answer study questions with Groq, and use quick planner actions to summarize your day, draft tasks, create classes or events, and break a task into steps. I show a preview before saving changes.' });
       return;
     }
-    const suggestion = Priority.recommended(Store.get());
-    messages.push({ role: 'assistant', text: suggestion
-      ? `I’m best at planner requests. A good next step is “${suggestion.task.title}” (${suggestion.why}). Try “Help me plan today,” “Add a task: …,” “Create a class …,” or “Break down ${suggestion.task.title}.”`
-      : 'I’m best at planner requests. Try “Help me plan today,” “Add a task: …,” “Create a class …,” or “What’s due this week?”' });
+    answerWithGroq(clean);
   }
 
   function appendDraftCard(parent, message, index) {
@@ -310,7 +367,7 @@
       row.className = 'assistant-message assistant-' + message.role;
       const bubble = document.createElement('div');
       bubble.className = 'assistant-bubble';
-      bubble.textContent = message.busy ? '⏳ Making a plan…' : message.text;
+      bubble.textContent = message.busy ? '⏳ Asking Groq…' : message.text;
       row.appendChild(bubble);
       appendDraftCard(row, message, index);
       transcript.appendChild(row);
@@ -373,7 +430,7 @@
     const body = document.createElement('div');
     body.className = 'assistant-dialog';
     body.innerHTML = `
-      <p class="assistant-intro">Built-in AI help is ready—no account, key, or setup. It uses your planner on this device and checks with you before adding anything.</p>
+      <p class="assistant-intro">Groq AI can answer study questions and help make plans. Questions you send to Groq are processed by its service. Your planner data is not sent automatically; task details are sent only when you ask Groq to break down that task. Check each preview before saving.</p>
       <div class="assistant-suggestions" aria-label="Try asking">
         <button type="button" class="btn btn-sm" data-assistant-prompt="Help me plan today">Plan today</button>
         <button type="button" class="btn btn-sm" data-assistant-prompt="What’s due this week?">What’s due?</button>
@@ -385,7 +442,7 @@
         <textarea class="textarea" id="assistantInput" rows="2" maxlength="500" aria-label="Ask Momentum AI" placeholder="Try: Add a task: read chapter 4 for science due Friday"></textarea>
         <button class="btn btn-primary" type="submit">Send</button>
       </form>
-      <div class="muted small assistant-private-note">Your messages and planner details stay in this browser. Check each preview before saving.</div>`;
+      <div class="muted small assistant-private-note">Quick task and class shortcuts stay on this device. Open-ended questions go to Groq for an AI reply.</div>`;
     UI.openModal({
       title: '✨ Momentum AI helper', body, large: true,
       buttons: [{ label: 'Close', class: 'btn-ghost', onClick: () => UI.closeModal() }]
@@ -399,7 +456,7 @@
       input.value = button.dataset.assistantPrompt;
       input.focus();
     }));
-    if (!messages.length) messages.push({ role: 'assistant', text: 'Hi! I can help with your day, tasks, classes, events, and breaking big work into small steps. What would you like to do?' });
+    if (!messages.length) messages.push({ role: 'assistant', text: 'Hi! Ask me a study question, or ask me to help plan your schoolwork.' });
     renderTranscript();
     if (prefill) { input.value = prefill; setTimeout(() => submit(input), 0); }
   }

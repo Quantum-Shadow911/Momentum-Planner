@@ -55,8 +55,7 @@
         soundEffects: true,
         studyCards: [],
         studyEssentials: {},
-        seeded: false,
-        ai: { enabled: false, baseUrl: 'https://api.mistral.ai/v1', model: 'mistral-small-latest', apiKey: '' }
+        seeded: false
       }
     };
   }
@@ -361,14 +360,6 @@
       out.studyEssentials = {};
     }
     if (typeof s.lastVersion === 'string') out.lastVersion = s.lastVersion.slice(0, 40);
-    if (s.ai && typeof s.ai === 'object') {
-      out.ai = {
-        enabled: bool(s.ai.enabled),
-        baseUrl: typeof s.ai.baseUrl === 'string' ? s.ai.baseUrl.trim().slice(0, 300) : (out.ai && out.ai.baseUrl) || '',
-        model: typeof s.ai.model === 'string' ? s.ai.model.trim().slice(0, 120) : (out.ai && out.ai.model) || '',
-        apiKey: typeof s.ai.apiKey === 'string' ? s.ai.apiKey.slice(0, 400) : (out.ai && out.ai.apiKey) || ''
-      };
-    }
     return out;
   }
 

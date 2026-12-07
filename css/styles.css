@@ -1065,7 +1065,7 @@ body { font-size: 15px; line-height: 1.55; }
 .topbar { min-height: 66px; padding: 12px 28px; gap: 16px; box-shadow: 0 3px 12px rgba(35,55,95,.025); }
 .topbar-title { font-size: 17px; }
 .topbar-actions { align-items: center; gap: 7px; }
-.topbar-music, .topbar-settings { min-height: 42px; }
+.topbar-music, .topbar-assistant, .topbar-settings { min-height: 42px; }
 .topbar-music.music-active { color: var(--accent-strong); background: var(--accent-soft); border-color: transparent; }
 .view-host { max-width: 1440px; padding: 28px 32px 72px; }
 .btn { min-height: 40px; padding: 9px 15px; border-radius: 12px; font-size: 14px; }
@@ -1127,6 +1127,24 @@ body { font-size: 15px; line-height: 1.55; }
 .music-volume #musicVolumeValue { margin-left: 4px; color: var(--text-3); font-weight: 500; }
 .music-effects-toggle { grid-column: 1/-1; display: flex; align-items: center; gap: 9px; width: fit-content; color: var(--text-2); font-size: 13px; font-weight: 600; cursor: pointer; }
 .music-effects-toggle input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+.dashboard-day-summary { display: flex; align-items: center; gap: 14px; margin: 0 0 16px; border-color: var(--border-strong); background: linear-gradient(120deg, var(--surface), var(--accent-soft)); }
+.dashboard-summary-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 auto; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); font-size: 22px; }
+.dashboard-summary-copy { flex: 1; min-width: 0; }
+.dashboard-summary-copy .eyebrow { margin: 0 0 2px; }
+.dashboard-summary-copy p { margin: 0; color: var(--text-2); }
+.assistant-dialog { display: flex; flex-direction: column; gap: 10px; }
+.assistant-intro { margin: 0; color: var(--text-2); font-size: 13px; }
+.assistant-suggestions, .assistant-draft-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.assistant-transcript { display: flex; flex-direction: column; gap: 10px; max-height: min(48vh, 390px); min-height: 150px; overflow: auto; padding: 12px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
+.assistant-message { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; max-width: 92%; }
+.assistant-user { align-self: flex-end; align-items: flex-end; }
+.assistant-bubble { padding: 9px 12px; border-radius: 13px; background: var(--surface); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
+.assistant-user .assistant-bubble { background: var(--accent-soft); }
+.assistant-draft-card { padding: 10px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--surface); }
+.assistant-draft-details { margin-bottom: 9px; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; }
+.assistant-composer { display: flex; align-items: flex-end; gap: 8px; }
+.assistant-composer .textarea { min-height: 46px; max-height: 120px; resize: vertical; }
+.assistant-private-note { margin-top: -4px; }
 .study-welcome { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px; margin-bottom: 17px; border-radius: 22px; background: linear-gradient(120deg, var(--accent-soft), var(--surface)); border: 1px solid var(--border); }
 .study-welcome-copy { display: flex; align-items: center; gap: 15px; }
 .study-welcome-mark { display: grid; place-items: center; width: 60px; height: 60px; flex: 0 0 auto; border-radius: 19px; background: var(--surface); box-shadow: var(--shadow); font-size: 30px; }
@@ -1167,6 +1185,11 @@ body { font-size: 15px; line-height: 1.55; }
   .music-settings-controls { grid-template-columns: 1fr; }
   .music-settings-toggle { width: 100%; }
   .music-volume { grid-column: 1; }
+  .dashboard-day-summary { flex-wrap: wrap; gap: 10px; }
+  .dashboard-day-summary .dashboard-summary-copy { flex-basis: calc(100% - 56px); }
+  .dashboard-day-summary > .btn { width: 100%; }
+  .assistant-composer { align-items: stretch; flex-direction: column; }
+  .assistant-composer .btn { align-self: flex-end; }
   .study-welcome { padding: 18px; }
   .study-welcome-copy { align-items: flex-start; }
   .study-welcome h2 { font-size: 20px; }

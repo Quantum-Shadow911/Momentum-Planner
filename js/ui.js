@@ -887,7 +887,7 @@
       <div class="field"><label>Description</label>
         <textarea class="textarea" id="aiDescText" placeholder="e.g. Math worksheet 4.2 due tomorrow at 4pm, high priority, 45 min">${H(p.text || '')}</textarea></div>
       <div id="aiDescPreview"></div>
-      <div class="muted small" style="margin-top:8px">Works without any AI key using the built-in smart engine. Connect a model in Settings → AI assistant for smarter results. Nothing is saved until you confirm.</div>`;
+      <div class="muted small" style="margin-top:8px">Built-in AI works on this device without setup. Nothing is saved until you confirm.</div>`;
     const previewBtn = document.createElement('button');
     previewBtn.className = 'btn btn-sm btn-primary';
     previewBtn.textContent = '✨ Preview task';

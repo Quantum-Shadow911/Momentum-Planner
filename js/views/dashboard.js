@@ -16,6 +16,7 @@
     const today = Utils.todayStr();
     const st = Priority.stats(state);
     const sch = Priority.schoolStats(state);
+    const aiDay = global.Assistant ? Assistant.dayInfo() : { summary: 'Pick one small task to start with today.' };
     const name = state.settings.userName ? ', ' + state.settings.userName : '';
 
     const reco = Priority.recommended(state);
@@ -60,6 +61,15 @@
         <div class="stat"><span class="stat-label">Cards to review</span><span class="stat-value tone-accent">${reviewDue}</span><span class="stat-sub">${reviewDue ? 'ready in Study Studio' : 'you’re all caught up'}</span></div>
         <div class="stat"><span class="stat-label">Needs a new date</span><span class="stat-value ${st.overdue ? 'tone-red' : 'tone-green'}">${st.overdue}</span><span class="stat-sub">${st.overdue ? 'you can reschedule these' : 'nothing overdue'}</span></div>
       </div>
+
+      <section class="card dashboard-day-summary" aria-labelledby="daySummaryTitle">
+        <div class="dashboard-summary-icon" aria-hidden="true">✨</div>
+        <div class="dashboard-summary-copy">
+          <div class="eyebrow" id="daySummaryTitle">Your day at a glance</div>
+          <p>${H(aiDay.summary)}</p>
+        </div>
+        <button class="btn btn-primary" id="dashAskAI" type="button">Ask AI to help me plan</button>
+      </section>
 
       <div class="reco-card">
         <div class="reco-label">✨ Your next step</div>
@@ -306,6 +316,7 @@
     }
 
     host.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => App.go(b.dataset.go)));
+    host.querySelector('#dashAskAI').addEventListener('click', () => { if (global.Assistant) Assistant.open('Help me plan today'); });
   }
 
   /* 'Up next' banner: live countdown to the current or next period */
@@ -497,7 +508,7 @@
       const el = document.getElementById('wInsights');
       if (!el) return;
       el.innerHTML = `
-        <div class="review-sect-title">🧪 This week in data ${ins.source === 'ai' ? '<span class="badge">🤖 via your AI model</span>' : '<span class="badge">✨ built-in engine</span>'}</div>
+        <div class="review-sect-title">🧪 This week in data <span class="badge">✨ built-in AI</span></div>
         <div class="row-wrap" style="margin-bottom:6px">
           <span class="badge badge-done">✅ ${ins.completed} completed</span>
           <span class="badge ${ins.overdue ? 'badge-overdue' : ''}">⏰ ${ins.overdue} overdue</span>
@@ -517,5 +528,5 @@
   }
 
   global.Views = global.Views || {};
-  global.Views.dashboard = { title: 'Today', render };
+  global.Views.dashboard = { title: 'Dashboard', render };
 })(typeof window !== 'undefined' ? window : globalThis);

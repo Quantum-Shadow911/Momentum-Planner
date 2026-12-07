@@ -10,11 +10,12 @@
     host.innerHTML = `
       <div class="page-head">
         <div><h2>My classes</h2><div class="sub">See your subjects, schoolwork, tests, and class schedule.</div></div>
-        <button class="btn btn-primary" id="newClass">＋ New class</button>
+        <div class="row"><button class="btn btn-ghost" id="classAssistant">✨ Class help</button><button class="btn btn-primary" id="newClass">＋ New class</button></div>
       </div>
       <div class="grid grid-3" id="classGrid"></div>
     `;
     host.querySelector('#newClass').addEventListener('click', () => openClassEditor());
+    host.querySelector('#classAssistant').addEventListener('click', () => { if (global.Assistant) Assistant.open('Help me organize my classes'); });
 
     if (selectedClassId && Store.getClass(selectedClassId)) {
       renderClassPage(host, Store.getClass(selectedClassId));

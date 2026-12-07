@@ -18,6 +18,7 @@
       <div class="page-head">
         <div><h2>${H(mode.title)}</h2><div class="sub">${H(mode.sub)}</div></div>
         <div class="row">
+          <button class="btn btn-ghost" id="tasksAssistant">✨ Plan with AI</button>
           <button class="btn" id="newFromTpl">📋 From template</button>
           <button class="btn btn-primary" id="newTaskBtn">＋ New task</button>
         </div>
@@ -74,6 +75,7 @@
     `;
 
     host.querySelector('#newTaskBtn').addEventListener('click', () => UI.openTaskEditor());
+    host.querySelector('#tasksAssistant').addEventListener('click', () => { if (global.Assistant) Assistant.open('Help me decide what to do first'); });
     host.querySelector('#newFromTpl').addEventListener('click', () => UI.openTemplatePicker({ dueDate: null, classId: filters.cls !== 'none' ? filters.cls : null }));
     const bind = (id, key) => {
       const el = host.querySelector(id);

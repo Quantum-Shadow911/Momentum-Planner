@@ -4,11 +4,11 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.8.6';
+  const APP_VERSION = '2.8.7';
 
   const NAV = [
     { section: 'Overview' },
-    { id: 'dashboard', icon: '🏠', label: 'Today' },
+    { id: 'dashboard', icon: '🏠', label: 'Dashboard' },
     { id: 'tasks', icon: '✅', label: 'To-do list' },
     { section: 'School' },
     { id: 'classes', icon: '📘', label: 'My classes' },
@@ -445,6 +445,7 @@
     const sidebarBackdrop = document.getElementById('sidebarBackdrop');
     if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', closeSidebar);
     document.getElementById('settingsQuickBtn').addEventListener('click', () => go('settings'));
+    document.getElementById('assistantBtn').addEventListener('click', () => { if (global.Assistant) Assistant.open(); });
     const settingsSidebarBtn = document.getElementById('settingsSidebarBtn');
     if (settingsSidebarBtn) settingsSidebarBtn.addEventListener('click', () => go('settings'));
     document.getElementById('musicBtn').addEventListener('click', () => {

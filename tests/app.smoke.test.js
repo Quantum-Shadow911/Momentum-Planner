@@ -78,8 +78,8 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.8.6');
-    expect(Store.get().settings.lastVersion).toBe('2.8.6');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.8.7');
+    expect(Store.get().settings.lastVersion).toBe('2.8.7');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
     expect(document.querySelectorAll('.nav-item').length).toBe(11);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
@@ -731,23 +731,18 @@ describe('AI tools', () => {
       const ins = document.getElementById('wInsights');
       expect(ins).toBeTruthy();
       expect(ins.textContent).toContain('This week in data');
-      expect(ins.textContent).toContain('built-in engine');
+      expect(ins.textContent).toContain('built-in AI');
       [...document.querySelectorAll('.modal-backdrop [data-close]')].forEach(b => b.click());
     });
   });
 
-  it('settings has the AI assistant section with privacy note and no key by default', () => {
+  it('AI is ready by default and does not need model settings', () => {
     App.go('settings');
-    const card = [...document.querySelectorAll('.card')].find(c => c.textContent.includes('AI assistant'));
-    expect(card).toBeTruthy();
-    expect(card.textContent).toContain('built-in smart engine');
-    expect(card.textContent).toContain('never your name, school, teachers');
-    expect(document.getElementById('aiEnabled').checked).toBe(false);
-    expect(document.getElementById('aiApiKey').value).toBe('');
-    document.getElementById('aiEnabled').checked = true;
-    document.getElementById('aiModel').value = 'mistral-small-latest';
-    document.getElementById('aiModel').dispatchEvent(new window.Event('change'));
-    expect(Store.get().settings.ai.enabled).toBe(true);
-    Store.updateSettings({ ai: { enabled: false, baseUrl: '', model: '', apiKey: '' } });
+    expect(document.getElementById('aiEnabled')).toBeNull();
+    expect(document.getElementById('aiApiKey')).toBeNull();
+    expect(Store.get().settings.ai).toBeUndefined();
+    expect(AI.config().mode).toBe('built-in');
+    expect(AI.isRemote()).toBe(false);
+    expect(document.getElementById('assistantBtn')).toBeTruthy();
   });
 });

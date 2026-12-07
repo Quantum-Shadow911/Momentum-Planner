@@ -1,65 +1,10 @@
-/* Momentum — AI tools: quiet helpers built into the planner, not a chatbot.
-   Two layers:
-   1. Built-in smart engine (always available, offline, deterministic, uses real planner data)
-   2. Optional remote AI (bring your own key in Settings) that enhances the same tools
-   AI output is always a preview — the user confirms before anything is saved. */
+/* Momentum — built-in, offline AI helpers. Suggestions stay on this device. */
 (function (global) {
   'use strict';
 
-  /* ================= Configuration ================= */
-
-  const DEFAULT_AI = { enabled: false, baseUrl: 'https://api.mistral.ai/v1', model: 'mistral-small-latest', apiKey: '' };
-
-  function config() {
-    let s = null;
-    try { s = global.Store && Store.get() && Store.get().settings; } catch (e) { s = null; }
-    const ai = (s && s.ai) || {};
-    return {
-      enabled: !!ai.enabled,
-      baseUrl: (typeof ai.baseUrl === 'string' && ai.baseUrl.trim()) || DEFAULT_AI.baseUrl,
-      model: (typeof ai.model === 'string' && ai.model.trim()) || DEFAULT_AI.model,
-      apiKey: (typeof ai.apiKey === 'string' && ai.apiKey.trim()) || ''
-    };
-  }
-
-  function isRemote() {
-    const c = config();
-    return !!(c.enabled && c.apiKey && c.baseUrl && typeof global.fetch === 'function');
-  }
-
-  function testConnection() {
-    const c = config();
-    if (!c.enabled) return Promise.reject(new Error('AI is turned off in Settings.'));
-    if (!c.apiKey) return Promise.reject(new Error('Add your API key first.'));
-    return remoteChat([{ role: 'user', content: 'Reply with exactly: ok' }], { maxTokens: 10 })
-      .then(() => true);
-  }
-
-  function remoteChat(messages, opts) {
-    const c = config();
-    opts = opts || {};
-    if (typeof global.fetch !== 'function') return Promise.reject(new Error('This browser cannot make network requests.'));
-    return fetch(c.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + c.apiKey },
-      body: JSON.stringify({ model: c.model, messages, temperature: 0.2, max_tokens: opts.maxTokens || 800 })
-    }).then(r => {
-      if (!r.ok) throw new Error('AI request failed (HTTP ' + r.status + ')');
-      return r.json();
-    }).then(d => {
-      const txt = d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
-      if (!txt) throw new Error('Empty AI response');
-      return txt;
-    });
-  }
-
-  function extractJson(text) {
-    const s = String(text || '');
-    const start = s.indexOf('{');
-    const end = s.lastIndexOf('}');
-    if (start === -1 || end <= start) return null;
-    try { return JSON.parse(s.slice(start, end + 1)); } catch (e) { return null; }
-  }
+  /* This planner's assistant is built in and offline. It never sends planner data to a service. */
+  function config() { return { enabled: true, mode: 'built-in' }; }
+  function isRemote() { return false; }
 
   /* ================= Natural-language task parsing (local, deterministic) ================= */
 
@@ -221,20 +166,6 @@
     return { steps: withMin, sessions, source: 'built-in' };
   }
 
-  function breakdownRemote(task) {
-    const prompt = 'Break this school assignment into 3-6 short, concrete steps for a student. ' +
-      'Respond ONLY with JSON: {"steps":[{"title":"...","minutes":15}]}. Minutes are integers (5-60). ' +
-      'Assignment type: ' + (task.assignmentType || 'general') + '. Title: ' + (task.title || '') + '. Description: ' + (task.description || 'none');
-    return remoteChat([{ role: 'user', content: prompt }]).then(txt => {
-      const data = extractJson(txt);
-      const steps = data && Array.isArray(data.steps)
-        ? data.steps.map(s => ({ title: String(s && s.title || '').trim().slice(0, 200), minutes: Math.max(5, Math.min(120, Math.round(Number(s && s.minutes) || 20))) })).filter(s => s.title).slice(0, 8)
-        : null;
-      if (!steps || steps.length < 2) throw new Error('Unusable AI breakdown');
-      return { steps, sessions: [], source: 'ai' };
-    });
-  }
-
   /* ================= Time estimation (local: type + description + history) ================= */
 
   const TYPE_BASE_MIN = { homework: 30, essay: 90, project: 120, lab: 60, reading: 45, revision: 45, 'test-prep': 60, quiz: 20, test: 60, general: 30 };
@@ -338,31 +269,6 @@
       createdAt: new Date().toISOString(),
       source: 'built-in'
     };
-  }
-
-  function studyKitRemote(task) {
-    const prompt = 'Create a study kit for a student from this material. Respond ONLY with JSON: ' +
-      '{"summary":"2-3 sentence summary","concepts":["key term"],"flashcards":[{"front":"question or term","back":"answer or definition"}],"quiz":[{"q":"question","choices":["a","b","c","d"],"answer":0}]} ' +
-      'Max 8 flashcards and 4 quiz questions; answer is the 0-based index. Material:\n' +
-      ((task.description || '') + '\n' + (task.notes || '')).slice(0, 3000);
-    return remoteChat([{ role: 'user', content: prompt }], { maxTokens: 1200 }).then(txt => {
-      const d = extractJson(txt);
-      if (!d) throw new Error('Unusable AI study kit');
-      const kit = {
-        summary: String(d.summary || '').slice(0, 1000),
-        concepts: Array.isArray(d.concepts) ? d.concepts.map(c => String(c).slice(0, 80)).filter(Boolean).slice(0, 10) : [],
-        flashcards: Array.isArray(d.flashcards) ? d.flashcards.map(c => ({ front: String(c && c.front || '').slice(0, 200), back: String(c && c.back || '').slice(0, 500) })).filter(c => c.front && c.back).slice(0, 12) : [],
-        quiz: Array.isArray(d.quiz) ? d.quiz.map(q => {
-          const choices = Array.isArray(q && q.choices) ? q.choices.map(c => String(c).slice(0, 200)).slice(0, 6) : [];
-          const answer = Math.max(0, Math.min(choices.length - 1, Math.round(Number(q && q.answer) || 0)));
-          return { q: String(q && q.q || '').slice(0, 300), choices, answer };
-        }).filter(q => q.q && q.choices.length >= 2).slice(0, 8) : [],
-        createdAt: new Date().toISOString(),
-        source: 'ai'
-      };
-      if (!kit.flashcards.length && !kit.quiz.length && !kit.summary) throw new Error('Empty AI study kit');
-      return kit;
-    });
   }
 
   /* ================= Writing feedback (local checks) ================= */
@@ -470,26 +376,6 @@
     };
   }
 
-  function weeklyInsightsRemote(state, todayArg) {
-    const local = weeklyInsights(state, todayArg);
-    const facts = 'Completed this week: ' + local.completed + '. Overdue: ' + local.overdue + '. Due in 7 days: ' + local.dueSoon + '.' +
-      (local.onTimeRate !== null ? ' On-time rate: ' + local.onTimeRate + '%.' : '') +
-      ' Open tasks: ' + (state.tasks || []).filter(t => t.status !== 'completed').length + '.';
-    const prompt = 'Write a short encouraging weekly study report for a student given ONLY these facts. Do not invent numbers. ' +
-      'Respond ONLY with JSON: {"wentWell":["..."],"improve":["..."],"suggestion":"..."}. Facts: ' + facts;
-    return remoteChat([{ role: 'user', content: prompt }]).then(txt => {
-      const d = extractJson(txt);
-      if (!d || !Array.isArray(d.wentWell) || !Array.isArray(d.improve)) throw new Error('Unusable AI insights');
-      return {
-        completed: local.completed, overdue: local.overdue, dueSoon: local.dueSoon, onTimeRate: local.onTimeRate,
-        wentWell: d.wentWell.map(x => String(x).slice(0, 200)).filter(Boolean).slice(0, 4),
-        improve: d.improve.map(x => String(x).slice(0, 200)).filter(Boolean).slice(0, 4),
-        suggestion: String(d.suggestion || local.suggestion).slice(0, 300),
-        source: 'ai'
-      };
-    }).catch(() => local);
-  }
-
   /* ================= Smart schedule suggestions (local, respects school day + breaks) ================= */
 
   function suggestPlan(state, todayArg) {
@@ -548,28 +434,18 @@
   /* ================= Public API ================= */
 
   const AI = {
-    config, isRemote, testConnection,
+    config, isRemote,
     parseTaskText,
     breakdown(task, state) {
-      if (isRemote()) {
-        return breakdownRemote(task).catch(() => breakdown(task));
-      }
       return Promise.resolve(breakdown(task));
     },
     estimate,
     studyKit(task) {
-      if (isRemote()) {
-        return studyKitRemote(task).catch(() => {
-          const kit = studyKit(task);
-          return kit ? Promise.resolve(kit) : Promise.reject(new Error('No material to build a study kit from.'));
-        });
-      }
       const kit = studyKit(task);
       return kit ? Promise.resolve(kit) : Promise.reject(new Error('Add a description or notes first \u2014 the study kit is built from them.'));
     },
     writingFeedback,
     weeklyInsights(state, today) {
-      if (isRemote()) return weeklyInsightsRemote(state, today);
       return Promise.resolve(weeklyInsights(state, today));
     },
     suggestPlan

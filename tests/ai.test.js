@@ -218,9 +218,10 @@ describe('smart schedule suggestions', () => {
   });
 });
 
-describe('remote AI is opt-in and fails safely', () => {
-  it('is off by default and the built-in engine is used instead', () => {
+describe('built-in AI is on by default', () => {
+  it('works offline without a remote connection', () => {
     expect(AI.isRemote()).toBe(false);
+    expect(AI.config().mode).toBe('built-in');
     const state = makeState([]);
     Store.replaceState(state);
     return AI.breakdown({ title: 'Worksheet', assignmentType: 'homework' }).then(r => {
@@ -228,10 +229,10 @@ describe('remote AI is opt-in and fails safely', () => {
     });
   });
 
-  it('falls back to the built-in engine when the remote model fails', () => {
+  it('ignores an old saved remote-model setting', () => {
     Store.replaceState(S.emptyState());
     Store.updateSettings({ ai: { enabled: true, baseUrl: 'http://localhost:9/v1', model: 'test', apiKey: 'k' } });
-    expect(AI.isRemote()).toBe(true);
+    expect(AI.isRemote()).toBe(false);
     return AI.breakdown({ title: 'Essay', assignmentType: 'essay', description: 'write about history' }).then(r => {
       expect(r.source).toBe('built-in');
       expect(r.steps.length).toBeGreaterThanOrEqual(4);

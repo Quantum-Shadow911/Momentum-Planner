@@ -1,0 +1,408 @@
+/* Momentum — built-in planner helper. It works offline and previews changes before saving. */
+(function (global) {
+  'use strict';
+
+  const messages = [];
+  let waitingFor = null;
+  const H = value => Utils.escapeHtml(String(value == null ? '' : value));
+
+  function dayInfo() {
+    const state = Store.get();
+    const today = Utils.todayStr();
+    const due = Priority.allOn(state, today).filter(task => task.status !== 'completed');
+    const done = state.tasks.filter(task => task.status === 'completed' && task.completedAt && task.completedAt.slice(0, 10) === today).length;
+    const overdue = Priority.overdueTasks(state);
+    const sessions = Priority.sessionsOn(state, today).length;
+    const events = state.events.filter(event => event.date === today && event.kind !== 'key-date').length;
+    const classDay = Utils.parseDate(today).getDay();
+    const classes = state.classes.filter(item => item.slots.some(slot => slot.day === classDay)).length;
+    const reviews = (state.settings.studyCards || []).filter(card => card.dueDate <= today && card.lastReviewed !== today).length;
+    const next = due.slice().sort(Priority.byDue)[0] || Priority.recommended(state)?.task || null;
+    let summary;
+    if (due.length) summary = `You have ${due.length} open task${due.length === 1 ? '' : 's'} due today. Start with “${next ? next.title : due[0].title}.”`;
+    else if (overdue.length) summary = `Nothing is due today, and ${overdue.length} task${overdue.length === 1 ? ' is' : 's are'} past due. You can pick one small task to reschedule.`;
+    else summary = 'Your list is clear for today. Check what is coming up this week or take a well-earned break.';
+    summary += ` You’ve finished ${done} task${done === 1 ? '' : 's'} today`;
+    if (reviews) summary += `, and ${reviews} study card${reviews === 1 ? ' is' : 's are'} ready to review`;
+    if (classes) summary += `. You have ${classes} class${classes === 1 ? '' : 'es'} on your schedule`;
+    if (sessions) summary += `${classes ? ' and' : '.'} ${sessions} study session${sessions === 1 ? '' : 's'} planned`;
+    if (events) summary += `${classes || sessions ? ' and' : '.'} ${events} event${events === 1 ? '' : 's'} today`;
+    summary += '.';
+    return { state, today, due, done, overdue, reviews, sessions, events, classes, next, summary };
+  }
+
+  function taskType(text) {
+    const lower = text.toLowerCase();
+    if (/\b(exam|test)\b/.test(lower)) return 'test';
+    if (/\bquiz\b/.test(lower)) return 'quiz';
+    if (/\bessay\b/.test(lower)) return 'essay';
+    if (/\bproject\b/.test(lower)) return 'project';
+    if (/\blab\b/.test(lower)) return 'lab';
+    if (/\b(read|reading|chapter|pages)\b/.test(lower)) return 'reading';
+    if (/\b(homework|worksheet|problem set)\b/.test(lower)) return 'homework';
+    return 'general';
+  }
+
+  function commandBody(text, kind) {
+    const patterns = {
+      task: /^(?:(?:please|can you|could you)\s+)?(?:add|create|make)\s+(?:(?:a|an|new)\s+)?(?:task|to-?do|assignment|homework|reminder)\s*(?:(?:called|named|for|:|-)\s*)?/i,
+      event: /^(?:(?:please|can you|could you)\s+)?(?:add|create|schedule|put)\s+(?:(?:a|an|new)\s+)?(?:club\s+meeting|event|practice|meeting|appointment)\s*(?:(?:called|named|for|:|-)\s*)?/i
+    };
+    let result = text.replace(patterns[kind], '');
+    if (kind === 'task') result = result.replace(/^(?:remind me to|remind me about|i need to|i have to|put on my list)\s*/i, '');
+    return result.trim();
+  }
+
+  function classCommand(text) {
+    const match = /^(?:(?:please|can you|could you)\s+)?(?:add|create|make|set up)\s+(?:(?:a|an|new)\s+)?class(?:\s+(?:called|named|for))?\s*[:,-]?\s*(.*)$/i.exec(text.trim());
+    if (!match) return null;
+    let name = match[1].trim();
+    const teacherMatch = /\b(?:with\s+)?(?:teacher|taught\s+by)\s+(.+?)(?=\s+(?:in\s+)?room\b|[,;]|$)/i.exec(name);
+    const roomMatch = /\b(?:in\s+)?room\s+([a-z0-9-]+)\b/i.exec(name);
+    const teacher = teacherMatch ? teacherMatch[1].trim() : '';
+    const room = roomMatch ? roomMatch[1].trim() : '';
+    if (teacherMatch) name = name.replace(teacherMatch[0], ' ');
+    if (roomMatch) name = name.replace(roomMatch[0], ' ');
+    name = name.replace(/\s+(?:and|with)\s*$/i, '').replace(/[,:;\s]+$/, '').trim();
+    return { name, teacher, room };
+  }
+
+  function classIcon(name) {
+    const n = name.toLowerCase();
+    if (/math|algebra|geometry/.test(n)) return '➗';
+    if (/science|biology|chemistry|physics/.test(n)) return '🧪';
+    if (/english|reading|literature|writing/.test(n)) return '📖';
+    if (/history|social studies|geography/.test(n)) return '🌍';
+    if (/art|design/.test(n)) return '🎨';
+    if (/music|band/.test(n)) return '🎵';
+    return '📘';
+  }
+
+  function taskDraft(text) {
+    const state = Store.get();
+    let parsed = AI.parseTaskText(commandBody(text, 'task'), state);
+    if (!parsed) return null;
+    const cls = state.classes.find(item => item.id === parsed.classId);
+    if (cls) {
+      const escaped = cls.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      parsed.title = parsed.title.replace(new RegExp('\\s+for\\s+' + escaped + '\\b', 'i'), '').trim();
+    }
+    return {
+      title: parsed.title || 'New task',
+      dueDate: parsed.dueDate,
+      time: parsed.time,
+      priority: parsed.priority,
+      estimateMin: parsed.estimateMin,
+      classId: parsed.classId,
+      assignmentType: taskType(text),
+      status: 'not-started'
+    };
+  }
+
+  function eventDraft(text) {
+    const parsed = AI.parseTaskText(commandBody(text, 'event'), Store.get());
+    if (!parsed || !parsed.dueDate) return { needsDate: true, title: parsed && parsed.title };
+    return {
+      title: parsed.title || 'New event', date: parsed.dueDate, time: parsed.time,
+      kind: 'activity', icon: /practice/i.test(text) ? '⚽' : '⭐'
+    };
+  }
+
+  function draftTask(text) {
+    const fields = taskDraft(text);
+    if (!fields || !fields.title.trim()) {
+      waitingFor = 'task';
+      messages.push({ role: 'assistant', text: 'What should the task be called? For example: “Add a task: read chapter 4 for science due Friday.”' });
+      return;
+    }
+    messages.push({ role: 'assistant', text: 'Here’s a task draft. Check it, then add it or open the full editor.', draft: { type: 'task', fields } });
+  }
+
+  function draftClass(data) {
+    if (!data.name) {
+      waitingFor = 'class';
+      messages.push({ role: 'assistant', text: 'What is the class or subject called? You can also include a teacher or room, like “Biology with teacher Ms. Lee in room 204.”' });
+      return;
+    }
+    const existing = Store.get().classes.find(item => item.name.toLowerCase() === data.name.toLowerCase());
+    if (existing) {
+      messages.push({ role: 'assistant', text: `You already have a class called “${existing.name}.” You can add work to it from My classes.` });
+      return;
+    }
+    const fields = { name: data.name, teacher: data.teacher || '', room: data.room || '', icon: classIcon(data.name), slots: [] };
+    messages.push({ role: 'assistant', text: 'Here’s a class draft. You can add the meeting times later in My classes.', draft: { type: 'class', fields } });
+  }
+
+  function findTask(text) {
+    const open = Store.get().tasks.filter(task => task.status !== 'completed');
+    const query = text.toLowerCase().replace(/\b(break down|split|make steps for|steps for|plan steps for|my task|the task|assignment)\b/g, ' ').trim();
+    const words = query.split(/[^a-z0-9]+/).filter(word => word.length > 2 && !['please', 'into', 'some', 'help', 'with'].includes(word));
+    let best = null, score = 0;
+    open.forEach(task => {
+      const title = task.title.toLowerCase();
+      const hits = words.filter(word => title.includes(word)).length;
+      if (hits > score) { best = task; score = hits; }
+    });
+    return best || (Priority.recommended(Store.get()) || {}).task || open[0] || null;
+  }
+
+  async function breakTaskDown(text) {
+    const task = findTask(text);
+    if (!task) { messages.push({ role: 'assistant', text: 'I couldn’t find an open task to break into steps. Add a task first, then ask me to break it down.' }); return; }
+    messages.push({ role: 'assistant', text: `I made a small-step plan for “${task.title}.” Look it over before adding it to the task.`, busy: true });
+    renderTranscript();
+    try {
+      const plan = await AI.breakdown(task, Store.get());
+      const last = messages[messages.length - 1];
+      last.busy = false;
+      last.steps = plan.steps || [];
+      last.draft = { type: 'subtasks', taskId: task.id, fields: { subtasks: last.steps.map(step => ({ id: Utils.uid('sub'), title: step.title, done: false })) } };
+    } catch (error) {
+      const last = messages[messages.length - 1];
+      last.busy = false;
+      last.text = 'I couldn’t make the steps right now. Try the “Break into steps” button in the task editor.';
+    }
+    renderTranscript();
+  }
+
+  function weeklySummary() {
+    const state = Store.get();
+    const today = Utils.todayStr();
+    const due = Priority.upcoming(state, 7).filter(task => task.dueDate !== today);
+    const overdue = Priority.overdueTasks(state);
+    const assessments = Priority.upcoming(state, 14).filter(task => Priority.isAssessment(task));
+    const titles = due.slice(0, 4).map(task => `• ${task.title} — ${Utils.fmtDateSmart(task.dueDate)}`).join('\n');
+    let text = `For the next 7 days, you have ${due.length} upcoming task${due.length === 1 ? '' : 's'}, ${overdue.length} overdue, and ${assessments.length} tests or quizzes coming up in 2 weeks.`;
+    if (titles) text += `\n${titles}`;
+    text += '\nWant help making a plan for one of these? Ask me to break down a task.';
+    return text;
+  }
+
+  function studySummary() {
+    const state = Store.get();
+    const open = state.tasks.filter(task => task.status !== 'completed');
+    const tests = open.filter(task => Priority.isAssessment(task) && task.dueDate).sort(Priority.byDue);
+    const next = tests[0] || (Priority.recommended(state) || {}).task;
+    if (!next) return 'You don’t have an open assignment to study for yet. Add a task or review cards from your study library.';
+    const deadline = next.dueDate ? ` It’s due ${Utils.fmtDateSmart(next.dueDate)}.` : '';
+    return `A good place to start is “${next.title}.”${deadline} Try a 20-minute focus block, then ask me to break it into steps if it feels big.`;
+  }
+
+  function respond(text) {
+    const clean = text.trim();
+    const lower = clean.toLowerCase();
+    if (/^(?:cancel|never mind|nevermind)$/i.test(clean)) {
+      waitingFor = null;
+      messages.push({ role: 'assistant', text: 'Okay, I cancelled that. Nothing was added.' });
+      return;
+    }
+    if (waitingFor === 'class') { waitingFor = null; draftClass({ name: clean, teacher: '', room: '' }); return; }
+    if (waitingFor === 'task') { waitingFor = null; draftTask('Add a task: ' + clean); return; }
+    if (waitingFor && waitingFor.type === 'event') {
+      const dateInfo = AI.parseTaskText(clean, Store.get());
+      if (!dateInfo || !dateInfo.dueDate) { messages.push({ role: 'assistant', text: 'I still need a date, like “tomorrow” or “Friday.”' }); return; }
+      const fields = { title: waitingFor.title, date: dateInfo.dueDate, time: dateInfo.time || waitingFor.time, kind: 'activity', icon: waitingFor.icon };
+      waitingFor = null;
+      messages.push({ role: 'assistant', text: 'Here’s an event draft. Check the date and time before adding it.', draft: { type: 'event', fields } });
+      return;
+    }
+    if (/\b(what'?s due|due this week|next week|week summary|upcoming work)\b/.test(lower)) {
+      messages.push({ role: 'assistant', text: weeklySummary() }); return;
+    }
+    if (/\b(study|review|practice)\b/.test(lower) && /\b(help|what|which|plan|should|start)\b/.test(lower)) {
+      messages.push({ role: 'assistant', text: studySummary() }); return;
+    }
+    if (/\b(today|my day|what should i do|what do i do|what first|do first|decide what to do|help me plan|daily summary)\b/.test(lower)) {
+      messages.push({ role: 'assistant', text: dayInfo().summary }); return;
+    }
+    if (/\b(class|classes|subject|subjects|school schedule)\b/.test(lower) && /\b(help|organize|organise|set up|how many|my)\b/.test(lower)) {
+      const classes = Store.get().classes;
+      messages.push({ role: 'assistant', text: classes.length
+        ? `You have ${classes.length} class${classes.length === 1 ? '' : 'es'} set up: ${classes.map(item => item.name).join(', ')}. Ask me to create another class, or open My classes to add meeting times.`
+        : 'You don’t have any classes set up yet. Say “Create a class: Math” and I’ll make a preview for you.' });
+      return;
+    }
+    const cls = classCommand(clean);
+    if (cls) { draftClass(cls); return; }
+    if (/^(?:(?:please|can you|could you)\s+)?(?:add|create|schedule|put)\s+(?:(?:a|an|new)\s+)?(?:club\s+meeting|event|practice|meeting|appointment)\b/i.test(clean)) {
+      const fields = eventDraft(clean);
+      if (fields.needsDate) {
+        waitingFor = { type: 'event', title: fields.title || 'New event', time: fields.time || null, icon: /practice/i.test(clean) ? '⚽' : '⭐' };
+        messages.push({ role: 'assistant', text: 'When is that event? Try a date or day, like “tomorrow” or “Friday.”' });
+        return;
+      }
+      messages.push({ role: 'assistant', text: 'Here’s an event draft. Check the date and time before adding it.', draft: { type: 'event', fields } });
+      return;
+    }
+    if (/^(?:(?:please|can you|could you)\s+)?(?:add|create|make)\s+(?:(?:a|an|new)\s+)?(?:task|to-?do|assignment|homework|reminder)\b|^(?:remind me to|remind me about|i need to|i have to)\b/i.test(clean)) {
+      draftTask(clean); return;
+    }
+    if (/\b(break down|split into steps|make steps|plan steps)\b/i.test(clean)) { breakTaskDown(clean); return; }
+    if (/\b(help|what can you do|commands)\b/i.test(lower)) {
+      messages.push({ role: 'assistant', text: 'I can summarize today or the week, draft tasks from plain language, create classes and events, and break a task into steps. I use your planner data on this device. I show a preview before adding anything.' });
+      return;
+    }
+    const suggestion = Priority.recommended(Store.get());
+    messages.push({ role: 'assistant', text: suggestion
+      ? `I’m best at planner requests. A good next step is “${suggestion.task.title}” (${suggestion.why}). Try “Help me plan today,” “Add a task: …,” “Create a class …,” or “Break down ${suggestion.task.title}.”`
+      : 'I’m best at planner requests. Try “Help me plan today,” “Add a task: …,” “Create a class …,” or “What’s due this week?”' });
+  }
+
+  function appendDraftCard(parent, message, index) {
+    const draft = message.draft;
+    if (!draft) return;
+    const card = document.createElement('div');
+    card.className = 'assistant-draft-card';
+    const details = document.createElement('div');
+    if (draft.type === 'task') {
+      const f = draft.fields;
+      const state = Store.get();
+      const cls = state.classes.find(item => item.id === f.classId);
+      const meta = [
+        f.dueDate ? Utils.fmtDateSmart(f.dueDate) : 'No due date',
+        f.priority[0].toUpperCase() + f.priority.slice(1),
+        cls ? cls.icon + ' ' + cls.name : '',
+        f.estimateMin ? Utils.fmtDuration(f.estimateMin) : ''
+      ].filter(Boolean).join(' · ');
+      details.textContent = `✅ ${f.title}\n${meta}`;
+    } else if (draft.type === 'class') {
+      const f = draft.fields;
+      details.textContent = `${f.icon} ${f.name}${f.teacher ? ` · ${f.teacher}` : ''}${f.room ? ` · Room ${f.room}` : ''}`;
+    } else if (draft.type === 'event') {
+      const f = draft.fields;
+      details.textContent = `${f.icon} ${f.title}\n${Utils.fmtDateSmart(f.date)}${f.time ? ' · ' + Utils.fmtTime(f.time) : ''}`;
+    } else if (draft.type === 'subtasks') {
+      const task = Store.getTask(draft.taskId);
+      details.textContent = `📋 ${task ? task.title : 'Task'}\n${(message.steps || []).map((step, i) => `${i + 1}. ${step.title}`).join('\n')}`;
+    }
+    details.className = 'assistant-draft-details';
+    card.appendChild(details);
+    const actions = document.createElement('div');
+    actions.className = 'assistant-draft-actions';
+    const confirm = document.createElement('button');
+    confirm.className = 'btn btn-sm btn-primary';
+    confirm.dataset.assistantConfirm = String(index);
+    confirm.textContent = draft.type === 'task' ? 'Add task' : draft.type === 'class' ? 'Create class' : draft.type === 'event' ? 'Add event' : 'Add steps to task';
+    actions.appendChild(confirm);
+    if (draft.type === 'task') {
+      const edit = document.createElement('button');
+      edit.className = 'btn btn-sm';
+      edit.dataset.assistantEdit = String(index);
+      edit.textContent = 'Edit details';
+      actions.appendChild(edit);
+    }
+    const cancel = document.createElement('button');
+    cancel.className = 'btn btn-sm btn-ghost';
+    cancel.dataset.assistantCancel = String(index);
+    cancel.textContent = 'Cancel';
+    actions.appendChild(cancel);
+    card.appendChild(actions);
+    parent.appendChild(card);
+  }
+
+  function renderTranscript() {
+    const transcript = document.getElementById('assistantTranscript');
+    if (!transcript) return;
+    transcript.replaceChildren();
+    messages.slice(-18).forEach((message, offset) => {
+      const index = Math.max(0, messages.length - 18) + offset;
+      const row = document.createElement('div');
+      row.className = 'assistant-message assistant-' + message.role;
+      const bubble = document.createElement('div');
+      bubble.className = 'assistant-bubble';
+      bubble.textContent = message.busy ? '⏳ Making a plan…' : message.text;
+      row.appendChild(bubble);
+      appendDraftCard(row, message, index);
+      transcript.appendChild(row);
+    });
+    transcript.scrollTop = transcript.scrollHeight;
+    transcript.querySelectorAll('[data-assistant-confirm]').forEach(button => button.addEventListener('click', () => confirmDraft(Number(button.dataset.assistantConfirm))));
+    transcript.querySelectorAll('[data-assistant-edit]').forEach(button => button.addEventListener('click', () => editDraft(Number(button.dataset.assistantEdit))));
+    transcript.querySelectorAll('[data-assistant-cancel]').forEach(button => button.addEventListener('click', () => cancelDraft(Number(button.dataset.assistantCancel))));
+  }
+
+  function confirmDraft(index) {
+    const message = messages[index];
+    if (!message || !message.draft) return;
+    const draft = message.draft;
+    let saved = null;
+    if (draft.type === 'task') saved = Store.saveTask(draft.fields);
+    if (draft.type === 'class') saved = Store.saveClass(draft.fields);
+    if (draft.type === 'event') saved = Store.saveEvent(draft.fields);
+    if (draft.type === 'subtasks') {
+      const task = Store.getTask(draft.taskId);
+      if (task) saved = Store.saveTask({ ...task, subtasks: draft.fields.subtasks });
+    }
+    if (!saved) { message.text = 'I couldn’t save that yet. Please check the details and try again.'; }
+    else if (draft.type === 'task') message.text = `Added “${saved.title}” to your to-do list.`;
+    else if (draft.type === 'class') message.text = `Added ${saved.icon} ${saved.name} to My classes.`;
+    else if (draft.type === 'event') message.text = `Added “${saved.title}” to your events.`;
+    else message.text = 'Added the steps to that task.';
+    message.draft = null;
+    renderTranscript();
+  }
+
+  function editDraft(index) {
+    const message = messages[index];
+    if (!message || !message.draft || message.draft.type !== 'task') return;
+    const fields = message.draft.fields;
+    message.draft = null;
+    UI.closeModal();
+    UI.openTaskEditor(null, fields);
+  }
+
+  function cancelDraft(index) {
+    const message = messages[index];
+    if (!message || !message.draft) return;
+    message.draft = null;
+    message.text = 'Okay, I left it out of your planner.';
+    renderTranscript();
+  }
+
+  function submit(input) {
+    const text = input.value.trim();
+    if (!text) return;
+    messages.push({ role: 'user', text });
+    input.value = '';
+    respond(text);
+    renderTranscript();
+    input.focus();
+  }
+
+  function open(prefill) {
+    const body = document.createElement('div');
+    body.className = 'assistant-dialog';
+    body.innerHTML = `
+      <p class="assistant-intro">Built-in AI help is ready—no account, key, or setup. It uses your planner on this device and checks with you before adding anything.</p>
+      <div class="assistant-suggestions" aria-label="Try asking">
+        <button type="button" class="btn btn-sm" data-assistant-prompt="Help me plan today">Plan today</button>
+        <button type="button" class="btn btn-sm" data-assistant-prompt="What’s due this week?">What’s due?</button>
+        <button type="button" class="btn btn-sm" data-assistant-prompt="Add a task: ">Add a task</button>
+        <button type="button" class="btn btn-sm" data-assistant-prompt="Create a class: ">Add a class</button>
+      </div>
+      <div id="assistantTranscript" class="assistant-transcript" role="log" aria-live="polite"></div>
+      <form id="assistantForm" class="assistant-composer">
+        <textarea class="textarea" id="assistantInput" rows="2" maxlength="500" aria-label="Ask Momentum AI" placeholder="Try: Add a task: read chapter 4 for science due Friday"></textarea>
+        <button class="btn btn-primary" type="submit">Send</button>
+      </form>
+      <div class="muted small assistant-private-note">Your messages and planner details stay in this browser. Check each preview before saving.</div>`;
+    UI.openModal({
+      title: '✨ Momentum AI helper', body, large: true,
+      buttons: [{ label: 'Close', class: 'btn-ghost', onClick: () => UI.closeModal() }]
+    });
+    const input = body.querySelector('#assistantInput');
+    body.querySelector('#assistantForm').addEventListener('submit', event => { event.preventDefault(); submit(input); });
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); submit(input); }
+    });
+    body.querySelectorAll('[data-assistant-prompt]').forEach(button => button.addEventListener('click', () => {
+      input.value = button.dataset.assistantPrompt;
+      input.focus();
+    }));
+    if (!messages.length) messages.push({ role: 'assistant', text: 'Hi! I can help with your day, tasks, classes, events, and breaking big work into small steps. What would you like to do?' });
+    renderTranscript();
+    if (prefill) { input.value = prefill; setTimeout(() => submit(input), 0); }
+  }
+
+  global.Assistant = { open, dayInfo };
+})(typeof window !== 'undefined' ? window : globalThis);

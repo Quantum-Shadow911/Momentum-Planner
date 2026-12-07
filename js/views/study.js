@@ -119,6 +119,7 @@
           </div>
         </div>
         <div class="study-welcome-actions">
+          <button class="btn btn-ghost" id="studyAskAI" type="button">✨ Ask what to study</button>
           <button class="btn btn-ghost" id="studyMusicToggle" data-music-label type="button">Play study music</button>
           <span class="small muted">Soft sounds, only when you choose.</span>
         </div>
@@ -185,6 +186,7 @@
     const practiceAll = host.querySelector('#practiceAll');
     if (practiceAll) practiceAll.addEventListener('click', () => startReview(true));
     const musicToggle = host.querySelector('#studyMusicToggle');
+    host.querySelector('#studyAskAI').addEventListener('click', () => { if (global.Assistant) Assistant.open('Help me choose a study topic'); });
     if (musicToggle) musicToggle.addEventListener('click', () => {
       if (global.Music) Music.toggle();
     });

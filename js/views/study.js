@@ -524,6 +524,6 @@
     });
   }
 
-  global.Views.study = { title: 'Study Studio', render };
+  global.Views.study = { title: 'Study Studio', render, openAIFlashcards };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.Views.study;
 })(typeof window !== 'undefined' ? window : globalThis);

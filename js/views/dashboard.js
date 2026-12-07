@@ -38,6 +38,7 @@
           <div class="dash-quick-links">
             <button class="btn btn-primary" data-go="study">🧠 Study Studio</button>
             <button class="btn" data-go="daily">📅 Plan my day</button>
+            <button class="btn btn-ghost" id="dashFlashcards">✨ AI flashcards</button>
             <button class="btn btn-ghost" id="dashReview">📋 Weekly check-in</button>
             <button class="btn btn-ghost" id="dashPlanWeek">🪄 Plan my whole week</button>
           </div>
@@ -158,6 +159,11 @@
     qi.addEventListener('keydown', e => { if (e.key === 'Enter') doQuick(); });
     host.querySelector('#dashReview').addEventListener('click', openWeeklyReview);
     host.querySelector('#dashPlanWeek').addEventListener('click', openPlanWeek);
+    host.querySelector('#dashFlashcards').addEventListener('click', () => {
+      App.go('study');
+      const studyHost = document.getElementById('viewHost');
+      if (global.Views.study.openAIFlashcards) Views.study.openAIFlashcards(studyHost);
+    });
     host.querySelector('#dashDescribe').addEventListener('click', () => UI.openDescribeTask());
 
     if (reco) {

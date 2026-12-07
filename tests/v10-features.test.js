@@ -196,3 +196,27 @@ describe('v2.10.0 features', () => {
     expect(el.textContent).toContain('daily limit');
   });
 });
+
+describe('v2.10.1 fixes', () => {
+  it('class detail page (reached from the dashboard) has a working Delete button', () => {
+    App.go('dashboard');
+    const row = document.querySelector('.period-row');
+    expect(row).toBeTruthy();
+    row.click();
+    const host = document.getElementById('viewHost');
+    expect(host.querySelector('h2').textContent).toContain(Store.get().classes[0].name);
+    const delBtn = host.querySelector('#cpDelete');
+    expect(delBtn).toBeTruthy();
+    delBtn.click();
+    const confirmBtn = [...document.querySelectorAll('.modal-foot .btn')].find(b => b.textContent === 'Delete');
+    expect(confirmBtn).toBeTruthy();
+    const name = Store.get().classes[0].name;
+    const countBefore = Store.get().classes.length;
+    confirmBtn.click();
+    return new Promise(r => setTimeout(r, 30)).then(() => {
+      expect(UI.modalIsOpen()).toBe(false);
+      expect(Store.get().classes.length).toBe(countBefore - 1);
+      expect(Store.get().classes.some(c => c.name === name)).toBe(false);
+    });
+  });
+});

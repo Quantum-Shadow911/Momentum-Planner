@@ -121,6 +121,7 @@
           <button class="btn" id="cpEdit">✏️ Edit class</button>
           <button class="btn btn-primary" id="cpAddWork">＋ Assignment</button>
           <button class="btn" id="cpAddTest">＋ Test / quiz</button>
+          <button class="btn btn-ghost" id="cpDelete" style="color:var(--red)" title="Delete this class">🗑️ Delete</button>
         </div>
       </div>
 
@@ -199,6 +200,17 @@
 
     host.querySelector('#cpBack').addEventListener('click', () => { selectedClassId = null; render(host); });
     host.querySelector('#cpEdit').addEventListener('click', () => openClassEditor(c.id));
+    host.querySelector('#cpDelete').addEventListener('click', async () => {
+      const ok = await UI.confirmDialog({
+        title: 'Delete class?',
+        message: `“${c.name}” will be moved to trash. Its assignments are kept but become unassigned. You can restore it from Settings → Trash.`,
+        confirmLabel: 'Delete', danger: true
+      });
+      if (!ok) return;
+      selectedClassId = null;
+      Store.deleteClass(c.id);
+      UI.toast('info', 'Class deleted', 'Restore it from Settings → Trash.');
+    });
     const addWork = () => UI.openTaskEditor(null, { classId: c.id, assignmentType: 'homework' });
     const addTest = () => UI.openTaskEditor(null, { classId: c.id, assignmentType: 'test' });
     host.querySelector('#cpAddWork').addEventListener('click', addWork);

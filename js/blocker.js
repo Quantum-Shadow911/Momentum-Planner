@@ -148,9 +148,6 @@
       const st = status();
       if (st.active) ensureOverlay();
       else removeOverlay();
-      if (!st.active && ticker && typeof document !== 'undefined' && !document.getElementById('studyClock')) {
-        clearInterval(ticker); ticker = null; /* idle — save the timer when shield is off */
-      }
     }, 1000);
   }
 

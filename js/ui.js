@@ -88,8 +88,18 @@
     return backdrop;
   }
 
+  /* Re-render hook: the app registers a callback so the view behind a modal
+     refreshes the moment it closes (fixes saves made while a modal was open
+     not showing up until a page reload). */
+  let modalClosedCb = null;
+  function onModalClosed(fn) { modalClosedCb = typeof fn === 'function' ? fn : null; }
+
   function closeModal() {
-    if (openModalEl) { openModalEl.remove(); openModalEl = null; }
+    if (openModalEl) {
+      openModalEl.remove();
+      openModalEl = null;
+      if (modalClosedCb) { try { modalClosedCb(); } catch (e) { /* never break closing */ } }
+    }
   }
 
   function modalIsOpen() { return !!openModalEl; }
@@ -1143,7 +1153,7 @@
   }
 
   const UI = {
-    toast, openModal, closeModal, modalIsOpen, confirmDialog,
+    toast, openModal, closeModal, modalIsOpen, confirmDialog, onModalClosed,
     prioBadge, dueBadge, catBadge, tagBadges, statusBadge, catOf,
     classOf, classBadge, typeBadge, submissionBadge, TYPE_LABELS, SUBMISSION_LABELS,
     taskItem, openTaskViewer, openTaskEditor, quickAdd, openCategoryEditor,

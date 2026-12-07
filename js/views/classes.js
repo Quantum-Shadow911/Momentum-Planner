@@ -271,6 +271,7 @@
           onClick: () => {
             const name = body.querySelector('#clName').value.trim();
             if (!name) { body.querySelector('#clError').textContent = 'Please enter the subject name.'; return false; }
+            UI.closeModal(); /* close first so the store update re-renders the grid instantly */
             Store.saveClass({
               id: classId || undefined, name,
               teacher: body.querySelector('#clTeacher').value.trim(),
@@ -284,7 +285,6 @@
               })).filter(s => s.start && s.end)
             });
             UI.toast('success', c ? 'Class updated' : 'Class created', name);
-            UI.closeModal();
           }
         }
       ]

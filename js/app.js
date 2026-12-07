@@ -4,7 +4,7 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.9.1';
+  const APP_VERSION = '2.9.2';
 
   const NAV = [
     { section: 'Overview' },
@@ -489,6 +489,7 @@
   }
 
   function wireApp() {
+    UI.onModalClosed(rerender); /* refresh the view behind any modal the moment it closes */
     document.getElementById('quickAddBtn').addEventListener('click', () => UI.quickAdd());
     document.getElementById('menuBtn').addEventListener('click', toggleSidebar);
     const mobileNav = document.getElementById('mobileNav');

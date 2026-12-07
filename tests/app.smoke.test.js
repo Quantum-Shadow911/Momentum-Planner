@@ -78,8 +78,8 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.9.1');
-    expect(Store.get().settings.lastVersion).toBe('2.9.1');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.9.2');
+    expect(Store.get().settings.lastVersion).toBe('2.9.2');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
     expect(document.querySelectorAll('.nav-item').length).toBe(11);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
@@ -783,5 +783,59 @@ describe('AI tools', () => {
     expect(AI.config().mode).toBe('built-in');
     expect(AI.isRemote()).toBe(false);
     expect(document.getElementById('assistantBtn')).toBeTruthy();
+  });
+});
+
+describe('class & modal UI sync (v2.9.2)', () => {
+  it('creating a class from the editor shows it on the grid without a reload', () => {
+    App.go('classes');
+    const host = document.getElementById('viewHost');
+    const count = () => host.querySelectorAll('.proj-card').length;
+    const before = count();
+    Views.classes.openClassEditor();
+    document.getElementById('clName').value = 'Sync Test Class';
+    const create = [...document.querySelectorAll('.modal-foot .btn')].find(b => b.textContent.includes('Create class'));
+    create.click();
+    expect(UI.modalIsOpen()).toBe(false);
+    expect(count()).toBe(before + 1);
+    expect(host.textContent).toContain('Sync Test Class');
+    expect(Store.get().classes.length).toBe(before + 1);
+    const added = Store.get().classes.find(c => c.name === 'Sync Test Class');
+    Store.deleteClass(added.id);
+  });
+
+  it('deleting a class removes its card without a reload', () => {
+    Store.saveClass({ name: 'Delete Me Class', color: '#6b8bff', icon: '🧪', slots: [] });
+    App.go('classes');
+    const host = document.getElementById('viewHost');
+    const before = host.querySelectorAll('.proj-card').length;
+    const card = [...host.querySelectorAll('.proj-card')].find(c => c.textContent.includes('Delete Me Class'));
+    card.querySelector('[data-act="delete"]').click();
+    const confirmBtn = [...document.querySelectorAll('.modal-foot .btn')].find(b => b.textContent === 'Delete');
+    confirmBtn.click();
+    return new Promise(r => setTimeout(r, 30)).then(() => {
+      expect(UI.modalIsOpen()).toBe(false);
+      expect(host.querySelectorAll('.proj-card').length).toBe(before - 1);
+      expect(host.textContent).not.toContain('Delete Me Class');
+      expect(Store.get().classes.some(c => c.name === 'Delete Me Class')).toBe(false);
+    });
+  });
+
+  it('closing any modal re-renders the view behind it (onModalClosed hook)', () => {
+    App.go('classes');
+    const host = document.getElementById('viewHost');
+    const before = host.querySelectorAll('.proj-card').length;
+    UI.openModal({ title: 't', body: '<p>x</p>' });
+    let renders = 0;
+    const origRender = Views.classes.render;
+    Views.classes.render = (...args) => { renders++; return origRender(...args); };
+    Store.saveClass({ name: 'Hook Test Class', color: '#6b8bff', icon: '📘', slots: [] });
+    const whileModalOpen = renders; /* 0 — modal guard skips while a modal is open */
+    UI.closeModal();
+    Views.classes.render = origRender;
+    expect(whileModalOpen).toBe(0);
+    expect(renders).toBeGreaterThanOrEqual(1); /* hook re-rendered after close */
+    const added = Store.get().classes.find(c => c.name === 'Hook Test Class');
+    Store.deleteClass(added.id);
   });
 });

@@ -359,6 +359,11 @@
               <button class="btn btn-sm btn-primary" data-block="60">1 hour</button>
               ${shield.active ? '<button class="btn btn-sm btn-ghost" id="blockerStop">Turn off</button>' : ''}
             </div>
+            <div class="review-sect" style="margin-top:12px">
+              <strong>What the shield does 🛡️</strong>
+              <div class="small muted" style="margin-top:4px">When it's on, Momentum goes full-screen with a countdown and nags you when you come back after sneaking off. It can't reach into other apps though — no website can. To block TikTok &amp; co. on your whole device, copy the list and add it to <strong>Screen Time</strong> (Mac: System Settings → Screen Time → Content &amp; Privacy → Web Content → Limit Adult Websites · iPhone: Settings → Screen Time → Content Restrictions → Web Content → Limit Adult Websites). It takes about a minute and blocks for real.</div>
+              <button class="btn btn-sm" id="blockerCopy" type="button" style="margin-top:8px">📋 Copy my blocked sites</button>
+            </div>
           </div>
           <div>
             <label class="small muted">Repeating schedule (auto-shield)</label>
@@ -488,9 +493,15 @@
       host.querySelectorAll('[data-block]').forEach(btn => btn.addEventListener('click', () => {
         if (!shield.sites.length) { UI.toast('warning', 'Add at least one site first', 'Which site steals your focus?'); return; }
         const mins = Blocker.blockFor(Number(btn.dataset.block));
-        UI.toast('success', '🛡️ Shield on for ' + mins + ' minutes', 'Go study — future-you says thanks!');
+        UI.toast('success', '🛡️ Shield on for ' + mins + ' minutes', 'Momentum stays covered. For TikTok itself, paste your list into Screen Time.');
         render(host);
       }));
+      const copyBtn = host.querySelector('#blockerCopy');
+      if (copyBtn) copyBtn.addEventListener('click', async () => {
+        if (!shield.sites.length) { UI.toast('info', 'No sites to copy yet', 'Add the sites that steal your focus first.'); return; }
+        const ok = await Blocker.copySites();
+        UI.toast(ok ? 'success' : 'info', ok ? 'List copied 📋' : 'Copy it manually', ok ? 'Now paste it into Screen Time → Limit Adult Websites.' : 'Your sites are listed above — select and copy them.');
+      });
       const stopBtn = host.querySelector('#blockerStop');
       if (stopBtn) stopBtn.addEventListener('click', () => { Blocker.stop(); UI.toast('info', 'Shield off', ''); render(host); });
       const addSched = host.querySelector('#blockerAddSched');

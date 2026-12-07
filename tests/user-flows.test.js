@@ -158,6 +158,19 @@ describe('user flows (v2.10.3 regressions)', () => {
     expect(Store.get().notes.length, 'doc deleted from inside editor').toBe(0);
   });
 
+  it('Focus Shield: overlay raises INSTANTLY on a timed block (no tick delay), copy button exists', async () => {
+    Blocker.addSite('tiktok.com');
+    App.go('study');
+    await sleep(30);
+    expect(w.document.getElementById('blockerCopy'), 'copy-my-sites button in the card').toBeTruthy();
+    expect(document.querySelector('.shield-overlay')).toBeNull();
+    Blocker.blockFor(2);
+    expect(document.querySelector('.shield-overlay'), 'shield overlay appears immediately').toBeTruthy();
+    expect(document.getElementById('shieldCopy'), 'copy button inside the overlay').toBeTruthy();
+    Blocker.stop();
+    expect(document.querySelector('.shield-overlay')).toBeNull();
+  });
+
   it('no runtime errors during any flow', () => {
     expect(errors, JSON.stringify(errors, null, 2)).toEqual([]);
   });

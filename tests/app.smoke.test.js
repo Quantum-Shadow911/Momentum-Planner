@@ -80,8 +80,8 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.10.3');
-    expect(Store.get().settings.lastVersion).toBe('2.10.3');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.10.4');
+    expect(Store.get().settings.lastVersion).toBe('2.10.4');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
     expect(document.querySelectorAll('.nav-item').length).toBe(12);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
@@ -789,7 +789,7 @@ describe('AI tools', () => {
   });
 });
 
-describe('class & modal UI sync (v2.10.3)', () => {
+describe('class & modal UI sync (v2.10.4)', () => {
   it('creating a class from the editor shows it on the grid without a reload', () => {
     App.go('classes');
     const host = document.getElementById('viewHost');

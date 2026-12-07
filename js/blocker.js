@@ -45,6 +45,7 @@
     Store.updateSettings({ blocker: { sites: b.sites || [], schedules: b.schedules || [], until: Date.now() + mins * 60000 } });
     leftDuringSession = false;
     ensureTicker();
+    ensureOverlay(); /* raise the shield instantly — don't wait for the next tick */
     return mins;
   }
 
@@ -91,6 +92,33 @@
     if (overlayEl) { overlayEl.remove(); overlayEl = null; }
   }
 
+  /* Copy the blocked-sites list to the clipboard (with a legacy fallback),
+     ready to paste into Screen Time / parental controls. */
+  function sitesText() { return (blocker().sites || []).join('\n'); }
+
+  async function copySites() {
+    const text = sitesText();
+    if (!text) return false;
+    try {
+      if (global.navigator && navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (e) { /* fall through to legacy path */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) { return false; }
+  }
+
   function clock(ms) {
     const total = Math.max(0, Math.floor(ms / 1000));
     const m = Math.floor(total / 60), s = total % 60;
@@ -109,11 +137,18 @@
         <div class="shield-timer" id="shieldTimer"></div>
         <p class="shield-why">You picked this block yourself — future-you says thanks. 💪</p>
         <div class="row-wrap" style="justify-content:center">
+          <button class="btn btn-ghost" id="shieldCopy">📋 Copy site list</button>
           <button class="btn btn-ghost" id="shieldOff">Turn off shield</button>
         </div>
-        <div class="small muted" style="margin-top:10px">Tip: for blocking inside other apps too, add these sites to Screen Time on your Mac or phone.</div>
+        <div class="small muted" style="margin-top:10px">The shield covers Momentum so you can't ignore it. To block these sites in other apps too, copy the list into Screen Time on your Mac or phone.</div>
       </div>`;
     let armed = false;
+    el.querySelector('#shieldCopy').addEventListener('click', async () => {
+      const btn = el.querySelector('#shieldCopy');
+      const ok = await copySites();
+      btn.textContent = ok ? '✅ Copied!' : 'Select & copy manually';
+      setTimeout(() => { if (btn.isConnected) btn.textContent = '📋 Copy site list'; }, 2500);
+    });
     el.querySelector('#shieldOff').addEventListener('click', () => {
       const btn = el.querySelector('#shieldOff');
       if (!armed) {
@@ -168,7 +203,7 @@
 
   global.Blocker = {
     status, blockFor, stop, addSite, removeSite, addSchedule, removeSchedule,
-    start, ensureTicker, _scheduleActiveNow: scheduleActiveNow
+    start, ensureTicker, copySites, sitesText, _scheduleActiveNow: scheduleActiveNow
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.Blocker;
 })(typeof window !== 'undefined' ? window : globalThis);

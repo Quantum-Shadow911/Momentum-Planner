@@ -4,7 +4,7 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.8.5';
+  const APP_VERSION = '2.8.6';
 
   const NAV = [
     { section: 'Overview' },
@@ -99,6 +99,7 @@
     }
     if (!Views[view]) view = 'dashboard';
     currentView = view;
+    if (global.Music) Music.setScene(view === 'study' ? 'study' : (view === 'dashboard' ? 'home' : 'planner'));
     const host = document.getElementById('viewHost');
     Views[view].render(host);
     if (global.Music) Music.syncSettings();

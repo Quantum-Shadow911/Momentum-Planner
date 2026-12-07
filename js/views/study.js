@@ -189,8 +189,11 @@
       if (global.Music) Music.toggle();
     });
     const show = host.querySelector('#showAnswer');
-    if (show) show.addEventListener('click', () => { reviewState.revealed = true; render(host); });
-    host.querySelectorAll('[data-rate]').forEach(btn => btn.addEventListener('click', () => rateCard(btn.dataset.rate)));
+    if (show) show.addEventListener('click', () => { reviewState.revealed = true; if (global.Music) Music.sfx('tap'); render(host); });
+    host.querySelectorAll('[data-rate]').forEach(btn => btn.addEventListener('click', () => {
+      if (global.Music) Music.sfx(['good', 'easy'].includes(btn.dataset.rate) ? 'card-good' : 'card-try');
+      rateCard(btn.dataset.rate);
+    }));
     const stop = host.querySelector('#stopReview');
     if (stop) stop.addEventListener('click', () => { reviewState = null; render(host); });
 
@@ -217,11 +220,12 @@
       if (!st.active) {
         const result = Timer.start(taskSel && taskSel.value || null, 'Study focus');
         if (!result) { UI.toast('warning', 'Could not start timer', 'Try again in a moment.'); return; }
+        if (global.Music) Music.sfx('study-start');
         render(host);
-      } else Timer.toggle();
+      } else { Timer.toggle(); if (global.Music) Music.sfx('tap'); }
     });
     const finish = host.querySelector('#studyFinish');
-    if (finish) finish.addEventListener('click', () => { const res = Timer.finish(); if (res && res.committed) UI.toast('success', 'Focus time saved', `${Utils.fmtDuration(res.minutes)} added to “${res.title}”.`); else if (res) UI.toast('success', 'Focus block complete', `${Utils.fmtDuration(res.minutes)} of focused study.`); render(host); });
+    if (finish) finish.addEventListener('click', () => { const res = Timer.finish(); if (res && res.committed) UI.toast('success', 'Focus time saved', `${Utils.fmtDuration(res.minutes)} added to “${res.title}”.`); else if (res) UI.toast('success', 'Focus block complete', `${Utils.fmtDuration(res.minutes)} of focused study.`); if (res && global.Music) Music.sfx('complete'); render(host); });
     const cancel = host.querySelector('#studyCancel');
     if (cancel) cancel.addEventListener('click', () => { Timer.cancel(); render(host); });
 

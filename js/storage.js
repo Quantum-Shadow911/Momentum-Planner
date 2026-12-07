@@ -52,6 +52,7 @@
         dailyLoadLimit: 180,
         musicStyle: 'reading-piano',
         musicVolume: 0.35,
+        soundEffects: true,
         studyCards: [],
         studyEssentials: {},
         seeded: false,
@@ -325,6 +326,7 @@
     if (MUSIC_STYLES.includes(s.musicStyle)) out.musicStyle = s.musicStyle;
     else if (oldStyle) out.musicStyle = oldStyle;
     out.musicVolume = Utils.clamp(num(s.musicVolume, out.musicVolume == null ? 0.35 : out.musicVolume), 0, 1);
+    out.soundEffects = bool(s.soundEffects, out.soundEffects !== false);
     out.seeded = bool(s.seeded);
     if (Array.isArray(s.studyCards)) {
       const seenCards = new Set();

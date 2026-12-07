@@ -168,8 +168,8 @@
           <div class="music-settings-mark" aria-hidden="true">♫</div>
           <div>
             <div class="card-title" id="musicSettingsTitle" style="margin-bottom:5px">🎧 Study music</div>
-            <div class="muted small">Original instrumental music—no copied songs or lyrics. Pick a sound you enjoy.</div>
-            <div class="music-status small" data-music-status>Sound is paused</div>
+            <div class="muted small">Original instrumental tunes made for this planner. Pick a sound that helps you focus.</div>
+            <div class="music-status small" data-music-status>Study music is paused</div>
           </div>
         </div>
         <div class="music-settings-controls">
@@ -181,7 +181,7 @@
               <option value="science-melody" ${musicStyle === 'science-melody' ? 'selected' : ''}>🧪 Science · floating melody</option>
               <option value="writing-piano" ${musicStyle === 'writing-piano' ? 'selected' : ''}>✍️ Writing · soft piano</option>
               <option value="creative-mallet" ${musicStyle === 'creative-mallet' ? 'selected' : ''}>🎨 Creative · bright mallets</option>
-              <option value="quiet-room" ${musicStyle === 'quiet-room' ? 'selected' : ''}>🌙 Any subject · quiet room</option>
+              <option value="quiet-room" ${musicStyle === 'quiet-room' ? 'selected' : ''}>🌙 Any subject · quiet keys</option>
             </select>
           </div>
           <button class="btn btn-primary music-settings-toggle" type="button" data-music-label>Play study sound</button>
@@ -189,6 +189,7 @@
             <label for="musicVolume">Volume <span id="musicVolumeValue">${Math.round(s.musicVolume * 100)}%</span></label>
             <input id="musicVolume" type="range" min="0" max="1" step="0.05" value="${s.musicVolume}" aria-label="Study music volume">
           </div>
+          <label class="music-effects-toggle"><input type="checkbox" id="musicSfx" ${s.soundEffects !== false ? 'checked' : ''}><span>🔔 Gentle action sounds</span></label>
         </div>
       </section>
 
@@ -360,6 +361,10 @@
     host.querySelector('#musicStyle').addEventListener('change', e => Store.updateSettings({ musicStyle: e.target.value }));
     host.querySelector('.music-settings-toggle').addEventListener('click', () => {
       if (global.Music) Music.toggle();
+    });
+    host.querySelector('#musicSfx').addEventListener('change', e => {
+      Store.updateSettings({ soundEffects: e.target.checked });
+      if (global.Music) Music.setSfxEnabled(e.target.checked);
     });
     const musicVolume = host.querySelector('#musicVolume');
     const musicVolumeValue = host.querySelector('#musicVolumeValue');

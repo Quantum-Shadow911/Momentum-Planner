@@ -235,7 +235,9 @@
 
     el.querySelector('.task-check').addEventListener('click', e => {
       e.stopPropagation();
+      const completing = task.status !== 'completed';
       Store.toggleTask(task.id);
+      if (completing && global.Music) Music.sfx('complete');
     });
     el.querySelector('.task-main').addEventListener('click', () => opts.onOpen ? opts.onOpen(task) : openTaskViewer(task.id));
     el.querySelector('[data-act="edit"]').addEventListener('click', () => openTaskEditor(task.id));

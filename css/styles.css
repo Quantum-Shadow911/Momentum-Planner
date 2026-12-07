@@ -1125,6 +1125,8 @@ body { font-size: 15px; line-height: 1.55; }
 .music-volume label { margin: 0; }
 .music-volume input { width: 100%; accent-color: var(--accent); }
 .music-volume #musicVolumeValue { margin-left: 4px; color: var(--text-3); font-weight: 500; }
+.music-effects-toggle { grid-column: 1/-1; display: flex; align-items: center; gap: 9px; width: fit-content; color: var(--text-2); font-size: 13px; font-weight: 600; cursor: pointer; }
+.music-effects-toggle input { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
 .study-welcome { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px; margin-bottom: 17px; border-radius: 22px; background: linear-gradient(120deg, var(--accent-soft), var(--surface)); border: 1px solid var(--border); }
 .study-welcome-copy { display: flex; align-items: center; gap: 15px; }
 .study-welcome-mark { display: grid; place-items: center; width: 60px; height: 60px; flex: 0 0 auto; border-radius: 19px; background: var(--surface); box-shadow: var(--shadow); font-size: 30px; }

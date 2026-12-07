@@ -464,5 +464,5 @@
     if (prefill) { input.value = prefill; setTimeout(() => submit(input), 0); }
   }
 
-  global.Assistant = { open, dayInfo };
+  global.Assistant = { open, dayInfo, raw: callGroq, aiErrorText };
 })(typeof window !== 'undefined' ? window : globalThis);

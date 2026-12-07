@@ -70,6 +70,161 @@
     saveCards(next);
   }
 
+  /* ---------- AI flashcards ---------- */
+  function groqFlashcards(source, count) {
+    const sys = 'You make study flashcards for a middle school student. Reply with ONLY a JSON array like [{"q":"question","a":"short answer"}] and nothing else. Questions should be specific and worth remembering. Answers 1-2 sentences.';
+    const user = 'Make ' + count + ' flashcards from these notes:\n\n' + source.slice(0, 6000);
+    return (global.Assistant && Assistant.raw ? Assistant.raw([{ role: 'system', content: sys }, { role: 'user', content: user }]) : Promise.reject(new Error('no assistant')))
+      .then(reply => {
+        const m = String(reply).match(/\[[\s\S]*\]/);
+        if (!m) throw new Error('no json');
+        const arr = JSON.parse(m[0]);
+        const out = (Array.isArray(arr) ? arr : [])
+          .filter(x => x && typeof x.q === 'string' && typeof x.a === 'string' && x.q.trim() && x.a.trim())
+          .slice(0, count)
+          .map(x => ({ q: x.q.trim().slice(0, 500), a: x.a.trim().slice(0, 1500) }));
+        if (!out.length) throw new Error('empty');
+        return out;
+      });
+  }
+
+  function sourceForTask(t) {
+    return [t.title, t.description, t.notes].filter(Boolean).join('\n');
+  }
+
+  function openAIFlashcards(host) {
+    const state = Store.get();
+    const body = document.createElement('div');
+    const options = ['<option value="paste">✍️ My own notes (paste below)</option>']
+      .concat(state.classes.map(c => {
+        const src = state.tasks.filter(t => t.classId === c.id).map(sourceForTask).join('\n');
+        return src.trim() ? `<option value="class:${H(c.id)}">${H(c.icon)} ${H(c.name)} — from my assignments</option>` : '';
+      }))
+      .concat(state.tasks.filter(t => t.status !== 'completed' && sourceForTask(t).trim().length > 40)
+        .slice(0, 30).map(t => `<option value="task:${H(t.id)}">📄 ${H(t.title)}</option>`));
+    body.innerHTML = `
+      <div class="field"><label>Make flashcards from</label><select class="select" id="fcSource">${options.join('')}</select></div>
+      <div class="field" id="fcPasteWrap" style="display:none"><label>Paste your notes</label><textarea class="input" id="fcPaste" rows="6" placeholder="Paste textbook notes, a summary, anything you need to learn…"></textarea></div>
+      <div class="field-row">
+        <div class="field"><label>How many cards?</label><select class="select" id="fcCount"><option>5</option><option selected>10</option><option>15</option></select></div>
+        <div class="field"><label>Topic label</label><input class="input" id="fcTopic" placeholder="e.g. Photosynthesis" maxlength="120"></div>
+      </div>
+      <div id="fcResult"></div>
+      <div class="small muted" style="margin-top:8px">Cards land in your study library, where spaced repetition schedules reviews for you. If the AI helper is asleep, Momentum still makes cards from your notes locally.</div>`;
+
+    const sel = body.querySelector('#fcSource');
+    const pasteWrap = body.querySelector('#fcPasteWrap');
+    sel.addEventListener('change', () => { pasteWrap.style.display = sel.value === 'paste' ? '' : 'none'; });
+
+    const backdrop = UI.openModal({
+      title: '✨ Make flashcards with AI',
+      large: true,
+      body,
+      buttons: [
+        { label: 'Cancel', class: 'btn-ghost', onClick: () => UI.closeModal() },
+        {
+          label: 'Generate', class: 'btn-primary',
+          onClick: () => {
+            const count = Number(body.querySelector('#fcCount').value) || 10;
+            const topic = body.querySelector('#fcTopic').value.trim();
+            let source = '';
+            let classId = null;
+            if (sel.value === 'paste') {
+              source = body.querySelector('#fcPaste').value.trim();
+              if (source.length < 40) { body.querySelector('#fcResult').innerHTML = '<div class="form-error">Paste a little more text first (a few sentences).</div>'; return false; }
+            } else if (sel.value.startsWith('class:')) {
+              classId = sel.value.slice(6);
+              source = state.tasks.filter(t => t.classId === classId).map(sourceForTask).join('\n');
+            } else {
+              const t = state.tasks.find(x => x.id === sel.value.slice(5));
+              if (!t) return false;
+              classId = t.classId || null;
+              source = sourceForTask(t);
+            }
+            const result = body.querySelector('#fcResult');
+            result.innerHTML = '<div class="muted">🧠 Thinking…</div>';
+            const finishWith = (pairs, how) => {
+              result.innerHTML = `<p class="muted small" style="margin:0 0 6px">Made ${pairs.length} cards (${how}). Uncheck any you don't want:</p><div class="fc-preview">${pairs.map((p, i) => `<label class="check-row fc-pair"><input type="checkbox" checked data-i="${i}"><span><strong>${H(p.q)}</strong><br><span class="muted small">${H(p.a)}</span></span></label>`).join('')}</div>`;
+              const genBtn = [...backdrop.querySelectorAll('.modal-foot .btn')].find(b => b.textContent === 'Generate');
+              if (genBtn) genBtn.textContent = 'Add checked cards to library';
+              genBtn.onclick = () => {
+                const chosen = [...result.querySelectorAll('.fc-pair input:checked')].map(x => pairs[Number(x.dataset.i)]);
+                if (!chosen.length) { UI.toast('info', 'Nothing selected', ''); return; }
+                saveCards([...cards(), ...chosen.map(p => ({
+                  id: Utils.uid('card'), classId, topic: topic || (classId ? (state.classes.find(c => c.id === classId) || {}).name || 'General' : 'General'),
+                  question: p.q, answer: p.a, intervalDays: 0, ease: 2.2, repetitions: 0, dueDate: today(), lastReviewed: null, createdAt: new Date().toISOString()
+                }))]);
+                UI.toast('success', chosen.length + ' flashcards added', 'They\u2019re ready to review in Study Studio.');
+                UI.closeModal();
+                render(host);
+              };
+            };
+            groqFlashcards(source, count)
+              .then(pairs => finishWith(pairs, 'with Groq AI'))
+              .catch(() => {
+                const local = (global.AI ? AI.flashcardsFromText(source, count) : []);
+                if (local.length) finishWith(local.map(p => ({ q: p.front, a: p.back })), 'built-in from your notes');
+                else result.innerHTML = '<div class="form-error">I couldn\u2019t make cards from that. Try pasting richer notes (definitions and facts work best).</div>';
+              });
+            return false; /* keep modal open while generating */
+          }
+        }
+      ]
+    });
+  }
+
+  /* ---------- Quick quiz (multiple choice from your library) ---------- */
+  function openQuiz(host) {
+    const pool = cards().slice();
+    if (pool.length < 3) { UI.toast('info', 'Add a few more cards first', 'The quiz needs at least 3 cards.'); return; }
+    const qs = pool.slice().sort(() => Math.random() - 0.5).slice(0, 6).map(card => {
+      const wrong = pool.filter(c => c.id !== card.id).map(c => c.answer).filter(a => a !== card.answer);
+      const choices = [card.answer];
+      wrong.sort(() => Math.random() - 0.5).forEach(a => { if (choices.length < 4 && a.length < 200) choices.push(a); });
+      while (choices.length < 4 && wrong.length) choices.push(wrong[0]);
+      const shuffled = choices.slice().sort(() => Math.random() - 0.5);
+      return { q: card.question, choices: shuffled.slice(0, 4), answer: card.answer };
+    }).filter(x => x.choices.length >= 3);
+    if (!qs.length) { UI.toast('info', 'Not enough variety yet', 'Add cards with shorter answers for quiz mode.'); return; }
+
+    let idx = 0, correct = 0;
+    const body = document.createElement('div');
+    body.innerHTML = `<div class="small muted" id="quizProg"></div><div style="font-size:19px;font-weight:700;margin:10px 0" id="quizQ"></div><div class="stack" id="quizChoices" style="gap:8px"></div><div id="quizFeedback" class="small" style="margin-top:10px"></div>`;
+
+    function draw() {
+      if (idx >= qs.length) {
+        body.querySelector('#quizProg').textContent = 'Done!';
+        body.querySelector('#quizQ').textContent = `You got ${correct} of ${qs.length} right! 🎉`;
+        body.querySelector('#quizChoices').innerHTML = '';
+        body.querySelector('#quizFeedback').innerHTML = correct === qs.length ? 'Perfect score — you know this cold. ✨' : 'Review the ones you missed and try again.';
+        return;
+      }
+      const cur = qs[idx];
+      body.querySelector('#quizProg').textContent = `Question ${idx + 1} of ${qs.length} · ${correct} correct`;
+      body.querySelector('#quizQ').textContent = cur.q;
+      body.querySelector('#quizFeedback').textContent = '';
+      const host2 = body.querySelector('#quizChoices');
+      host2.innerHTML = '';
+      cur.choices.forEach(choice => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn quiz-choice';
+        b.textContent = choice.length > 90 ? choice.slice(0, 90) + '…' : choice;
+        b.addEventListener('click', () => {
+          const right = choice === cur.answer;
+          if (right) correct++;
+          b.style.borderColor = right ? 'var(--green)' : 'var(--red)';
+          body.querySelector('#quizFeedback').textContent = right ? '✅ Correct!' : '❌ It was: ' + cur.answer;
+          host2.querySelectorAll('button').forEach(x => { x.disabled = true; });
+          setTimeout(() => { idx++; draw(); }, right ? 700 : 1600);
+        });
+        host2.appendChild(b);
+      });
+    }
+    draw();
+    UI.openModal({ title: '🎯 Quick quiz', large: true, body, buttons: [{ label: 'Close', class: 'btn-primary', onClick: () => { UI.closeModal(); render(host); } }] });
+  }
+
   function renderReview() {
     if (!reviewState) return '';
     const id = reviewState.queue[reviewState.index];
@@ -94,6 +249,7 @@
     wireTick();
     const state = Store.get(), allCards = cards(), due = dueCards();
     const st = Timer.status();
+    const shield = (global.Blocker ? Blocker.status() : { active: false, sites: [], timedLeft: 0, schedule: null, siteCount: 0 });
     const tasks = state.tasks.filter(t => t.status !== 'completed');
     const essentials = state.settings.studyEssentials || {};
     const readyCount = ESSENTIALS.filter(item => essentials[item.id]).length;
@@ -153,7 +309,7 @@
             <div class="grid grid-2" style="gap:10px"><div><label class="small muted" for="cardClass">Subject</label><select class="select" id="cardClass"><option value="">No subject</option>${subjects.map(c => `<option value="${H(c.id)}">${H(c.icon)} ${H(c.name)}</option>`).join('')}</select></div><div><label class="small muted" for="cardTopic">Topic</label><input class="input" id="cardTopic" placeholder="e.g. Cell division" maxlength="120"></div></div>
             <div><label class="small muted" for="cardQuestion">Question or prompt</label><textarea class="input" id="cardQuestion" rows="2" required placeholder="What should you be able to explain from memory?"></textarea></div>
             <div><label class="small muted" for="cardAnswer">Answer or explanation</label><textarea class="input" id="cardAnswer" rows="3" required placeholder="Write the answer in your own words"></textarea></div>
-            <div class="row-wrap"><button class="btn btn-primary" type="submit">Add to study library</button>${kitTasks.length ? `<select class="select" id="kitImport" style="max-width:250px"><option value="">Import a task study kit…</option>${kitTasks.map(t => `<option value="${H(t.id)}">${H(t.title)}</option>`).join('')}</select><button class="btn" type="button" id="importKit">Import cards</button>` : ''}</div>
+            <div class="row-wrap"><button class="btn btn-primary" type="submit">Add to study library</button><button class="btn" type="button" id="aiFlashcards">✨ Make flashcards with AI</button><button class="btn" type="button" id="quickQuiz" ${allCards.length >= 3 ? '' : 'disabled'} title="Quiz yourself on your library">🎯 Quick quiz</button>${kitTasks.length ? `<select class="select" id="kitImport" style="max-width:250px"><option value="">Import a task study kit…</option>${kitTasks.map(t => `<option value="${H(t.id)}">${H(t.title)}</option>`).join('')}</select><button class="btn" type="button" id="importKit">Import cards</button>` : ''}</div>
           </form>
         </div>
         <div class="card">
@@ -173,6 +329,36 @@
             <div class="review-sect"><strong>Try to remember first</strong><div class="small muted">Close your notes and say what you know.</div></div>
             <div class="review-sect"><strong>Take a short break</strong><div class="small muted">Stand up, stretch, and rest your eyes.</div></div>
             <div class="review-sect"><strong>Write down questions</strong><div class="small muted">A question is a great next step when you feel stuck.</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px" id="blockerCard">
+        <div class="card-title"><span>🛡️ Website blocker (Focus Shield)</span><span class="small muted" id="blockerStatus"></span></div>
+        <div class="grid grid-2" style="gap:14px">
+          <div>
+            <label class="small muted" for="blockerSite">Sites to block while you study</label>
+            <div class="row" style="margin:6px 0"><input class="input" id="blockerSite" placeholder="e.g. tiktok.com" maxlength="200" style="flex:1"><button class="btn btn-primary btn-sm" id="blockerAdd">Block</button></div>
+            <div id="blockerSites" class="row-wrap" style="gap:6px"></div>
+            <div class="row-wrap" style="margin-top:12px">
+              <span class="small muted">Shield for:</span>
+              <button class="btn btn-sm" data-block="15">15 min</button>
+              <button class="btn btn-sm" data-block="30">30 min</button>
+              <button class="btn btn-sm" data-block="45">45 min</button>
+              <button class="btn btn-sm btn-primary" data-block="60">1 hour</button>
+              ${shield.active ? '<button class="btn btn-sm btn-ghost" id="blockerStop">Turn off</button>' : ''}
+            </div>
+          </div>
+          <div>
+            <label class="small muted">Repeating schedule (auto-shield)</label>
+            <div class="row-wrap" style="margin:6px 0" id="blockerDow">${Utils.DOW_SHORT.map((d, i) => `<label class="check-row" style="margin:0"><input type="checkbox" data-dow="${i}"><span>${H(d)}</span></label>`).join('')}</div>
+            <div class="row" style="margin-bottom:8px">
+              <input class="input" type="time" id="blockerStart" style="flex:0 0 110px" value="19:00">
+              <span class="muted">to</span>
+              <input class="input" type="time" id="blockerEnd" style="flex:0 0 110px" value="21:00">
+              <button class="btn btn-sm btn-primary" id="blockerAddSched">Add</button>
+            </div>
+            <div id="blockerScheds"></div>
+            <div class="small muted" style="margin-top:10px">While the shield is on, Momentum covers itself with a full-screen reminder, and your sites are listed so you can add them to Screen Time for blocking in other apps too.</div>
           </div>
         </div>
       </div>
@@ -257,6 +443,75 @@
       Store.updateSettings({ studyEssentials: {} });
       UI.toast('info', 'Checklist reset', 'Your study space is ready to set up again.');
     });
+
+    /* ---------- Focus Shield wiring ---------- */
+    if (global.Blocker) {
+      const statusEl = host.querySelector('#blockerStatus');
+      if (statusEl) {
+        if (shield.timedLeft > 0) statusEl.textContent = '🛡️ ON — ' + shield.timedLeft + ' min left';
+        else if (shield.schedule) statusEl.textContent = '🛡️ ON until ' + shield.schedule.end;
+        else statusEl.textContent = shield.siteCount ? shield.siteCount + ' site' + (shield.siteCount === 1 ? '' : 's') + ' ready' : 'off';
+      }
+      const sitesHost = host.querySelector('#blockerSites');
+      if (sitesHost) {
+        if (!shield.sites.length) sitesHost.innerHTML = '<span class="muted small">No sites yet — add the ones that steal your focus.</span>';
+        else shield.sites.forEach(site => {
+          const chip = document.createElement('span');
+          chip.className = 'badge badge-overdue';
+          chip.style.cursor = 'pointer';
+          chip.title = 'Click to remove';
+          chip.textContent = '🚫 ' + site + ' ✕';
+          chip.addEventListener('click', () => { Blocker.removeSite(site); render(host); });
+          sitesHost.appendChild(chip);
+        });
+      }
+      const addBtn = host.querySelector('#blockerAdd');
+      if (addBtn) addBtn.addEventListener('click', () => {
+        const inp = host.querySelector('#blockerSite');
+        const site = Blocker.addSite(inp.value);
+        if (!site) { UI.toast('warning', 'Couldn\u2019t add that', 'Type a website like tiktok.com'); return; }
+        UI.toast('success', 'Added to shield', site);
+        render(host);
+      });
+      host.querySelectorAll('[data-block]').forEach(btn => btn.addEventListener('click', () => {
+        if (!shield.sites.length) { UI.toast('warning', 'Add at least one site first', 'Which site steals your focus?'); return; }
+        const mins = Blocker.blockFor(Number(btn.dataset.block));
+        UI.toast('success', '🛡️ Shield on for ' + mins + ' minutes', 'Go study — future-you says thanks!');
+        render(host);
+      }));
+      const stopBtn = host.querySelector('#blockerStop');
+      if (stopBtn) stopBtn.addEventListener('click', () => { Blocker.stop(); UI.toast('info', 'Shield off', ''); render(host); });
+      const addSched = host.querySelector('#blockerAddSched');
+      if (addSched) addSched.addEventListener('click', () => {
+        const days = [...host.querySelectorAll('#blockerDow input:checked')].map(x => Number(x.dataset.dow));
+        const start = host.querySelector('#blockerStart').value;
+        const end = host.querySelector('#blockerEnd').value;
+        const created = Blocker.addSchedule(days, start, end);
+        if (!created) { UI.toast('warning', 'Almost!', 'Pick at least one day and two different times.'); return; }
+        UI.toast('success', 'Schedule added', 'The shield turns on automatically.');
+        render(host);
+      });
+      const schedsHost = host.querySelector('#blockerScheds');
+      if (schedsHost) {
+        const scheds = ((Store.get().settings.blocker || {}).schedules) || [];
+        if (!scheds.length) schedsHost.innerHTML = '<span class="muted small">No repeating schedules yet.</span>';
+        else scheds.forEach(s => {
+          const row = document.createElement('div');
+          row.className = 'task-item';
+          row.innerHTML = `<div class="task-main"><div class="task-meta"><span class="meta-txt">🗓️ ${H(s.days.map(d => Utils.DOW_SHORT[d]).join(', '))}</span><span class="meta-txt">${H(Utils.fmtTime(s.start))}–${H(Utils.fmtTime(s.end))}</span></div></div><div class="task-actions"><button class="icon-btn" title="Remove">✕</button></div>`;
+          row.querySelector('button').addEventListener('click', () => { Blocker.removeSchedule(s.id); render(host); });
+          schedsHost.appendChild(row);
+        });
+      }
+    }
+
+    /* ---------- AI flashcards ---------- */
+    const aiBtn = host.querySelector('#aiFlashcards');
+    if (aiBtn) aiBtn.addEventListener('click', () => openAIFlashcards(host));
+
+    /* ---------- Quick quiz ---------- */
+    const quizBtn = host.querySelector('#quickQuiz');
+    if (quizBtn) quizBtn.addEventListener('click', () => openQuiz(host));
 
     const lib = host.querySelector('#cardLibrary');
     if (!allCards.length) lib.innerHTML = '<div class="empty"><span class="empty-icon">🧠</span>Your library is empty. Add prompts for the ideas you want to remember, or import cards from a task study kit.</div>';

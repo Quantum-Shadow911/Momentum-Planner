@@ -39,6 +39,7 @@
             <button class="btn btn-primary" data-go="study">🧠 Study Studio</button>
             <button class="btn" data-go="daily">📅 Plan my day</button>
             <button class="btn btn-ghost" id="dashReview">📋 Weekly check-in</button>
+            <button class="btn btn-ghost" id="dashPlanWeek">🪄 Plan my whole week</button>
           </div>
         </div>
         <div class="dash-welcome-art" aria-hidden="true">🌱</div>
@@ -110,6 +111,10 @@
         </div>
         <div class="dash-side stack">
           <div class="card">
+            <div class="card-title"><span>📊 Homework load — next 7 days</span></div>
+            <div id="dashWorkload"></div>
+          </div>
+          <div class="card">
             <div class="card-title"><span>🏫 My school day</span><button class="link-btn" data-go="classes">My classes →</button></div>
             <div id="dashPeriods"></div>
             <button class="link-btn" id="dashEditCls" style="margin-top:8px">✏️ Edit my schedule</button>
@@ -152,6 +157,7 @@
     host.querySelector('#dashQuickBtn').addEventListener('click', doQuick);
     qi.addEventListener('keydown', e => { if (e.key === 'Enter') doQuick(); });
     host.querySelector('#dashReview').addEventListener('click', openWeeklyReview);
+    host.querySelector('#dashPlanWeek').addEventListener('click', openPlanWeek);
     host.querySelector('#dashDescribe').addEventListener('click', () => UI.openDescribeTask());
 
     if (reco) {
@@ -201,6 +207,7 @@
     });
 
     buildPeriods(host, state, now);
+    buildWorkload(host, state);
     buildMiniCalendar(host, state);
 
     /* sessions today */
@@ -304,6 +311,88 @@
       + '<span class="un-main"><span class="un-strong">' + H(strong) + '</span>'
       + '<span class="un-sub">' + H(sub) + '</span></span>';
     return div;
+  }
+
+  /* Workload meter: estimated minutes per day for the next 7 days vs daily limit */
+  function buildWorkload(host, state) {
+    const el = host.querySelector('#dashWorkload');
+    if (!el) return;
+    const limit = state.settings.dailyLoadLimit || 180;
+    const today2 = Utils.todayStr();
+    const rows = [];
+    let peak = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = Utils.addDays(today2, i);
+      const mins = Priority.workloadOn(state, d).total;
+      peak = Math.max(peak, mins);
+      rows.push({ d, mins, isToday: i === 0 });
+    }
+    const todayLoad = rows[0].mins;
+    const mood = todayLoad === 0 ? ['😄', 'Free day — enjoy it!', 'var(--green)']
+      : todayLoad <= limit * 0.5 ? ['🙂', 'Light day', 'var(--green)']
+      : todayLoad <= limit ? ['😅', 'Busy day', 'var(--amber, #f59e0b)']
+      : ['🥵', 'Heavy day — do the top things first', 'var(--red)'];
+    el.innerHTML = `
+      <div class="spread small" style="margin-bottom:8px">
+        <span><strong style="font-size:17px">${mood[0]}</strong> <span style="color:${mood[2]}">${mood[1]}</span></span>
+        <span class="muted">~${Utils.fmtDuration(todayLoad)} today</span>
+      </div>
+      ${rows.map(r => {
+        const pct = Math.min(100, Math.round((r.mins / limit) * 100));
+        const color = r.mins === 0 ? 'var(--border)' : r.mins <= limit * 0.5 ? 'var(--green)' : r.mins <= limit ? 'var(--accent)' : 'var(--red)';
+        return `<div class="spread small" style="gap:8px;margin-bottom:4px">
+          <span class="muted" style="flex:0 0 34px">${r.isToday ? 'Today' : Utils.DOW_SHORT[Utils.parseDate(r.d).getDay()]}</span>
+          <div class="progress slim" style="flex:1"><div style="width:${pct}%;background:${color}"></div></div>
+          <span class="muted" style="flex:0 0 52px;text-align:right">${r.mins ? Utils.fmtDuration(r.mins) : '—'}</span>
+        </div>`;
+      }).join('')}
+      <div class="small muted" style="margin-top:6px">Bars turn red past your daily limit (${Utils.fmtDuration(limit)}). Use 🪄 Plan my whole week to spread work out.</div>`;
+  }
+
+  /* Plan my whole week: turn AI.suggestPlan into real study sessions */
+  function openPlanWeek() {
+    const state = Store.get();
+    const plans = (global.AI ? AI.suggestPlan(state) : []);
+    const body = document.createElement('div');
+    if (!plans.length) {
+      body.innerHTML = `<p style="margin:0 0 8px">There's nothing to spread out right now! 🎉</p><p class="muted small" style="margin:0">Add homework with due dates in the next two weeks, then come back — I'll schedule study sessions around your classes and daily limit.</p>`;
+      UI.openModal({ title: '🪄 Plan my whole week', body, buttons: [{ label: 'OK', class: 'btn-primary', onClick: () => UI.closeModal() }] });
+      return;
+    }
+    const byDay = {};
+    plans.forEach(p => { (byDay[p.date] = byDay[p.date] || []).push(p); });
+    const days = Object.keys(byDay).sort();
+    body.innerHTML = `<p class="muted small" style="margin:0 0 10px">Here's your week — ${plans.length} study session${plans.length === 1 ? '' : 's'}, fitted around your classes and daily limit. Nothing gets scheduled on the day something is due.</p>
+      ${days.map(d => `
+        <div class="review-sect" style="margin-bottom:8px">
+          <strong>${H(Utils.fmtDateSmart(d))}</strong>
+          ${byDay[d].map(p => {
+            const cls = state.classes.find(c => c.id === p.classId);
+            return `<div class="task-meta" style="margin-top:3px"><span class="meta-txt">🕐 ${H(Utils.fmtTime(p.time))} · ${H(Utils.fmtDuration(p.durationMin))}</span><span class="meta-txt">${cls ? H(cls.icon + ' ' + cls.name) + ' · ' : ''}${H(p.objective)}</span></div>`;
+          }).join('')}
+        </div>`).join('')}`;
+    UI.openModal({
+      title: '🪄 Plan my whole week',
+      large: true,
+      body,
+      buttons: [
+        { label: 'Cancel', class: 'btn-ghost', onClick: () => UI.closeModal() },
+        {
+          label: `Add ${plans.length} sessions to my planner`, class: 'btn-primary',
+          onClick: () => {
+            let added = 0;
+            plans.forEach(p => {
+              const t = Store.getTask(p.taskId);
+              if (!t) return;
+              Store.addSession(p.taskId, { date: p.date, time: p.time, durationMin: p.durationMin, objective: p.objective, done: false });
+              added++;
+            });
+            UI.closeModal();
+            UI.toast('success', 'Week planned! 🪄', added + ' study session' + (added === 1 ? '' : 's') + ' added. Check My day or the calendar.');
+          }
+        }
+      ]
+    });
   }
 
   /* Left panel: periods with classes; the current period is highlighted live */

@@ -448,7 +448,11 @@
     weeklyInsights(state, today) {
       return Promise.resolve(weeklyInsights(state, today));
     },
-    suggestPlan
+    suggestPlan,
+    flashcardsFromText(text, count) {
+      const kit = studyKit({ description: String(text || '') });
+      return kit ? kit.flashcards.slice(0, Math.max(1, Math.min(20, count || 10))) : [];
+    }
   };
 
   global.AI = AI;

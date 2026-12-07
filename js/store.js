@@ -435,6 +435,24 @@
     update(s => s, { type: 'note-deleted', id });
   }
 
+  /* ================= Grades ================= */
+
+  function saveGrade(fields) {
+    const clean = Storage.normalizeGrade(fields);
+    if (!clean) return null;
+    const existing = state.grades.find(g => g.id === clean.id);
+    if (existing) Object.assign(existing, clean);
+    else state.grades.push(clean);
+    update(s => s, { type: 'grade-saved', id: clean.id });
+    return clean;
+  }
+
+  function deleteGrade(id) {
+    const before = state.grades.length;
+    state.grades = state.grades.filter(g => g.id !== id);
+    if (state.grades.length !== before) update(s => s, { type: 'grade-deleted', id });
+  }
+
   /* ================= Settings & data ================= */
 
   function updateSettings(patch) {
@@ -475,6 +493,7 @@
     saveProject, getProject, deleteProject, toggleMilestone, projectProgress,
     saveGoal, getGoal, deleteGoal, toggleGoalMilestone, goalProgress,
     saveNote, deleteNote,
+    saveGrade, deleteGrade,
     updateSettings, replaceState, restoreTrash, emptyTrash
   };
 

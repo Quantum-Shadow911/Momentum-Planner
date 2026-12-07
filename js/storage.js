@@ -34,6 +34,7 @@
       tasks: [],
       categories: [],
       classes: [],
+      grades: [],
       events: [],
       projects: [],
       goals: [],
@@ -56,6 +57,8 @@
         soundEffects: true,
         studyCards: [],
         studyEssentials: {},
+        cursorGlow: true,
+        blocker: { sites: [], schedules: [], until: 0 },
         seeded: false
       }
     };
@@ -147,6 +150,59 @@
       ? Array.from(new Set(r.weekdays.map(n => num(n, -1)).filter(n => n >= 0 && n <= 6))).sort((a, b) => a - b).slice(0, 7)
       : [];
     return Object.assign(base, { unit, weekdays: unit === 'week' ? dows : [] });
+  }
+
+  /* Website blocker: lowercase domains + timed blocks + repeating schedules */
+  function cleanSite(s) {
+    return str(s).trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '').slice(0, 200);
+  }
+
+  function normalizeBlocker(b, prev) {
+    const base = (prev && typeof prev === 'object') ? prev : {};
+    const out = {
+      sites: Array.isArray(base.sites) ? base.sites.slice(0, 100) : [],
+      schedules: Array.isArray(base.schedules) ? base.schedules.slice(0, 20) : [],
+      until: Number(base.until) > 0 ? Number(base.until) : 0
+    };
+    if (!b || typeof b !== 'object') return out;
+    if (Array.isArray(b.sites)) {
+      const seen = new Set();
+      out.sites = b.sites.slice(0, 100).map(cleanSite).filter(x => x && !seen.has(x) && seen.add(x));
+    }
+    if (Array.isArray(b.schedules)) {
+      out.schedules = b.schedules.slice(0, 20).map(sc => {
+        if (!sc || typeof sc !== 'object') return null;
+        const days = [...new Set(arr(sc.days).map(n => Math.round(Number(n))).filter(n => n >= 0 && n <= 6))].sort((a, b2) => a - b2);
+        const start = timeOrNull(sc.start), end = timeOrNull(sc.end);
+        if (!days.length || !start || !end || start === end) return null;
+        return { id: str(sc.id) || Utils.uid('sched'), days, start, end };
+      }).filter(Boolean);
+    }
+    if (b.until !== undefined) {
+      const until = Number(b.until);
+      out.until = Number.isFinite(until) && until > 0 ? until : 0;
+    }
+    return out;
+  }
+
+  function normalizeGrade(g) {
+    if (!g || typeof g !== 'object') return null;
+    const title = str(g.title).trim().slice(0, 200);
+    if (!title) return null;
+    const score = Number(g.score), maxRaw = Number(g.max);
+    if (!Number.isFinite(score) || score < 0) return null;
+    const max = Number.isFinite(maxRaw) && maxRaw > 0 ? Math.min(maxRaw, 10000) : 100;
+    if (score > max) return null;
+    return {
+      id: str(g.id) || Utils.uid('grade'),
+      classId: str(g.classId) || null,
+      title,
+      score: Math.round(score * 100) / 100,
+      max,
+      date: dateOrNull(g.date) || Utils.todayStr(),
+      kind: ['test', 'quiz', 'homework', 'project', 'other'].includes(g.kind) ? g.kind : 'other',
+      createdAt: str(g.createdAt) || new Date().toISOString()
+    };
   }
 
   function normalizeSession(s) {
@@ -367,6 +423,8 @@
     } else if (!out.studyEssentials || typeof out.studyEssentials !== 'object') {
       out.studyEssentials = {};
     }
+    out.cursorGlow = bool(s.cursorGlow, out.cursorGlow !== false);
+    out.blocker = normalizeBlocker(s.blocker, out.blocker);
     if (typeof s.lastVersion === 'string') out.lastVersion = s.lastVersion.slice(0, 40);
     return out;
   }
@@ -405,6 +463,9 @@
       })),
       categories,
       classes,
+      grades: arr(data.grades).map(normalizeGrade).filter(Boolean).map(g => Object.assign(g, {
+        classId: g.classId && classIds.has(g.classId) ? g.classId : null
+      })),
       events: arr(data.events).map(normalizeEvent).filter(Boolean).map(e => Object.assign(e, {
         categoryId: e.categoryId && catIds.has(e.categoryId) && evCatIds.has(e.categoryId) ? e.categoryId : null
       })),
@@ -567,7 +628,7 @@
   const Storage = {
     KEY, PRIORITIES, STATUSES, RECURRENCE_TYPES, ASSIGNMENT_TYPES, SUBMISSION_STATES, MAX_ATTACHMENT_BYTES,
     setProfile, key,
-    emptyState, normalize, normalizeTask, normalizeStudyKit, normalizeProject, normalizeGoal, normalizeNote, normalizeCategory, normalizeClass, normalizeEvent, normalizeSession, normalizeAttachment, normalizeBreak,
+    emptyState, normalize, normalizeTask, normalizeStudyKit, normalizeProject, normalizeGoal, normalizeNote, normalizeCategory, normalizeClass, normalizeEvent, normalizeSession, normalizeAttachment, normalizeBreak, normalizeGrade, normalizeBlocker, cleanSite,
     load, save, lastSave, probe, snapshot, listBackups, restoreBackup, pushTrash, restoreFromTrash, exportJson, importJson, profileId
   };
 

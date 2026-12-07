@@ -44,21 +44,24 @@ await import('../js/ai.js');
 await import('../js/timer.js');
 await import('../js/charts.js');
 await import('../js/reminders.js');
+await import('../js/blocker.js');
 await import('../js/ui.js');
 await import('../js/views/dashboard.js');
 await import('../js/views/classes.js');
 await import('../js/views/activities.js');
 await import('../js/views/exams.js');
+await import('../js/views/grades.js');
 await import('../js/views/tasks.js');
 await import('../js/views/dates.js');
 await import('../js/views/daily.js');
 await import('../js/views/monthly.js');
+await import('../js/views/notes.js');
 await import('../js/views/agenda.js');
 await import('../js/views/analytics.js');
 await import('../js/views/study.js');
 await import('../js/views/settings.js');
 
-for (const k of ['Utils', 'H', 'Storage', 'Store', 'Priority', 'Planner', 'AI', 'Timer', 'Charts', 'Reminders', 'UI', 'Views']) {
+for (const k of ['Utils', 'H', 'Storage', 'Store', 'Priority', 'Planner', 'AI', 'Timer', 'Charts', 'Reminders', 'Blocker', 'UI', 'Views']) {
   globalThis[k] = dom.window[k];
 }
 await import('../js/app.js');
@@ -78,13 +81,15 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.9.2');
-    expect(Store.get().settings.lastVersion).toBe('2.9.2');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.10.0');
+    expect(Store.get().settings.lastVersion).toBe('2.10.0');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
-    expect(document.querySelectorAll('.nav-item').length).toBe(11);
+    expect(document.querySelectorAll('.nav-item').length).toBe(13);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
     expect(navViews).toContain('dates');
     expect(navViews).toContain('study');
+    expect(navViews).toContain('grades');
+    expect(navViews).toContain('notes');
     expect(navViews).not.toContain('monthly');
     expect(document.getElementById('viewHost').innerHTML).toContain('Your next step');
     expect(document.getElementById('viewHost').innerHTML).toContain('Today’s to-do list');
@@ -786,7 +791,7 @@ describe('AI tools', () => {
   });
 });
 
-describe('class & modal UI sync (v2.9.2)', () => {
+describe('class & modal UI sync (v2.10.0)', () => {
   it('creating a class from the editor shows it on the grid without a reload', () => {
     App.go('classes');
     const host = document.getElementById('viewHost');

@@ -1315,3 +1315,48 @@ html[data-accent] body::after { opacity: .55; }
 .study-essential { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); cursor: pointer; }
 .study-essential input { width: 18px; height: 18px; accent-color: var(--accent); }
 .study-essential input:checked + span + span { color: var(--text-3); text-decoration: line-through; }
+
+/* ===== v2.10.0: notes, grades, workload, quiz, focus shield ===== */
+
+/* Cursor glow kill switch */
+html[data-cursor-glow="off"] body::after { display: none; }
+
+/* Notes & docs */
+.notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.note-card { cursor: pointer; transition: transform 140ms ease, box-shadow 140ms ease; }
+.note-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.note-card.note-pinned { background: var(--surface-2); }
+
+/* Grades */
+.avg-track { background: var(--surface-2); border-radius: 999px; }
+.grade-list .task-item { background: var(--surface-2); }
+
+/* Workload meter */
+.progress.slim { height: 8px; }
+
+/* Flashcard preview in the AI modal */
+.fc-preview { max-height: 300px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.fc-pair { align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); }
+
+/* Quick quiz */
+.quiz-choice { justify-content: flex-start; text-align: left; white-space: normal; }
+
+/* Focus Shield overlay */
+.shield-overlay {
+  position: fixed; inset: 0; z-index: 900;
+  background: color-mix(in srgb, var(--bg, #0b1020) 88%, black);
+  backdrop-filter: blur(8px);
+  display: grid; place-items: center; padding: 20px;
+  animation: fadeIn 160ms ease;
+}
+.shield-box {
+  max-width: 520px; width: 100%; text-align: center;
+  background: var(--surface); border: 2px solid var(--accent);
+  border-radius: 20px; padding: 26px 24px; box-shadow: var(--shadow-lg);
+}
+.shield-icon { font-size: 46px; margin-bottom: 6px; }
+.shield-box h2 { margin: 0 0 6px; }
+.shield-sub { margin: 0 0 8px; color: var(--text-2); font-size: 14px; }
+.shield-sites { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 12px; }
+.shield-timer { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; margin: 6px 0; color: var(--accent-strong); }
+.shield-why { color: var(--text-2); font-size: 14px; margin: 4px 0 14px; }

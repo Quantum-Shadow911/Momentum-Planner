@@ -4,7 +4,7 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.9.2';
+  const APP_VERSION = '2.10.0';
 
   const NAV = [
     { section: 'Overview' },
@@ -13,11 +13,13 @@
     { section: 'School' },
     { id: 'classes', icon: '📘', label: 'My classes' },
     { id: 'exams', icon: '📄', label: 'Tests & projects' },
+    { id: 'grades', icon: '📚', label: 'Grades' },
     { id: 'study', icon: '🧠', label: 'Study Studio' },
     { section: 'Plan' },
     { id: 'daily', icon: '📅', label: 'My day' },
     { id: 'dates', icon: '📌', label: 'Calendar & dates' },
     { id: 'agenda', icon: '📋', label: 'Agenda' },
+    { id: 'notes', icon: '📓', label: 'Notes & docs' },
     { section: 'Life' },
     { id: 'activities', icon: '⭐', label: 'Clubs & events' },
     { id: 'personal', icon: '🏡', label: 'Home & other tasks' },
@@ -153,7 +155,8 @@
   function wireTurquoiseGlow() {
     const de = document.documentElement;
     const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) {
+    const glowOff = Store.get().settings.cursorGlow === false;
+    if (reduce || glowOff) {
       de.style.removeProperty('--mx');
       de.style.removeProperty('--my');
       return;
@@ -211,6 +214,7 @@
     root.dataset.theme = effectiveTheme();
     const accent = settings.accent || 'indigo';
     root.dataset.accent = accent;
+    root.dataset.cursorGlow = settings.cursorGlow === false ? 'off' : 'on';
     const CUSTOM_PROPS = ['--accent', '--accent-strong', '--accent-soft', '--aurora-1', '--aurora-2', '--aurora-3', '--glow', '--grad-a', '--grad-b'];
     if (accent === 'custom') {
       const cv = customAccentVars();

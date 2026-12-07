@@ -241,6 +241,13 @@
             </div>
           </div>
           <div class="settings-row">
+            <div><div class="s-label">✨ Cursor glow</div><div class="s-desc">The soft light that follows your mouse. Turn it off if you want a calm, flat look — everything else keeps its color.</div></div>
+            <select class="select" id="setCursorGlow" style="width:auto">
+              <option value="on" ${s.cursorGlow === false ? '' : 'selected'}>On</option>
+              <option value="off" ${s.cursorGlow === false ? 'selected' : ''}>Off</option>
+            </select>
+          </div>
+          <div class="settings-row">
             <div><div class="s-label">Week starts on</div><div class="s-desc">Affects weekly planner and analytics.</div></div>
             <select class="select" id="setWeekStart" style="width:auto">
               <option value="1" ${s.weekStartsOn === 1 ? 'selected' : ''}>Monday</option>
@@ -363,6 +370,10 @@
       gradBtn.classList.toggle('btn-primary', on);
       gradBtn.classList.toggle('btn-ghost', !on);
       host.querySelector('#setAccent').value = 'custom';
+    });
+    host.querySelector('#setCursorGlow').addEventListener('change', e => {
+      Store.updateSettings({ cursorGlow: e.target.value === 'on' });
+      App.applyTheme();
     });
     host.querySelector('#setWeekStart').addEventListener('change', e => Store.updateSettings({ weekStartsOn: Number(e.target.value) }));
     host.querySelector('#setReminder').addEventListener('change', e => Store.updateSettings({ reminderDefault: Number(e.target.value) }));

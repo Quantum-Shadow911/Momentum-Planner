@@ -208,6 +208,8 @@
     el.className = 'task-item' + (task.status === 'completed' ? ' done' : '');
     el.draggable = !!opts.draggable;
     if (opts.draggable) el.dataset.taskId = task.id;
+    const clsForStripe = classOf(task);
+    if (clsForStripe) el.style.boxShadow = 'inset 3px 0 0 ' + clsForStripe.color;
 
     const cat = catOf(task);
     const subDone = task.subtasks.filter(s => s.done).length;

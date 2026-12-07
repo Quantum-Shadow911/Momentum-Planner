@@ -1,4 +1,5 @@
 name: Build Mac & Windows apps
+# Retriggered for v2.10.2 desktop build (macOS runner capacity)
 
 on:
   push:

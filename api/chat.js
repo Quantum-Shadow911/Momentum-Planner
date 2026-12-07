@@ -1,4 +1,16 @@
 const SITE_ORIGIN = 'https://momentum-planner-neon.vercel.app';
+const PAGES_ORIGIN = 'https://quantum-shadow911.github.io';
+const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, PAGES_ORIGIN]);
+
+function applyCors(req, res) {
+  const origin = String(req.headers.origin || '');
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+}
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 8;
 const recentRequests = new Map();
@@ -28,13 +40,19 @@ function cleanMessages(value) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  applyCors(req, res);
+
+  if (req.method === 'OPTIONS') {
+    return res.status(204).end();
+  }
 
   if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
+    res.setHeader('Allow', 'POST, OPTIONS');
     return res.status(405).json({ error: 'Use POST to send a chat message.' });
   }
 
-  if (req.headers.origin !== SITE_ORIGIN) {
+  const requestOrigin = String(req.headers.origin || '');
+  if (requestOrigin && !ALLOWED_ORIGINS.has(requestOrigin)) {
     return res.status(403).json({ error: 'This site is not allowed to use the chat service.' });
   }
 

@@ -78,8 +78,8 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.8.7');
-    expect(Store.get().settings.lastVersion).toBe('2.8.7');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.8.9');
+    expect(Store.get().settings.lastVersion).toBe('2.8.9');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
     expect(document.querySelectorAll('.nav-item').length).toBe(11);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
@@ -571,14 +571,14 @@ describe('Study Studio', () => {
     expect(Object.values(Store.get().settings.studyEssentials || {}).some(Boolean)).toBe(false);
   });
 
-  it("shows today's planned sessions with a Study this button", () => {
+  it("shows today's planned sessions with a Study button", () => {
     const t = Store.saveTask({ title: 'Session display task', classId: 'cls-math', dueDate: Utils.addDays(Utils.todayStr(), 3) });
     Store.addSession(t.id, { date: Utils.todayStr(), time: '16:00', durationMin: 45, objective: 'Finish problems 1-10' });
     App.go('study');
     const host = document.getElementById('studySessions');
     const rows = [...host.querySelectorAll('.task-item')].filter(r => r.textContent.includes('Session display task'));
     expect(rows.length).toBe(1);
-    expect(rows[0].textContent).toContain('Study this');
+    expect(rows[0].textContent).toContain('Study');
     Store.deleteTask(t.id);
   });
 });

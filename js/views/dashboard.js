@@ -23,6 +23,7 @@
     const todays = Priority.allOn(state, today);
     const overdue = Priority.overdueTasks(state);
     const dueSoon = Priority.upcoming(state, 7).filter(t => t.dueDate !== today);
+    const assessments = Priority.upcomingAssessments(state, 14);
     const sessionsToday = Priority.sessionsOn(state, today);
     const reviewDue = (state.settings.studyCards || []).filter(c => c.dueDate <= today && c.lastReviewed !== today).length;
     const eventsWeek = Priority.upcomingEvents(state, 7).filter(e => e.kind !== 'key-date');

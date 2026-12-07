@@ -6,12 +6,15 @@
   const remoteHistory = [];
   let waitingFor = null;
   const H = value => Utils.escapeHtml(String(value == null ? '' : value));
+  const CHAT_API = (typeof location !== 'undefined' && /\.vercel\.app$/.test(location.hostname || ''))
+    ? '/api/chat'
+    : 'https://momentum-planner-neon.vercel.app/api/chat';
 
   async function callGroq(chatMessages) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 25000);
     try {
-      const response = await fetch('/api/chat', {
+      const response = await fetch(CHAT_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: chatMessages }),

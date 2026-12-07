@@ -39,7 +39,7 @@ describe('PWA install support', () => {
 
   it('service worker caches the app shell, refreshes on navigation and cleans old caches', () => {
     const sw = readFileSync(root + 'sw.js', 'utf8');
-    expect(sw).toContain("const CACHE = 'momentum-v2.8.7'");
+    expect(sw).toContain("const CACHE = 'momentum-v2.8.9'");
     expect(sw).toContain("addEventListener('install'");
     expect(sw).toContain("addEventListener('activate'");
     expect(sw).toContain("addEventListener('fetch'");
@@ -50,7 +50,7 @@ describe('PWA install support', () => {
 
   it('app registers the service worker only on secure origins', () => {
     const app = readFileSync(root + 'js/app.js', 'utf8');
-    expect(app).toContain("navigator.serviceWorker.register('sw.js')");
+    expect(app).toContain("navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })");
     expect(app).toContain("location.protocol === 'https:'");
   });
 
@@ -92,5 +92,20 @@ describe('PWA install support', () => {
     expect(settings).toContain('Add to Dock');
     expect(settings).toContain('Add to Home Screen');
     expect(settings).toContain('Download Momentum for Windows');
+  });
+
+  it('assistant calls the Groq API on Vercel when hosted off-Vercel (GitHub Pages)', () => {
+    const assistant = readFileSync(root + 'js/assistant.js', 'utf8');
+    expect(assistant).toContain('https://momentum-planner-neon.vercel.app/api/chat');
+    expect(assistant).toContain("fetch(CHAT_API, {");
+    expect(assistant).not.toContain("fetch('/api/chat', {");
+  });
+
+  it('chat API allows the GitHub Pages origin and answers CORS preflight', () => {
+    const api = readFileSync(root + 'api/chat.js', 'utf8');
+    expect(api).toContain("'https://quantum-shadow911.github.io'");
+    expect(api).toContain('Access-Control-Allow-Origin');
+    expect(api).toContain("req.method === 'OPTIONS'");
+    expect(api).toContain('ALLOWED_ORIGINS.has(requestOrigin)');
   });
 });

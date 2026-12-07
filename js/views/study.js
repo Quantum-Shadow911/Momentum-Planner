@@ -116,6 +116,13 @@
     const pasteWrap = body.querySelector('#fcPasteWrap');
     sel.addEventListener('change', () => { pasteWrap.style.display = sel.value === 'paste' ? '' : 'none'; });
 
+    /* Add-to-library mode: one handler branches on previewPairs, so clicking the
+       primary button can never re-run generation and wipe the checkboxes (the
+       old version stacked a second onclick on top of the original listener).
+       */
+    let previewPairs = null;
+    let previewClassId = null;
+
     const backdrop = UI.openModal({
       title: '✨ Make flashcards with AI',
       large: true,
@@ -125,8 +132,22 @@
         {
           label: 'Generate', class: 'btn-primary',
           onClick: () => {
-            const count = Number(body.querySelector('#fcCount').value) || 10;
+            /* Add-to-library mode: save the checked preview cards. */
             const topic = body.querySelector('#fcTopic').value.trim();
+            if (previewPairs) {
+              const chosen = [...(body.querySelector('#fcResult') || { querySelectorAll: () => [] }).querySelectorAll('.fc-pair input:checked')]
+                .map(x => previewPairs[Number(x.dataset.i)]).filter(Boolean);
+              if (!chosen.length) { UI.toast('info', 'Nothing selected', 'Check at least one card first.'); return false; }
+              saveCards([...cards(), ...chosen.map(p => ({
+                id: Utils.uid('card'), classId: previewClassId, topic: topic || (previewClassId ? (state.classes.find(c => c.id === previewClassId) || {}).name || 'General' : 'General'),
+                question: p.q, answer: p.a, intervalDays: 0, ease: 2.2, repetitions: 0, dueDate: today(), lastReviewed: null, createdAt: new Date().toISOString()
+              }))]);
+              UI.toast('success', chosen.length + ' flashcards added', 'They\u2019re ready to review in Study Studio.');
+              UI.closeModal();
+              render(host);
+              return false;
+            }
+            const count = Number(body.querySelector('#fcCount').value) || 10;
             let source = '';
             let classId = null;
             if (sel.value === 'paste') {
@@ -144,20 +165,11 @@
             const result = body.querySelector('#fcResult');
             result.innerHTML = '<div class="muted">🧠 Thinking…</div>';
             const finishWith = (pairs, how) => {
-              result.innerHTML = `<p class="muted small" style="margin:0 0 6px">Made ${pairs.length} cards (${how}). Uncheck any you don't want:</p><div class="fc-preview">${pairs.map((p, i) => `<label class="check-row fc-pair"><input type="checkbox" checked data-i="${i}"><span><strong>${H(p.q)}</strong><br><span class="muted small">${H(p.a)}</span></span></label>`).join('')}</div>`;
+              previewPairs = pairs;
+              previewClassId = classId;
+              result.innerHTML = `<p class="muted small" style="margin:0 0 6px">Made ${pairs.length} cards (${how}). Uncheck any you don't want:</p><div class="fc-preview">${pairs.map((p, i) => `<label class="check-row fc-pair"><input type="checkbox" checked data-i="${i}"><span><strong>${H(p.q)}</strong><br><span class="muted small">${H(p.a)}</span></span></label>`).join('')}</div><div class="small muted" style="margin-top:6px">Now press the green button below to add them.</div>`;
               const genBtn = [...backdrop.querySelectorAll('.modal-foot .btn')].find(b => b.textContent === 'Generate');
-              if (genBtn) genBtn.textContent = 'Add checked cards to library';
-              genBtn.onclick = () => {
-                const chosen = [...result.querySelectorAll('.fc-pair input:checked')].map(x => pairs[Number(x.dataset.i)]);
-                if (!chosen.length) { UI.toast('info', 'Nothing selected', ''); return; }
-                saveCards([...cards(), ...chosen.map(p => ({
-                  id: Utils.uid('card'), classId, topic: topic || (classId ? (state.classes.find(c => c.id === classId) || {}).name || 'General' : 'General'),
-                  question: p.q, answer: p.a, intervalDays: 0, ease: 2.2, repetitions: 0, dueDate: today(), lastReviewed: null, createdAt: new Date().toISOString()
-                }))]);
-                UI.toast('success', chosen.length + ' flashcards added', 'They\u2019re ready to review in Study Studio.');
-                UI.closeModal();
-                render(host);
-              };
+              if (genBtn) genBtn.textContent = '✅ Add ' + pairs.length + ' cards to my library';
             };
             groqFlashcards(source, count)
               .then(pairs => finishWith(pairs, 'with Groq AI'))

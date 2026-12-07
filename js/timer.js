@@ -18,7 +18,7 @@
       const raw = global.localStorage.getItem(timerKey());
       if (!raw) return null;
       const t = JSON.parse(raw);
-      if (!t || !t.taskId) return null;
+      if (!t || (!t.taskId && !t.title)) return null;
       return t;
     } catch (e) { return null; }
   }
@@ -52,10 +52,11 @@
     if (tickInterval) { clearInterval(tickInterval); tickInterval = null; }
   }
 
-  function start(taskId) {
-    const t = Store.getTask(taskId);
-    if (!t) return null;
-    current = { taskId, startedAt: Date.now(), accumulatedMs: 0, running: true, title: t.title };
+  function start(taskId, title) {
+    /* Quiet focus (no assignment) is allowed: pass a falsy taskId. */
+    const t = taskId ? Store.getTask(taskId) : null;
+    if (taskId && !t) return null;
+    current = { taskId: t ? taskId : null, startedAt: Date.now(), accumulatedMs: 0, running: true, title: (t && t.title) || title || 'Focus block' };
     persist();
     startTicker();
     emitTick();
@@ -100,7 +101,7 @@
     const mins = Math.max(1, Math.round(elapsedSec() / 60));
     const taskId = current.taskId;
     const title = current.title;
-    const exists = !!Store.getTask(taskId);
+    const exists = !!(taskId && Store.getTask(taskId));
     cancel();
     if (exists) Store.addSpentTime(taskId, mins);
     return { taskId, title, minutes: mins, committed: exists };

@@ -106,6 +106,18 @@
       large: true,
       body,
       buttons: [
+        ...(existing ? [{ label: '🗑️ Delete', class: 'btn-ghost', onClick: async () => {
+          const ok = await UI.confirmDialog({
+            title: 'Delete document?',
+            message: `\u201c${existing.title || 'Untitled'}\u201d will be moved to trash. You can restore it from Settings \u2192 Trash.`,
+            confirmLabel: 'Delete', danger: true
+          });
+          if (!ok) return false;
+          closed = true;
+          Store.deleteNote(existing.id);
+          UI.closeModal();
+          UI.toast('info', 'Document deleted', 'Restore it from Settings \u2192 Trash.');
+        } }] : []),
         { label: 'Done', class: 'btn-primary', onClick: () => { doSave(true); UI.closeModal(); } }
       ],
       onCloseForce: () => { closed = true; doSave(true); }

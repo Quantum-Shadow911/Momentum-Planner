@@ -50,7 +50,6 @@ await import('../js/views/dashboard.js');
 await import('../js/views/classes.js');
 await import('../js/views/activities.js');
 await import('../js/views/exams.js');
-await import('../js/views/grades.js');
 await import('../js/views/tasks.js');
 await import('../js/views/dates.js');
 await import('../js/views/daily.js');
@@ -81,14 +80,13 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.10.1');
-    expect(Store.get().settings.lastVersion).toBe('2.10.1');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.10.2');
+    expect(Store.get().settings.lastVersion).toBe('2.10.2');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
-    expect(document.querySelectorAll('.nav-item').length).toBe(13);
+    expect(document.querySelectorAll('.nav-item').length).toBe(12);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
     expect(navViews).toContain('dates');
     expect(navViews).toContain('study');
-    expect(navViews).toContain('grades');
     expect(navViews).toContain('notes');
     expect(navViews).not.toContain('monthly');
     expect(document.getElementById('viewHost').innerHTML).toContain('Your next step');
@@ -791,7 +789,7 @@ describe('AI tools', () => {
   });
 });
 
-describe('class & modal UI sync (v2.10.1)', () => {
+describe('class & modal UI sync (v2.10.2)', () => {
   it('creating a class from the editor shows it on the grid without a reload', () => {
     App.go('classes');
     const host = document.getElementById('viewHost');

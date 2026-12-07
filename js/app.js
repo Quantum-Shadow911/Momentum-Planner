@@ -4,7 +4,7 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.10.1';
+  const APP_VERSION = '2.10.2';
 
   const NAV = [
     { section: 'Overview' },
@@ -13,7 +13,6 @@
     { section: 'School' },
     { id: 'classes', icon: '📘', label: 'My classes' },
     { id: 'exams', icon: '📄', label: 'Tests & projects' },
-    { id: 'grades', icon: '📚', label: 'Grades' },
     { id: 'study', icon: '🧠', label: 'Study Studio' },
     { section: 'Plan' },
     { id: 'daily', icon: '📅', label: 'My day' },

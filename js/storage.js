@@ -34,7 +34,6 @@
       tasks: [],
       categories: [],
       classes: [],
-      grades: [],
       events: [],
       projects: [],
       goals: [],
@@ -183,26 +182,6 @@
       out.until = Number.isFinite(until) && until > 0 ? until : 0;
     }
     return out;
-  }
-
-  function normalizeGrade(g) {
-    if (!g || typeof g !== 'object') return null;
-    const title = str(g.title).trim().slice(0, 200);
-    if (!title) return null;
-    const score = Number(g.score), maxRaw = Number(g.max);
-    if (!Number.isFinite(score) || score < 0) return null;
-    const max = Number.isFinite(maxRaw) && maxRaw > 0 ? Math.min(maxRaw, 10000) : 100;
-    if (score > max) return null;
-    return {
-      id: str(g.id) || Utils.uid('grade'),
-      classId: str(g.classId) || null,
-      title,
-      score: Math.round(score * 100) / 100,
-      max,
-      date: dateOrNull(g.date) || Utils.todayStr(),
-      kind: ['test', 'quiz', 'homework', 'project', 'other'].includes(g.kind) ? g.kind : 'other',
-      createdAt: str(g.createdAt) || new Date().toISOString()
-    };
   }
 
   function normalizeSession(s) {
@@ -463,9 +442,6 @@
       })),
       categories,
       classes,
-      grades: arr(data.grades).map(normalizeGrade).filter(Boolean).map(g => Object.assign(g, {
-        classId: g.classId && classIds.has(g.classId) ? g.classId : null
-      })),
       events: arr(data.events).map(normalizeEvent).filter(Boolean).map(e => Object.assign(e, {
         categoryId: e.categoryId && catIds.has(e.categoryId) && evCatIds.has(e.categoryId) ? e.categoryId : null
       })),
@@ -628,7 +604,7 @@
   const Storage = {
     KEY, PRIORITIES, STATUSES, RECURRENCE_TYPES, ASSIGNMENT_TYPES, SUBMISSION_STATES, MAX_ATTACHMENT_BYTES,
     setProfile, key,
-    emptyState, normalize, normalizeTask, normalizeStudyKit, normalizeProject, normalizeGoal, normalizeNote, normalizeCategory, normalizeClass, normalizeEvent, normalizeSession, normalizeAttachment, normalizeBreak, normalizeGrade, normalizeBlocker, cleanSite,
+    emptyState, normalize, normalizeTask, normalizeStudyKit, normalizeProject, normalizeGoal, normalizeNote, normalizeCategory, normalizeClass, normalizeEvent, normalizeSession, normalizeAttachment, normalizeBreak, normalizeBlocker, cleanSite,
     load, save, lastSave, probe, snapshot, listBackups, restoreBackup, pushTrash, restoreFromTrash, exportJson, importJson, profileId
   };
 

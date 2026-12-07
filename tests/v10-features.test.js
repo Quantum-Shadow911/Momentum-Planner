@@ -50,7 +50,6 @@ await import('../js/views/dashboard.js');
 await import('../js/views/classes.js');
 await import('../js/views/activities.js');
 await import('../js/views/exams.js');
-await import('../js/views/grades.js');
 await import('../js/views/tasks.js');
 await import('../js/views/dates.js');
 await import('../js/views/daily.js');
@@ -91,26 +90,6 @@ describe('v2.10.0 features', () => {
     expect(Store.get().settings.blocker.schedules.length).toBe(0);
     Blocker.removeSite('tiktok.com');
     Blocker.removeSite('youtube.com');
-  });
-
-  it('grades: save, average, letter grades, and the page renders', () => {
-    App.go('classes');
-    const sci = Store.get().classes[0];
-    Store.saveGrade({ title: 'Chapter 1 Test', score: 92, max: 100, classId: sci.id, kind: 'test' });
-    Store.saveGrade({ title: 'HW 3', score: 18, max: 20, classId: sci.id, kind: 'homework' });
-    const g = Store.saveGrade({ title: 'Bad score', score: 999, max: 100, classId: sci.id });
-    expect(g).toBeNull(); /* score above max rejected */
-    const avg = Views.grades.classAvg(Store.get().grades, sci.id);
-    expect(avg).toBe(91.7);
-    expect(Views.grades.letterFor(91.7)).toBe('A-');
-    expect(Views.grades.letterFor(55)).toBe('F');
-    App.go('grades');
-    const html = document.getElementById('viewHost').innerHTML;
-    expect(html).toContain('Chapter 1 Test');
-    expect(html).toContain('Overall average');
-    expect(document.getElementById('viewHost').textContent).toContain('A-');
-    Store.get().grades.slice().forEach(x => Store.deleteGrade(x.id));
-    expect(Store.get().grades.length).toBe(0);
   });
 
   it('notes & docs: create, autosave via saveNote, pin, and render', () => {

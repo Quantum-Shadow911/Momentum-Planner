@@ -272,8 +272,21 @@
           <div class="card-title"><span>🔔 Notifications</span></div>
           <div class="settings-row">
             <div><div class="s-label">In-app reminders</div>
-              <div class="s-desc">Always on. Reminders appear as toasts while the app is open — for due tasks, deadlines and overdue work.</div></div>
+              <div class="s-desc">Always on. Reminders appear as toasts while the app is open — for due tasks, deadlines, overdue work, events and important dates.</div></div>
             <span class="badge badge-done">Active</span>
+          </div>
+          <div class="settings-row">
+            <div><div class="s-label">Event reminders</div><div class="s-desc">How long before clubs, events and important dates you get reminded. Timed events remind before the start time; all-day dates remind that morning.</div></div>
+            <select class="select" id="setEventReminder" style="width:auto">
+              ${[0, 5, 15, 30, 60, 120, 1440].map(m => `<option value="${m}" ${(s.eventReminderDefault || 30) === m ? 'selected' : ''}>${UI.reminderLabel(m)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="settings-row">
+            <div><div class="s-label">Morning plan digest</div><div class="s-desc">Once a day, one reminder summarizing what's due, what's on, and what's worth doing.</div></div>
+            <select class="select" id="setDigest" style="width:auto">
+              <option value="on" ${s.dailyDigest !== false ? 'selected' : ''}>On</option>
+              <option value="off" ${s.dailyDigest === false ? 'selected' : ''}>Off</option>
+            </select>
           </div>
           <div class="settings-row">
             <div><div class="s-label">Device notifications</div>
@@ -393,6 +406,8 @@
     });
     host.querySelector('#setWeekStart').addEventListener('change', e => Store.updateSettings({ weekStartsOn: Number(e.target.value) }));
     host.querySelector('#setReminder').addEventListener('change', e => Store.updateSettings({ reminderDefault: Number(e.target.value) }));
+    host.querySelector('#setEventReminder').addEventListener('change', e => Store.updateSettings({ eventReminderDefault: Number(e.target.value) }));
+    host.querySelector('#setDigest').addEventListener('change', e => Store.updateSettings({ dailyDigest: e.target.value === 'on' }));
     host.querySelector('#setLoadLimit').addEventListener('change', e => Store.updateSettings({ dailyLoadLimit: Number(e.target.value) }));
     host.querySelector('#musicStyle').addEventListener('change', e => Store.updateSettings({ musicStyle: e.target.value }));
     host.querySelector('.music-settings-toggle').addEventListener('click', () => {

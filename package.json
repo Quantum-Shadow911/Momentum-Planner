@@ -1,6 +1,6 @@
 {
   "name": "momentum-planner",
-  "version": "2.14.0",
+  "version": "2.14.1",
   "description": "Momentum — a friendly, study-first planner for middle school students.",
   "private": true,
   "type": "module",

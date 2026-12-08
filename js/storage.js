@@ -49,6 +49,9 @@
         weekStartsOn: 1,
         browserNotifications: false,
         reminderDefault: 30,
+        eventReminderDefault: 30,
+        dailyDigest: true,
+        digestDate: '',
         hideCompleted: false,
         dailyLoadLimit: 180,
         musicStyle: 'reading-piano',
@@ -226,6 +229,7 @@
       categoryId: str(e.categoryId) || null,
       recurrence: normalizeRecurrence(e.recurrence),
       notes: str(e.notes).slice(0, 3000),
+      notified: arr(e.notified).map(String).slice(0, 20),
       createdAt: e.createdAt ? str(e.createdAt) : new Date().toISOString()
     };
   }
@@ -388,6 +392,9 @@
     out.weekStartsOn = s.weekStartsOn === 0 ? 0 : 1;
     out.browserNotifications = bool(s.browserNotifications);
     out.reminderDefault = Utils.clamp(num(s.reminderDefault, 30), 0, 10080);
+    out.eventReminderDefault = Utils.clamp(num(s.eventReminderDefault, 30), 0, 10080);
+    out.dailyDigest = s.dailyDigest === undefined ? true : bool(s.dailyDigest);
+    out.digestDate = str(s.digestDate).slice(0, 10);
     out.hideCompleted = bool(s.hideCompleted);
     out.dailyLoadLimit = Utils.clamp(num(s.dailyLoadLimit, out.dailyLoadLimit || 180), 15, 720);
     const MUSIC_STYLES = ['reading-piano', 'math-groove', 'science-melody', 'writing-piano', 'creative-mallet', 'quiet-room'];

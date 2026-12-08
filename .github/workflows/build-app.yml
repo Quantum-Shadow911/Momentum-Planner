@@ -1,5 +1,5 @@
 name: Build Mac & Windows apps
-# Retriggered for v2.10.5 desktop build (macOS runner capacity)
+# Retriggered for v2.10.6 desktop build (macOS runner capacity)
 
 on:
   push:
@@ -28,22 +28,25 @@ jobs:
         working-directory: electron
         run: npx electron-builder --publish never
 
+      - name: Package blocker extension
+        run: cd extension && zip -r ../Momentum-Blocker-Extension.zip .
+
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: app-v2.10.5
-          name: Momentum (v2.10.5) — Mac & Windows
+          tag_name: app-v2.10.6
+          name: Momentum (v2.10.6) — Mac & Windows
           body: |
             **Momentum as a real desktop application — Mac (.app/.dmg) and Windows (.exe installer).**
 
             ## Mac install
-            1. Download **Momentum-2.10.5-universal.dmg** (or the .zip)
+            1. Download **Momentum-2.10.6-universal.dmg** (or the .zip)
             2. Open the downloaded file
             3. Drag **Momentum** into your **Applications** folder
             4. Open Momentum from Applications
 
             ## Windows install
-            1. Download **Momentum-Setup-2.10.5.exe**
+            1. Download **Momentum-Setup-2.10.6.exe**
             2. Run it (if Windows SmartScreen shows "Windows protected your PC", click **More info** → **Run anyway** — the app is unsigned because it is free and open-source)
             3. Choose a folder and finish the installer — Momentum appears in your Start menu and desktop
 
@@ -63,6 +66,18 @@ jobs:
             The app loads the planner live, so its content updates itself automatically —
             no reinstalling. Your data is stored inside the app's own profile on this Mac.
 
+            ## 🛡️ NEW: Blocker browser extension (blocks sites FOR REAL)
+            Type a blocked address in Chrome or Edge and you get a full-screen animated
+            **"Blocked by Momentum"** page instead of the site. Works on every new tab.
+            1. Download **Momentum-Blocker-Extension.zip** (below)
+            2. Double-click it to unzip
+            3. In Chrome or Edge, type `chrome://extensions` in the address bar
+            4. Turn **Developer mode** ON (toggle, top-right)
+            5. Click **Load unpacked** → choose the unzipped **Momentum-Blocker** folder
+            6. Done — a starter list of 16 sites is pre-loaded; edit it via the extension's Options
+
+            (Safari can't load unpacked extensions — use Screen Time there.)
+
             ## Notes
             - Universal build: works on both Apple Silicon (M1/M2/M3/M4) and Intel Macs
             - The app is unsigned (no Apple Developer account), so macOS shows the
@@ -70,6 +85,7 @@ jobs:
           files: |
             electron/dist/*.zip
             electron/dist/*.dmg
+            Momentum-Blocker-Extension.zip
           draft: false
           prerelease: false
 
@@ -91,29 +107,44 @@ jobs:
         working-directory: electron
         run: npx electron-builder --publish never
 
+      - name: Package blocker extension
+        run: cd extension && zip -r ../Momentum-Blocker-Extension.zip .
+
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: app-v2.10.5
-          name: Momentum (v2.10.5) — Mac & Windows
+          tag_name: app-v2.10.6
+          name: Momentum (v2.10.6) — Mac & Windows
           body: |
             **Momentum as a real desktop application — Mac (.app/.dmg) and Windows (.exe installer).**
 
             ## Mac install
-            1. Download **Momentum-2.10.5-universal.dmg** (or the .zip)
+            1. Download **Momentum-2.10.6-universal.dmg** (or the .zip)
             2. Open the downloaded file
             3. Drag **Momentum** into your **Applications** folder
             4. Open Momentum from Applications
             5. First open (one time only): if macOS shows a warning, right-click the app → **Open** → **Open** again, or use System Settings → Privacy & Security → **Open Anyway**
 
             ## Windows install
-            1. Download **Momentum-Setup-2.10.5.exe**
+            1. Download **Momentum-Setup-2.10.6.exe**
             2. Run it (if Windows SmartScreen shows "Windows protected your PC", click **More info** → **Run anyway** — the app is unsigned because it is free and open-source)
             3. Choose a folder and finish the installer — Momentum appears in your Start menu and desktop
 
             ## Updates
             The app loads the planner live, so its content updates itself automatically —
             no reinstalling. Your data is stored inside the app's own profile on this computer.
+
+            ## 🛡️ NEW: Blocker browser extension (blocks sites FOR REAL)
+            Type a blocked address in Chrome or Edge and you get a full-screen animated
+            **"Blocked by Momentum"** page instead of the site. Works on every new tab.
+            1. Download **Momentum-Blocker-Extension.zip** (below)
+            2. Double-click it to unzip
+            3. In Chrome or Edge, type `chrome://extensions` in the address bar
+            4. Turn **Developer mode** ON (toggle, top-right)
+            5. Click **Load unpacked** → choose the unzipped **Momentum-Blocker** folder
+            6. Done — a starter list of 16 sites is pre-loaded; edit it via the extension's Options
+
+            (Safari can't load unpacked extensions — use Screen Time there.)
 
             ## Notes
             - Mac build is universal: works on both Apple Silicon (M1–M4) and Intel Macs
@@ -122,5 +153,6 @@ jobs:
           files: |
             electron/dist/*.exe
             electron/dist/*.exe.blockmap
+            Momentum-Blocker-Extension.zip
           draft: false
           prerelease: false

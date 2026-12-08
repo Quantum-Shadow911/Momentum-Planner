@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum Blocker — blocked sites</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 32px 16px;
+    background: #0b1026;
+    background-image: radial-gradient(900px 500px at 12% -8%, rgba(99,102,241,.28), transparent 60%),
+                      radial-gradient(800px 460px at 90% 108%, rgba(45,212,191,.20), transparent 60%);
+    color: #e7eaf6; font: 15px/1.55 -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .card {
+    max-width: 640px; margin: 0 auto; padding: 26px 26px 22px;
+    background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.12);
+    border-radius: 18px; backdrop-filter: blur(6px);
+  }
+  h1 {
+    margin: 0 0 4px; font-size: 24px;
+    background: linear-gradient(90deg, #818cf8, #2dd4bf);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .sub { margin: 0 0 18px; color: #a7aec9; }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  textarea {
+    width: 100%; min-height: 220px; padding: 12px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,.18); background: rgba(0,0,0,.28);
+    color: #e7eaf6; font: 13px/1.6 ui-monospace, Menlo, Consolas, monospace; resize: vertical;
+  }
+  textarea:focus { outline: 2px solid #2dd4bf; outline-offset: 1px; }
+  .hint { color: #a7aec9; font-size: 13px; margin: 6px 0 0; }
+  .packs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+  .packs button {
+    padding: 8px 14px; border-radius: 999px; cursor: pointer;
+    border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.07);
+    color: #e7eaf6; font-size: 13px;
+  }
+  .packs button:hover { background: rgba(129,140,248,.25); border-color: #818cf8; }
+  .row { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+  #saveBtn {
+    padding: 10px 22px; border: 0; border-radius: 12px; cursor: pointer;
+    background: linear-gradient(90deg, #6366f1, #2dd4bf); color: #fff;
+    font-weight: 700; font-size: 15px;
+  }
+  #saveBtn:hover { filter: brightness(1.1); }
+  #countLine { color: #a7aec9; font-size: 13px; }
+  .steps { margin: 20px 0 0; padding: 14px 16px; border-radius: 12px; background: rgba(45,212,191,.08); border: 1px solid rgba(45,212,191,.25); font-size: 13.5px; }
+  .steps ol { margin: 6px 0 0; padding-left: 20px; }
+  .steps a { color: #2dd4bf; }
+  .ok { color: #2dd4bf; font-weight: 600; }
+  @media (prefers-reduced-motion: no-preference) {
+    .card { animation: pop .35s ease; }
+    @keyframes pop { from { transform: translateY(8px); opacity: 0 } }
+  }
+</style>
+</head>
+<body>
+  <main class="card">
+    <h1>🛡️ Momentum Blocker</h1>
+    <p class="sub">Sites on this list get a full-screen <strong>&ldquo;Blocked by Momentum&rdquo;</strong> page the moment you open them in this browser.</p>
+
+    <label for="domainList">Blocked sites (one per line)</label>
+    <textarea id="domainList" spellcheck="false"></textarea>
+    <p class="hint">Just the web address is fine — pasting <code>https://www.tiktok.com/for-you</code> saves as <code>tiktok.com</code>. Subdomains like <code>instagram.com</code> cover everything on that site.</p>
+
+    <div class="packs">
+      <button type="button" data-pack="social">😂 Social pack</button>
+      <button type="button" data-pack="video">📺 Video pack</button>
+      <button type="button" data-pack="games">🎮 Games pack</button>
+      <button type="button" data-pack="everything">🔥 The works (all 16)</button>
+    </div>
+
+    <div class="row">
+      <button id="saveBtn">Save list</button>
+      <span id="countLine"></span>
+    </div>
+    <p id="statusLine"></p>
+
+    <div class="steps">
+      <strong>New here?</strong> This extension started with a starter list of 16 popular time-sink sites — you're already blocking. Change the list any time above, or copy your list from the Momentum planner: <strong>Study Studio → Website blocker → 📋 Copy my sites</strong>, then paste it here.
+      <ol>
+        <li>Type a blocked address (like <code>tiktok.com</code>) in a new tab.</li>
+        <li>Boom — the animated &ldquo;Blocked by Momentum&rdquo; screen appears instead.</li>
+        <li>Click &ldquo;Back to what I was doing&rdquo; to escape, or take a 10-second breather.</li>
+      </ol>
+    </div>
+  </main>
+  <script src="rules.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

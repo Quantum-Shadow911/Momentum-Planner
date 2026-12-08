@@ -378,6 +378,12 @@
               <div class="small muted" style="margin-top:4px">When it's on, Momentum goes full-screen with a countdown and nags you when you come back after sneaking off. It can't reach into other apps though — no website can. To block TikTok &amp; co. on your whole device, use <strong>Screen Time</strong> on your device (Mac: System Settings → Screen Time → Content &amp; Privacy → Web Content → Limit Adult Websites · iPhone: Settings → Screen Time → Content Restrictions → Web Content → Limit Adult Websites). The 🚀 Lock in button below copies the list and opens System Settings for you — one-time setup, then it blocks for real forever.</div>
               <button class="btn btn-sm" id="blockerCopy" type="button" style="margin-top:8px">📋 Copy my blocked sites</button>
             </div>
+            <div class="review-sect" style="margin-top:12px">
+              <strong>🖥️ Want the real thing?</strong>
+              <div class="small muted" style="margin-top:4px">Our free <strong>Momentum Blocker</strong> browser extension shows a full-screen animated "🚫 Blocked by Momentum" page whenever you open a blocked site in Chrome or Edge — you type the URL and it's just blocked. It comes with the starter list pre-loaded.</div>
+              <a class="btn btn-sm btn-primary" style="margin-top:8px; text-decoration:none; display:inline-block" href="https://github.com/Quantum-Shadow911/Momentum-Planner/releases/latest" target="_blank" rel="noopener">Get the Momentum Blocker extension →</a>
+              <div class="small muted" style="margin-top:6px">Install: download <strong>Momentum-Blocker-Extension.zip</strong> → double-click to unzip → <code>chrome://extensions</code> → turn on Developer mode → <strong>Load unpacked</strong> → pick the unzipped folder. One-time, then it works on every new tab.</div>
+            </div>
           </div>
           <div>
             <label class="small muted">Repeating schedule (auto-shield)</label>

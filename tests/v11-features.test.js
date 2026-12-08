@@ -1,4 +1,4 @@
-/* v2.12.0 feature tests: natural-language quick add, daily quote, AI briefing
+/* v2.12.1 feature tests: natural-language quick add, daily quote, AI briefing
    fallback, transfer code (move between devices), auth hardening. */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { JSDOM } from 'jsdom';
@@ -74,7 +74,7 @@ beforeAll(() => {
 
 const tick = (ms = 30) => new Promise(r => setTimeout(r, ms));
 
-describe('v2.12.0 natural-language quick add (parseQuickTask)', () => {
+describe('v2.12.1 natural-language quick add (parseQuickTask)', () => {
   it('understands "math test friday !!" (next Friday, high priority)', () => {
     const p = Utils.parseQuickTask('math test friday !!', '2026-12-07'); // Monday
     expect(p.priority).toBe('high');
@@ -127,7 +127,7 @@ describe('v2.12.0 natural-language quick add (parseQuickTask)', () => {
   });
 });
 
-describe('v2.12.0 daily dashboard quote', () => {
+describe('v2.12.1 daily dashboard quote', () => {
   it('quoteOfDay is deterministic and changes from one day to the next', () => {
     const a1 = Utils.quoteOfDay('2026-12-08');
     const a2 = Utils.quoteOfDay('2026-12-08');
@@ -146,7 +146,7 @@ describe('v2.12.0 daily dashboard quote', () => {
   });
 });
 
-describe('v2.12.0 Today\'s game plan (AI briefing with offline fallback)', () => {
+describe('v2.12.1 Today\'s game plan (AI briefing with offline fallback)', () => {
   it('clicking the button opens the briefing modal with real context even when the AI is unreachable', async () => {
     App.go('dashboard');
     Store.saveTask({ title: 'History worksheet ZEBRA', dueDate: Utils.todayStr(), priority: 'high' });
@@ -161,7 +161,7 @@ describe('v2.12.0 Today\'s game plan (AI briefing with offline fallback)', () =>
   });
 });
 
-describe('v2.12.0 transfer code (move planner between devices)', () => {
+describe('v2.12.1 transfer code (move planner between devices)', () => {
   it('encode/decode round-trips a full state and rejects garbage', () => {
     const state = Store.get();
     const code = Utils.encodeTransferCode(state);
@@ -205,7 +205,7 @@ describe('v2.12.0 transfer code (move planner between devices)', () => {
   });
 });
 
-describe('v2.12.0 stronger passwords', () => {
+describe('v2.12.1 stronger passwords', () => {
   it('new passwords must be at least 8 characters (sign-up, change, reset)', () => {
     expect(Auth.createProfile({ name: 'Shorty', username: 'shorty1', email: 'shorty1@example.com', password: 'short12' }).error).toContain('at least 8');
     expect(Auth.createProfile({ name: 'Oksize', username: 'oksize1', email: 'oksize1@example.com', password: 'longenough1' }).profile).toBeTruthy();

@@ -83,61 +83,87 @@ export default async function handler(req, res) {
   const messages = cleanMessages(body.messages);
   if (!messages) return res.status(400).json({ error: 'Please send a short chat message and try again.' });
 
+  /* v2.12.0: provider chain with failover - Groq first (if a key exists),
+     then the student's OpenAI key. If the first provider is rate-limited
+     (429) or rejects the key (401/403), the next one gets a try instead of
+     failing the request. */
   const groqKey = process.env.GROQ_API_KEY;
   const openaiKey = process.env.OPENAI_API_KEY;
-  if (!groqKey && !openaiKey) {
+  const candidates = [];
+  if (groqKey) {
+    candidates.push({
+      url: 'https://api.groq.com/openai/v1/chat/completions',
+      key: groqKey,
+      model: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
+      name: 'Groq'
+    });
+  }
+  if (openaiKey) {
+    candidates.push({
+      url: 'https://api.openai.com/v1/chat/completions',
+      key: openaiKey,
+      model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+      name: 'OpenAI'
+    });
+  }
+  if (!candidates.length) {
     return res.status(503).json({ error: 'The AI helper is not connected yet. Add GROQ_API_KEY or OPENAI_API_KEY in Vercel and redeploy.' });
   }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 22_000);
-  /* v2.12.0: provider selection - Groq first, OpenAI as the fallback the
-     student enabled (OPENAI_API_KEY). Same OpenAI-compatible wire format. */
-  const provider = groqKey
-    ? {
-        url: 'https://api.groq.com/openai/v1/chat/completions',
-        key: groqKey,
-        model: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
-        name: 'Groq'
-      }
-    : {
-        url: 'https://api.openai.com/v1/chat/completions',
-        key: openaiKey,
-        model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
-        name: 'OpenAI'
-      };
+  let lastStatus = 502;
   try {
-    const response = await fetch(provider.url, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${provider.key}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        model: provider.model,
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          ...messages
-        ],
-        max_tokens: 600,
-        temperature: 0.4
-      }),
-      signal: controller.signal
-    });
+    for (let i = 0; i < candidates.length; i++) {
+      const provider = candidates[i];
+      const isLast = i === candidates.length - 1;
+      let response;
+      try {
+        response = await fetch(provider.url, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${provider.key}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            model: provider.model,
+            messages: [
+              { role: 'system', content: SYSTEM_PROMPT },
+              ...messages
+            ],
+            max_tokens: 600,
+            temperature: 0.4
+          }),
+          signal: controller.signal
+        });
+      } catch (error) {
+        if (error && error.name === 'AbortError') {
+          return res.status(504).json({ error: 'The AI took too long to answer. Please try again.' });
+        }
+        lastStatus = 502;
+        continue; /* network error: try the next provider if there is one */
+      }
 
-    if (!response.ok) {
-      if (response.status === 429) return res.status(429).json({ error: 'The AI is busy right now. Wait a minute, then try again.' });
-      console.error(provider.name + ' request failed with status', response.status);
-      return res.status(502).json({ error: 'The AI could not answer right now. Please try again.' });
+      if (!response.ok) {
+        lastStatus = response.status;
+        console.error(provider.name + ' request failed with status', response.status);
+        if ((response.status === 429 || response.status === 401 || response.status === 403) && !isLast) {
+          continue; /* provider busy or key rejected: fail over */
+        }
+        break;
+      }
+
+      const data = await response.json();
+      const reply = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      if (typeof reply !== 'string' || !reply.trim()) {
+        lastStatus = 502;
+        continue;
+      }
+      return res.status(200).json({ reply: reply.trim().slice(0, 5000) });
     }
 
-    const data = await response.json();
-    const reply = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-    if (typeof reply !== 'string' || !reply.trim()) return res.status(502).json({ error: 'The AI returned an empty reply. Please try again.' });
-    return res.status(200).json({ reply: reply.trim().slice(0, 5000) });
-  } catch (error) {
-    if (error && error.name === 'AbortError') return res.status(504).json({ error: 'The AI took too long to answer. Please try again.' });
-    console.error('AI chat request failed (' + provider.name + ').');
+    if (lastStatus === 429) return res.status(429).json({ error: 'The AI is busy right now. Wait a minute, then try again.' });
+    if (lastStatus === 401 || lastStatus === 403) return res.status(502).json({ error: 'The AI key was rejected. Check the key in Vercel and redeploy.' });
     return res.status(502).json({ error: 'The AI could not answer right now. Please try again.' });
   } finally {
     clearTimeout(timeout);

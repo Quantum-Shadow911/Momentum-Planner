@@ -18,7 +18,7 @@ describe('Momentum Blocker extension (v2.10.6)', () => {
   it('is a valid MV3 manifest with DNR + storage permissions', () => {
     expect(manifest.manifest_version).toBe(3);
     expect(manifest.name).toBe('Momentum Blocker');
-    expect(manifest.version).toBe('2.10.6');
+    expect(manifest.version).toBe('2.10.7');
     expect(manifest.permissions).toContain('declarativeNetRequest');
     expect(manifest.permissions).toContain('storage');
     expect(manifest.background.service_worker).toBe('background.js');
@@ -40,6 +40,17 @@ describe('Momentum Blocker extension (v2.10.6)', () => {
     for (const icon of Object.values(manifest.icons)) {
       expect(existsSync(path.join(EXT, icon)), icon).toBe(true);
     }
+  });
+
+  it('declares blocked.html web-accessible — Chrome REFUSES DNR redirects to non-web-accessible resources', () => {
+    /* Regression for v2.10.6: without this, the redirect silently fails and
+       blocked sites just load normally. */
+    const war = manifest.web_accessible_resources || [];
+    const flat = war.flatMap(w => w.resources || []);
+    expect(flat).toContain('blocked.html');
+    const matches = war.flatMap(w => w.matches || []);
+    expect(matches).toContain('http://*/*');
+    expect(matches).toContain('https://*/*');
   });
 
   it('cleanDomain strips scheme, www, path, and port', () => {

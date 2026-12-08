@@ -29,7 +29,13 @@ jobs:
         run: npx electron-builder --publish never
 
       - name: Package blocker extension
-        run: cd extension && zip -r ../Momentum-Blocker-Extension.zip .
+        shell: bash
+        run: |
+          if command -v zip >/dev/null 2>&1; then
+            cd extension && zip -r ../Momentum-Blocker-Extension.zip .
+          else
+            (cd extension && powershell -NoProfile -Command "Compress-Archive -Path * -DestinationPath ../Momentum-Blocker-Extension.zip -Force")
+          fi
 
       - name: Release
         uses: softprops/action-gh-release@v2
@@ -108,7 +114,13 @@ jobs:
         run: npx electron-builder --publish never
 
       - name: Package blocker extension
-        run: cd extension && zip -r ../Momentum-Blocker-Extension.zip .
+        shell: bash
+        run: |
+          if command -v zip >/dev/null 2>&1; then
+            cd extension && zip -r ../Momentum-Blocker-Extension.zip .
+          else
+            (cd extension && powershell -NoProfile -Command "Compress-Archive -Path * -DestinationPath ../Momentum-Blocker-Extension.zip -Force")
+          fi
 
       - name: Release
         uses: softprops/action-gh-release@v2

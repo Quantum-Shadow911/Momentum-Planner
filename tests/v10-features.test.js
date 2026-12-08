@@ -82,7 +82,9 @@ describe('v2.10.0 features', () => {
     Views.notes.openEditor(saved.id);
     expect(UI.modalIsOpen()).toBe(true);
     document.getElementById('docTitle').value = 'Essay draft v2';
-    document.getElementById('docBody').value = 'Updated body text';
+    const docBody = document.getElementById('docBody'); /* v2.12.0: rich-text contenteditable */
+    docBody.textContent = 'Updated body text';
+    docBody.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
     [...document.querySelectorAll('.modal-foot .btn')].find(b => b.textContent === 'Done').click();
     expect(UI.modalIsOpen()).toBe(false);
     expect(Store.get().notes.length).toBe(before);

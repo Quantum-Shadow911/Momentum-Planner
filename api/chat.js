@@ -1,4 +1,5 @@
 const SITE_ORIGIN = 'https://momentum-planner-neon.vercel.app';
+const SYSTEM_PROMPT = 'You are Momentum, a kind, practical study buddy for a middle-school student. Explain ideas clearly in age-appropriate language, help the student learn instead of doing graded work for them, and keep replies focused. Do not ask for passwords, addresses, or other private information. You cannot see or change the student’s planner unless the student includes details in their message. Never claim you saved or changed a planner item.';
 const PAGES_ORIGIN = 'https://quantum-shadow911.github.io';
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, PAGES_ORIGIN]);
 
@@ -12,7 +13,9 @@ function applyCors(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 }
 const WINDOW_MS = 60_000;
-const MAX_REQUESTS_PER_WINDOW = 8;
+/* v2.12.0: raised from 8 to 20 - Velocity speaking mode makes one small
+   request per spoken answer, which can legitimately exceed 8/min. */
+const MAX_REQUESTS_PER_WINDOW = 20;
 const recentRequests = new Map();
 
 function rateLimited(ip, now) {
@@ -28,8 +31,15 @@ function rateLimited(ip, now) {
 function cleanMessages(value) {
   if (!Array.isArray(value) || value.length < 1 || value.length > 12) return null;
   const result = [];
-  for (const item of value) {
-    if (!item || !['user', 'assistant'].includes(item.role) || typeof item.content !== 'string') return null;
+  for (let i = 0; i < value.length; i++) {
+    const item = value[i];
+    if (!item || !['user', 'assistant', 'system'].includes(item.role) || typeof item.content !== 'string') return null;
+    /* v2.12.0 BUG FIX: feature prompts (practice sets, graded replies) send
+       their formatting instructions as a system role. That used to be rejected
+       here, which made those AI calls fail with 400 every single time - this
+       was the real reason "AI flashcards are not working". A system message is
+       now allowed, but only in first position. */
+    if (item.role === 'system' && i !== 0) return null;
     const content = item.content.trim();
     if (!content || content.length > 1800) return null;
     result.push({ role: item.role, content });
@@ -73,25 +83,40 @@ export default async function handler(req, res) {
   const messages = cleanMessages(body.messages);
   if (!messages) return res.status(400).json({ error: 'Please send a short chat message and try again.' });
 
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) return res.status(503).json({ error: 'Groq is not connected yet. Add GROQ_API_KEY in Vercel and redeploy.' });
+  const groqKey = process.env.GROQ_API_KEY;
+  const openaiKey = process.env.OPENAI_API_KEY;
+  if (!groqKey && !openaiKey) {
+    return res.status(503).json({ error: 'The AI helper is not connected yet. Add GROQ_API_KEY or OPENAI_API_KEY in Vercel and redeploy.' });
+  }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 22_000);
+  /* v2.12.0: provider selection - Groq first, OpenAI as the fallback the
+     student enabled (OPENAI_API_KEY). Same OpenAI-compatible wire format. */
+  const provider = groqKey
+    ? {
+        url: 'https://api.groq.com/openai/v1/chat/completions',
+        key: groqKey,
+        model: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
+        name: 'Groq'
+      }
+    : {
+        url: 'https://api.openai.com/v1/chat/completions',
+        key: openaiKey,
+        model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+        name: 'OpenAI'
+      };
   try {
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    const response = await fetch(provider.url, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${apiKey}`,
+        'Authorization': `Bearer ${provider.key}`,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
+        model: provider.model,
         messages: [
-          {
-            role: 'system',
-            content: 'You are Momentum, a kind, practical study buddy for a middle-school student. Explain ideas clearly in age-appropriate language, help the student learn instead of doing graded work for them, and keep replies focused. Do not ask for passwords, addresses, or other private information. You cannot see or change the student’s planner unless the student includes details in their message. Never claim you saved or changed a planner item.'
-          },
+          { role: 'system', content: SYSTEM_PROMPT },
           ...messages
         ],
         max_tokens: 600,
@@ -101,19 +126,19 @@ export default async function handler(req, res) {
     });
 
     if (!response.ok) {
-      if (response.status === 429) return res.status(429).json({ error: 'Groq is busy right now. Wait a minute, then try again.' });
-      console.error('Groq request failed with status', response.status);
-      return res.status(502).json({ error: 'Groq could not answer right now. Please try again.' });
+      if (response.status === 429) return res.status(429).json({ error: 'The AI is busy right now. Wait a minute, then try again.' });
+      console.error(provider.name + ' request failed with status', response.status);
+      return res.status(502).json({ error: 'The AI could not answer right now. Please try again.' });
     }
 
     const data = await response.json();
     const reply = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-    if (typeof reply !== 'string' || !reply.trim()) return res.status(502).json({ error: 'Groq returned an empty reply. Please try again.' });
+    if (typeof reply !== 'string' || !reply.trim()) return res.status(502).json({ error: 'The AI returned an empty reply. Please try again.' });
     return res.status(200).json({ reply: reply.trim().slice(0, 5000) });
   } catch (error) {
-    if (error && error.name === 'AbortError') return res.status(504).json({ error: 'Groq took too long to answer. Please try again.' });
-    console.error('Groq chat request failed.');
-    return res.status(502).json({ error: 'Groq could not answer right now. Please try again.' });
+    if (error && error.name === 'AbortError') return res.status(504).json({ error: 'The AI took too long to answer. Please try again.' });
+    console.error('AI chat request failed (' + provider.name + ').');
+    return res.status(502).json({ error: 'The AI could not answer right now. Please try again.' });
   } finally {
     clearTimeout(timeout);
   }

@@ -56,6 +56,8 @@
         soundEffects: true,
         studyCards: [],
         studyEssentials: {},
+        practiceSets: [],
+        velocity: { name: 'Velocity', avatar: '\u26a1' },
         cursorGlow: true,
         seeded: false
       }
@@ -290,15 +292,74 @@
     };
   }
 
+  /* ---------- v2.12.0: practice sets + Velocity speaking coach ---------- */
+  const VELOCITY_AVATARS = ['\u26a1', '\ud83e\udd16', '\ud83e\udd8a', '\ud83d\udc19', '\ud83e\udd89', '\ud83d\ude80', '\ud83d\udc0a', '\ud83c\udfa8', '\ud83e\udda8', '\ud83c\udf1f'];
+
+  function normalizePracticeSet(st) {
+    if (!st || typeof st !== 'object') return null;
+    const title = str(st.title).trim().slice(0, 120);
+    const seen = new Set();
+    const words = arr(st.words).slice(0, 200).map(w => {
+      if (!w || typeof w !== 'object') return null;
+      const word = str(w.word).trim().slice(0, 120);
+      const meaning = str(w.meaning).trim().slice(0, 600);
+      if (!word || seen.has(word.toLowerCase())) return null;
+      seen.add(word.toLowerCase());
+      return { id: str(w.id) || Utils.uid('w'), word, meaning };
+    }).filter(Boolean);
+    if (!title || !words.length) return null;
+    return {
+      id: str(st.id) || Utils.uid('pset'),
+      title,
+      classId: str(st.classId) || null,
+      words,
+      createdAt: str(st.createdAt) || new Date().toISOString()
+    };
+  }
+
+  /* Rich-text documents: keep only safe, simple HTML. Runs on save, so nothing
+     dangerous can ever reach storage (notes bodies are rendered back as HTML). */
+  function sanitizeDocHtml(html) {
+    const source = str(html);
+    if (typeof global.document === 'undefined' || !global.document.createElement) {
+      return source.replace(/<\s*(script|style|iframe|object|embed|link|meta)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, '')
+                   .replace(/<\s*(script|style|iframe|object|embed|link|meta)[^>]*\/?>/gi, '')
+                   .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    }
+    const tpl = global.document.createElement('template');
+    tpl.innerHTML = source;
+    const killTags = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'META', 'FORM', 'INPUT', 'BUTTON', 'TEXTAREA', 'SELECT']);
+    [...tpl.content.querySelectorAll('*')].forEach(el => {
+      if (killTags.has(el.tagName)) { el.remove(); return; }
+      [...el.attributes].forEach(attr => {
+        const name = attr.name.toLowerCase();
+        if (name.startsWith('on')) { el.removeAttribute(attr.name); return; }
+        if ((name === 'href' || name === 'src') && /^\s*(javascript|vbscript|data):/i.test(attr.value) && !(name === 'src' && /^\s*data:image\//i.test(attr.value))) {
+          el.removeAttribute(attr.name);
+        }
+      });
+      if (el.tagName === 'A') { el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener noreferrer'); }
+    });
+    const div = global.document.createElement('div');
+    div.appendChild(tpl.content);
+    return div.innerHTML.slice(0, 80000);
+  }
+
   function normalizeNote(n) {
     if (!n || typeof n !== 'object') return null;
     const title = str(n.title).trim();
     const body = str(n.body);
     if (!title && !body.trim()) return null;
+    /* v2.12.0: note bodies may now be rich HTML (Notes toolbar). Anything that
+       looks like HTML is sanitized before it ever reaches storage, so imported
+       backups can never smuggle scripts into a document. */
+    const safeBody = /<\s*(p|div|span|br|b|strong|i|em|u|ul|ol|li|h[1-6]|a|hr|font|blockquote|pre|s|strike)\b/i.test(body)
+      ? sanitizeDocHtml(body)
+      : body.slice(0, 80000);
     return {
       id: str(n.id) || Utils.uid('note'),
       title: (title || 'Untitled note').slice(0, 200),
-      body: body.slice(0, 20000),
+      body: safeBody,
       color: /^#[0-9a-fA-F]{6}$/.test(n.color || '') ? n.color : '#f59e0b',
       pinned: bool(n.pinned),
       taskIds: arr(n.taskIds).filter(x => typeof x === 'string').slice(0, 20),
@@ -367,6 +428,17 @@
       essentialKeys.forEach(key => { out.studyEssentials[key] = bool(s.studyEssentials[key]); });
     } else if (!out.studyEssentials || typeof out.studyEssentials !== 'object') {
       out.studyEssentials = {};
+    }
+    if (Array.isArray(s.practiceSets)) {
+      const seenSets = new Set();
+      out.practiceSets = s.practiceSets.slice(0, 200).map(normalizePracticeSet).filter(Boolean)
+        .filter(st => { if (seenSets.has(st.id)) return false; seenSets.add(st.id); return true; });
+    } else if (!Array.isArray(out.practiceSets)) out.practiceSets = [];
+    if (s.velocity && typeof s.velocity === 'object') {
+      out.velocity = {
+        name: str(s.velocity.name).trim().slice(0, 30) || out.velocity.name,
+        avatar: VELOCITY_AVATARS.includes(s.velocity.avatar) ? s.velocity.avatar : out.velocity.avatar
+      };
     }
     out.cursorGlow = bool(s.cursorGlow, out.cursorGlow !== false);
     if (typeof s.lastVersion === 'string') out.lastVersion = s.lastVersion.slice(0, 40);
@@ -570,7 +642,8 @@
     KEY, PRIORITIES, STATUSES, RECURRENCE_TYPES, ASSIGNMENT_TYPES, SUBMISSION_STATES, MAX_ATTACHMENT_BYTES,
     setProfile, key,
     emptyState, normalize, normalizeTask, normalizeStudyKit, normalizeProject, normalizeGoal, normalizeNote, normalizeCategory, normalizeClass, normalizeEvent, normalizeSession, normalizeAttachment, normalizeBreak,
-    load, save, lastSave, probe, snapshot, listBackups, restoreBackup, pushTrash, restoreFromTrash, exportJson, importJson, profileId
+    load, save, lastSave, probe, snapshot, listBackups, restoreBackup, pushTrash, restoreFromTrash, exportJson, importJson, profileId,
+    normalizePracticeSet, sanitizeDocHtml, VELOCITY_AVATARS
   };
 
   global.Storage = Storage;

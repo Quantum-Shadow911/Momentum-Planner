@@ -1341,3 +1341,102 @@ html[data-cursor-glow="off"] body::after { display: none; }
 /* Quick quiz */
 .quiz-choice { justify-content: flex-start; text-align: left; white-space: normal; }
 
+
+/* ===== v2.12.0 — Practice mode / Velocity / rich docs ===== */
+
+/* Practice card */
+.avatar-row { display: inline-flex; gap: 4px; }
+.avatar-chip {
+  border: 2px solid var(--border);
+  background: transparent;
+  border-radius: 10px;
+  font-size: 17px;
+  line-height: 1;
+  padding: 3px 5px;
+  cursor: pointer;
+}
+.avatar-chip.avatar-on { border-color: var(--accent); background: var(--accent-soft, rgba(99,102,241,.12)); }
+
+/* Velocity speaking session */
+.v-head { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.v-avatar-big {
+  font-size: 34px; width: 58px; height: 58px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent-soft, rgba(99,102,241,.12));
+  border: 2px solid var(--accent); flex: 0 0 auto;
+}
+.v-name { font-weight: 800; font-size: 17px; }
+.v-score { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--green); }
+.v-transcript {
+  max-height: 260px; overflow-y: auto; padding: 10px;
+  background: var(--bg-2, rgba(127,127,127,.06));
+  border-radius: 12px; display: flex; flex-direction: column; gap: 8px;
+}
+.v-bubble {
+  max-width: 85%; padding: 8px 12px; border-radius: 14px;
+  font-size: 14.5px; line-height: 1.5; white-space: pre-wrap;
+}
+.v-bubble .v-who { display: block; font-size: 11px; opacity: .7; margin-bottom: 2px; }
+.v-ai { align-self: flex-start; background: var(--accent-soft, rgba(99,102,241,.12)); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+.v-me { align-self: flex-end; background: var(--green-soft, rgba(16,185,129,.14)); border: 1px solid var(--border); border-bottom-right-radius: 4px; }
+#vMic.v-listening {
+  animation: vPulse 1.1s ease-in-out infinite;
+  background: var(--red); color: #fff; border-color: var(--red);
+}
+@keyframes vPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,.45); }
+  50% { box-shadow: 0 0 0 9px rgba(239,68,68,0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #vMic.v-listening { animation: none; }
+}
+
+/* Flip cards */
+.flip-card {
+  min-height: 170px; border: 2px solid var(--accent); border-radius: 14px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 20px; cursor: pointer; text-align: center;
+  background: var(--accent-soft, rgba(99,102,241,.08));
+}
+.flip-word { font-size: 26px; font-weight: 800; }
+.flip-meaning { font-size: 16px; line-height: 1.55; }
+
+/* Rich-text document editor */
+.doc-toolbar {
+  display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+  padding: 6px; border: 1px solid var(--border); border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  background: var(--bg-2, rgba(127,127,127,.06));
+}
+.doc-toolbar .tbtn {
+  border: 1px solid var(--border); background: var(--card, transparent);
+  border-radius: 8px; padding: 4px 9px; font-size: 13.5px; cursor: pointer;
+  line-height: 1.2; color: var(--text);
+}
+.doc-toolbar .tbtn:hover { border-color: var(--accent); }
+.doc-toolbar .tsel { width: auto; padding: 3px 6px; font-size: 13px; }
+.doc-toolbar .tcolor { position: relative; overflow: hidden; }
+.doc-toolbar .tcolor input[type="color"] {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer;
+}
+.doc-editor {
+  min-height: 260px; max-height: 50vh; overflow-y: auto;
+  border-radius: 0 0 10px 10px !important;
+  padding: 12px 14px; outline: none;
+}
+.doc-editor:focus { border-color: var(--accent); }
+.doc-editor:empty::before {
+  content: attr(aria-label); opacity: .45; pointer-events: none;
+}
+.doc-editor a { color: var(--accent); text-decoration: underline; }
+.doc-editor ul, .doc-editor ol { padding-left: 24px; margin: 6px 0; }
+.doc-pagebreak {
+  border: none; border-top: 2px dashed var(--border);
+  margin: 14px 0; position: relative; text-align: center;
+  user-select: none;
+}
+.doc-pagebreak span {
+  display: inline-block; background: var(--card, #fff);
+  color: var(--text-2, #888); font-size: 11px; letter-spacing: .12em;
+  text-transform: uppercase; padding: 0 10px; position: relative; top: -10px;
+}

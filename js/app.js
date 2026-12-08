@@ -4,7 +4,7 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.11.0';
+  const APP_VERSION = '2.12.0';
 
   const NAV = [
     { section: 'Overview' },
@@ -433,7 +433,7 @@
 
     const weekdays = [1, 2, 3, 4, 5];
     const daily = (start, end) => weekdays.map(day => ({ day, start, end }));
-    /* Sample schedule is fully fictional (v2.11.0 privacy cleanup) —
+    /* Sample schedule is fully fictional (v2.12.0 privacy cleanup) —
        invented teachers/rooms so a public demo never shows real people. */
     const classes = [
       { id: 'cls-sci', name: 'Science 6', teacher: 'Dr. Meadow', room: 'Room 214', period: '01', color: '#14b8a6', icon: '🧪', slots: daily('08:15', '09:01') },

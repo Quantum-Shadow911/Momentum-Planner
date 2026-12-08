@@ -298,6 +298,7 @@
         <div class="stat"><span class="stat-label">Recalled today</span><span class="stat-value tone-green">${recentReview}</span><span class="stat-sub">cards reviewed</span></div>
       </div>
       ${renderReview()}
+      <div id="practiceCardHost" style="margin-bottom:16px"></div>
       <div class="grid grid-2" style="margin-bottom:16px">
         <div class="card" style="border-color:var(--accent)">
           <div class="card-title"><span>🎯 Your next study session</span></div>
@@ -321,7 +322,7 @@
             <div class="grid grid-2" style="gap:10px"><div><label class="small muted" for="cardClass">Subject</label><select class="select" id="cardClass"><option value="">No subject</option>${subjects.map(c => `<option value="${H(c.id)}">${H(c.icon)} ${H(c.name)}</option>`).join('')}</select></div><div><label class="small muted" for="cardTopic">Topic</label><input class="input" id="cardTopic" placeholder="e.g. Cell division" maxlength="120"></div></div>
             <div><label class="small muted" for="cardQuestion">Question or prompt</label><textarea class="input" id="cardQuestion" rows="2" required placeholder="What should you be able to explain from memory?"></textarea></div>
             <div><label class="small muted" for="cardAnswer">Answer or explanation</label><textarea class="input" id="cardAnswer" rows="3" required placeholder="Write the answer in your own words"></textarea></div>
-            <div class="row-wrap"><button class="btn btn-primary" type="submit">Add to study library</button><button class="btn" type="button" id="aiFlashcards">✨ Make flashcards with AI</button><button class="btn" type="button" id="quickQuiz" ${allCards.length >= 3 ? '' : 'disabled'} title="Quiz yourself on your library">🎯 Quick quiz</button>${kitTasks.length ? `<select class="select" id="kitImport" style="max-width:250px"><option value="">Import a task study kit…</option>${kitTasks.map(t => `<option value="${H(t.id)}">${H(t.title)}</option>`).join('')}</select><button class="btn" type="button" id="importKit">Import cards</button>` : ''}</div>
+            <div class="row-wrap"><button class="btn btn-primary" type="submit">Add to study library</button><button class="btn" type="button" id="aiFlashcards">✨ Make recall cards with AI</button><button class="btn" type="button" id="quickQuiz" ${allCards.length >= 3 ? '' : 'disabled'} title="Quiz yourself on your library">🎯 Quick quiz</button>${kitTasks.length ? `<select class="select" id="kitImport" style="max-width:250px"><option value="">Import a task study kit…</option>${kitTasks.map(t => `<option value="${H(t.id)}">${H(t.title)}</option>`).join('')}</select><button class="btn" type="button" id="importKit">Import cards</button>` : ''}</div>
           </form>
         </div>
         <div class="card">
@@ -348,6 +349,9 @@
         <div class="card-title"><span>📚 Your study library</span><span class="small muted">${allCards.length} cards · schedules update after each review</span></div>
         <div id="cardLibrary"></div>
       </div>`;
+
+    /* ---------- Practice mode (Velocity) ---------- */
+    if (global.Practice && global.PracticeUI) PracticeUI.renderCard(host.querySelector('#practiceCardHost'));
 
     const reviewDue = host.querySelector('#reviewDue');
     if (reviewDue) reviewDue.addEventListener('click', () => startReview(false));

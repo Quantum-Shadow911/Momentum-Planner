@@ -11,6 +11,12 @@
     : 'https://momentum-planner-neon.vercel.app/api/chat';
 
   async function callGroq(chatMessages) {
+    /* v2.12.0: accept a plain string as a single user message. Before this, a
+       string was sent as-is and the server rejected it with 400, which made
+       the dashboard briefing silently fall back to offline every time. */
+    if (typeof chatMessages === 'string') {
+      chatMessages = [{ role: 'user', content: chatMessages.slice(0, 1800) }];
+    }
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 25000);
     try {
@@ -34,10 +40,10 @@
   }
 
   function aiErrorText(error) {
-    if (error && error.status === 503) return 'Groq isn’t connected yet. Add the key in Vercel under Settings → Environment Variables as GROQ_API_KEY, then redeploy.';
-    if (error && error.status === 404) return 'The Groq chat server isn’t on this Vercel version yet. The planner update still needs to be added to GitHub.';
-    if (error && error.status === 429) return 'That’s a lot of questions at once. Wait a minute, then try again.';
-    return 'I couldn’t reach Groq just now. Check that Vercel says Ready, then try again.';
+    if (error && error.status === 503) return 'The AI isn\u2019t connected yet. Add GROQ_API_KEY or OPENAI_API_KEY in Vercel under Settings \u2192 Environment Variables, then redeploy.';
+    if (error && error.status === 404) return 'The AI chat server isn\u2019t on this Vercel version yet. The planner update still needs to be added to GitHub.';
+    if (error && error.status === 429) return 'That\u2019s a lot of questions at once. Wait a minute, then try again.';
+    return 'I couldn\u2019t reach the AI just now. Check that Vercel says Ready, then try again.';
   }
 
   async function answerWithGroq(text) {

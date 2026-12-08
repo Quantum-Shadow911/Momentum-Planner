@@ -25,6 +25,7 @@
     const dueSoon = Priority.upcoming(state, 7).filter(t => t.dueDate !== today);
     const assessments = Priority.upcomingAssessments(state, 14);
     const sessionsToday = Priority.sessionsOn(state, today);
+    const q = Utils.quoteOfDay(today);
     const reviewDue = (state.settings.studyCards || []).filter(c => c.dueDate <= today && c.lastReviewed !== today).length;
     const eventsWeek = Priority.upcomingEvents(state, 7).filter(e => e.kind !== 'key-date');
     const keyDatesWeek = Priority.upcomingEvents(state, 7).filter(e => e.kind === 'key-date');
@@ -34,10 +35,11 @@
         <div class="dash-welcome-copy">
           <div class="eyebrow">A little planning goes a long way</div>
           <h1>${Utils.greeting(now.getHours())}${H(name)} 👋</h1>
-          <div class="date-line">${Utils.fmtDate(today, { long: true })} · Pick one small step and start there.</div>
+          <div class="date-line">${Utils.fmtDate(today, { long: true })} · <span id="dashQuote">${q.icon} ${H(q.text)}</span></div>
           <div class="dash-quick-links">
             <button class="btn btn-primary" data-go="study">🧠 Study Studio</button>
             <button class="btn" data-go="daily">📅 Plan my day</button>
+            <button class="btn btn-ghost" id="dashBriefing">🤖 Today's game plan</button>
             <button class="btn btn-ghost" id="dashFlashcards">✨ AI flashcards</button>
             <button class="btn btn-ghost" id="dashReview">📋 Weekly check-in</button>
             <button class="btn btn-ghost" id="dashPlanWeek">🪄 Plan my whole week</button>
@@ -148,8 +150,11 @@
     const doQuick = () => {
       const v = qi.value.trim();
       if (!v) { qi.focus(); return; }
-      const saved = Store.saveTask({ title: v, dueDate: qd.value || null, reminders: [state.settings.reminderDefault] });
-      UI.toast('success', 'Task added', saved.title + (saved.dueDate ? ` · due ${Utils.fmtDateSmart(saved.dueDate)}` : ' · unscheduled'));
+      /* v2.11.0: understand "math test friday !!", "read ch 4 tomorrow", "at 5pm" */
+      const parsed = (Utils.parseQuickTask ? Utils.parseQuickTask(v, today) : { title: v, dueDate: null, time: null, priority: 'medium' });
+      const dueDate = parsed.dueDate || qd.value || null;
+      const saved = Store.saveTask({ title: parsed.title, dueDate, time: parsed.time || null, priority: parsed.priority || 'medium', reminders: [state.settings.reminderDefault] });
+      UI.toast('success', 'Task added' + (parsed.priority === 'high' ? ' ⭐' : ''), saved.title + (saved.dueDate ? ` · due ${Utils.fmtDateSmart(saved.dueDate)}` : ' · unscheduled'));
       const nextTitle = host.querySelector('#dashQuickTitle');
       if (nextTitle) { nextTitle.value = ''; nextTitle.focus(); }
       const nextDate = host.querySelector('#dashQuickDate');
@@ -157,6 +162,7 @@
     };
     host.querySelector('#dashQuickBtn').addEventListener('click', doQuick);
     qi.addEventListener('keydown', e => { if (e.key === 'Enter') doQuick(); });
+    host.querySelector('#dashBriefing').addEventListener('click', openBriefing);
     host.querySelector('#dashReview').addEventListener('click', openWeeklyReview);
     host.querySelector('#dashPlanWeek').addEventListener('click', openPlanWeek);
     host.querySelector('#dashFlashcards').addEventListener('click', () => {
@@ -356,6 +362,89 @@
   }
 
   /* Plan my whole week: turn AI.suggestPlan into real study sessions */
+  /* ---------- v2.11.0: AI daily briefing ---------- */
+  function briefingContext(state, todayStr) {
+    const classes = state.classes.slice().sort((a, b) => String(a.period).localeCompare(String(b.period)));
+    const dueToday = state.tasks.filter(t => t.dueDate === todayStr && t.status !== 'completed');
+    const overdue = state.tasks.filter(t => t.dueDate && t.dueDate < todayStr && t.status !== 'completed');
+    const soon = state.tasks.filter(t => t.dueDate > todayStr && t.dueDate <= Utils.addDays(todayStr, 3) && t.status !== 'completed');
+    const examsSoon = (state.exams || []).filter(e => e.date >= todayStr && e.date <= Utils.addDays(todayStr, 7));
+    const cardsDue = (state.settings.studyCards || []).filter(c => c.dueDate <= todayStr).length;
+    return { classes, dueToday, overdue, soon, examsSoon, cardsDue };
+  }
+
+  function briefingFallbackText(ctx, todayStr) {
+    const lines = [];
+    if (ctx.classes.length) {
+      lines.push('Classes today: ' + ctx.classes.map(c => 'P' + c.period + ' ' + c.name).join(', ') + '.');
+    }
+    if (ctx.overdue.length) lines.push('⚠️ Overdue (' + ctx.overdue.length + '): ' + ctx.overdue.slice(0, 4).map(t => t.title).join(', ') + ' — handle these first or move the dates.');
+    if (ctx.dueToday.length) lines.push('📌 Due today (' + ctx.dueToday.length + '): ' + ctx.dueToday.slice(0, 5).map(t => t.title).join(', ') + '.');
+    if (ctx.examsSoon.length) lines.push('📝 Coming up: ' + ctx.examsSoon.slice(0, 3).map(e => e.title + ' (' + Utils.fmtDateSmart(e.date) + ')').join(', ') + '.');
+    if (ctx.soon.length) lines.push('⏳ Next 3 days: ' + ctx.soon.slice(0, 4).map(t => t.title + ' (' + Utils.fmtDateSmart(t.dueDate) + ')').join(', ') + '.');
+    if (ctx.cardsDue) lines.push('🧠 ' + ctx.cardsDue + ' flashcard' + (ctx.cardsDue === 1 ? '' : 's') + ' ready for review — 5 minutes in Study Studio.');
+    if (!lines.length) return 'Nothing is due right now — great moment to get ahead: review flashcards, tidy your notes, or start the next thing early.';
+    lines.push('Suggested order: overdue → due today → hardest thing while you are freshest → flashcards last.');
+    return lines.join('\n\n');
+  }
+
+  async function openBriefing() {
+    const state = Store.get();
+    const today = Utils.todayStr();
+    const ctx = briefingContext(state, today);
+    const fallback = briefingFallbackText(ctx, today);
+
+    const body = document.createElement('div');
+    body.innerHTML = '<p class="muted small" style="margin:0 0 8px">⏳ Putting your game plan together…</p>';
+    UI.openModal({
+      title: "🤖 Today's game plan",
+      large: true,
+      body,
+      buttons: [{ label: 'OK', class: 'btn-primary', onClick: () => UI.closeModal() }]
+    });
+
+    let text = fallback;
+    if (global.Assistant && Assistant.raw) {
+      try {
+        const prompt = [
+          'You are the planning helper inside Momentum, a school planner for a 6th grader.',
+          'Write a short, encouraging game plan for today (' + today + '). Keep it under 140 words.',
+          'Structure: 1) what to do first and why, 2) what is due today, 3) quick wins, 4) one sentence of encouragement.',
+          'Be concrete and use the real task names below. Plain text, no markdown headers.',
+          '',
+          'Classes today: ' + (ctx.classes.map(c => 'P' + c.period + ' ' + c.name).join(', ') || 'none listed'),
+          'Overdue: ' + (ctx.overdue.map(t => t.title).join('; ') || 'none'),
+          'Due today: ' + (ctx.dueToday.map(t => t.title).join('; ') || 'none'),
+          'Due in next 3 days: ' + (ctx.soon.map(t => t.title + ' (' + t.dueDate + ')').join('; ') || 'none'),
+          'Exams within a week: ' + (ctx.examsSoon.map(e => e.title + ' (' + e.date + ')').join('; ') || 'none'),
+          'Flashcards due for review: ' + ctx.cardsDue
+        ].join('\n');
+        const reply = await Assistant.raw(prompt);
+        if (reply && String(reply).trim()) text = String(reply).trim();
+      } catch (e) { /* keep the local fallback */ }
+    }
+
+    const done = document.createElement('div');
+    done.innerHTML = `<div style="white-space:pre-wrap; line-height:1.6">${H(text)}</div>`;
+    body.innerHTML = '';
+    body.appendChild(done);
+    UI.closeModal();
+    UI.openModal({
+      title: "🤖 Today's game plan",
+      large: true,
+      body: done,
+      buttons: [
+        { label: '📋 Copy plan', class: 'btn-ghost', onClick: () => {
+          const t = text;
+          if (navigator.clipboard) navigator.clipboard.writeText(t).catch(() => {});
+          UI.toast('success', 'Plan copied', '');
+          return false;
+        } },
+        { label: 'OK', class: 'btn-primary', onClick: () => UI.closeModal() }
+      ]
+    });
+  }
+
   function openPlanWeek() {
     const state = Store.get();
     const plans = (global.AI ? AI.suggestPlan(state) : []);

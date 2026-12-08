@@ -58,7 +58,7 @@ const Auth = dom.window.Auth;
 const Storage = dom.window.Storage;
 const Store = dom.window.Store;
 
-const acct = (over) => Object.assign({ name: 'Alex', username: 'alex', email: 'alex@example.com', icon: '🙂', password: '1234' }, over);
+const acct = (over) => Object.assign({ name: 'Alex', username: 'alex', email: 'alex@example.com', icon: '🙂', password: 'password1' }, over);
 
 describe('account data layer', () => {
   it('hash is stable and salt-dependent', () => {
@@ -73,7 +73,7 @@ describe('account data layer', () => {
     expect(Auth.createProfile(acct({ username: 'bad name!' })).error).toContain('Usernames');
     expect(Auth.createProfile(acct({ email: 'not-an-email' })).error).toContain('email');
     expect(Auth.createProfile(acct({ email: '' })).error).toContain('email');
-    expect(Auth.createProfile(acct({ password: 'abc' })).error).toContain('at least 4');
+    expect(Auth.createProfile(acct({ password: 'abc' })).error).toContain('at least 8');
   });
 
   it('creates an account and rejects duplicate usernames and emails', () => {
@@ -94,18 +94,18 @@ describe('account data layer', () => {
   it('signs in with username, email or legacy display name; rejects wrong passwords', () => {
     expect(Auth.login('alex', 'wrong')).toBe(false);
     expect(Auth.sessionProfile()).toBeNull();
-    expect(Auth.login('alex', '1234')).toBe(true);
+    expect(Auth.login('alex', 'password1')).toBe(true);
     expect(Auth.sessionProfile().username).toBe('alex');
     Auth.logout();
-    expect(Auth.login('alex@example.com', '1234')).toBe(true);
+    expect(Auth.login('alex@example.com', 'password1')).toBe(true);
     Auth.logout();
-    expect(Auth.login('Alex', '1234')).toBe(true);
+    expect(Auth.login('Alex', 'password1')).toBe(true);
     Auth.logout();
-    expect(Auth.login('ghost', '1234')).toBe(false);
+    expect(Auth.login('ghost', 'password1')).toBe(false);
   });
 
   it('completes or edits account details with validation', () => {
-    expect(Auth.login('alex', '1234')).toBe(true);
+    expect(Auth.login('alex', 'password1')).toBe(true);
     const prof = Auth.sessionProfile();
     expect(Auth.completeProfile(prof.id, 'x', 'x@y.com').error).toContain('Usernames');
     expect(Auth.completeProfile(prof.id, 'alex.new', 'bad').error).toContain('email');
@@ -115,13 +115,13 @@ describe('account data layer', () => {
   });
 
   it('setPassword verifies the current password', () => {
-    expect(Auth.login('alex', '1234')).toBe(true);
+    expect(Auth.login('alex', 'password1')).toBe(true);
     const prof = Auth.sessionProfile();
-    expect(Auth.setPassword(prof.id, 'nope', '5678').error).toContain('incorrect');
-    expect(Auth.setPassword(prof.id, '1234', 'ab').error).toContain('at least 4');
-    expect(Auth.setPassword(prof.id, '1234', '5678').ok).toBe(true);
-    expect(Auth.login('alex', '1234')).toBe(false);
-    expect(Auth.login('alex', '5678')).toBe(true);
+    expect(Auth.setPassword(prof.id, 'nope', 'newpass99').error).toContain('incorrect');
+    expect(Auth.setPassword(prof.id, 'password1', 'ab').error).toContain('at least 8');
+    expect(Auth.setPassword(prof.id, 'password1', 'newpass99').ok).toBe(true);
+    expect(Auth.login('alex', 'password1')).toBe(false);
+    expect(Auth.login('alex', 'newpass99')).toBe(true);
   });
 
   it('deleteAccount requires typing the name and removes account data', () => {
@@ -140,7 +140,7 @@ describe('account data layer', () => {
     Storage.setProfile(prof.id);
     App.startApp(prof.id);
     expect(Store.get().classes.length).toBe(7);
-    expect(Store.get().classes[0].teacher).toContain('Khichadia');
+    expect(Store.get().classes[0].teacher).toContain('Meadow');
     Auth.logout();
     App.boot();
   });
@@ -222,7 +222,7 @@ describe('lock screen and app start', () => {
     document.getElementById('liPw').value = 'wrong';
     document.getElementById('liGo').click();
     expect(document.getElementById('loginErr').textContent).toContain('Wrong');
-    document.getElementById('liPw').value = '5678';
+    document.getElementById('liPw').value = 'newpass99';
     document.getElementById('liGo').click();
     expect(document.getElementById('loginRoot')).toBeNull();
     expect(document.getElementById('app').style.display).toBe('');
@@ -240,15 +240,15 @@ describe('lock screen and app start', () => {
     document.getElementById('suName').value = 'Sam';
     document.getElementById('suUser').value = 'sam';
     document.getElementById('suEmail').value = 'sam@example.com';
-    document.getElementById('suPw').value = '9999';
-    document.getElementById('suPw2').value = '9999';
+    document.getElementById('suPw').value = '99991234';
+    document.getElementById('suPw2').value = '99991234';
     document.getElementById('suGo').click();
     expect(document.getElementById('loginRoot')).toBeNull();
     expect(Storage.key()).toBe('momentum.data.v1.' + Auth.sessionProfile().id);
     expect(Store.get().tasks.some(t => t.title === 'Alex private task')).toBe(false);
 
     Auth.logout();
-    Auth.login('alex', '5678');
+    Auth.login('alex', 'newpass99');
     App.startApp(Auth.sessionProfile().id);
     expect(Store.get().tasks.some(t => t.title === 'Alex private task')).toBe(true);
     Store.deleteTask(Store.get().tasks.find(t => t.title === 'Alex private task').id);
@@ -259,7 +259,7 @@ describe('lock screen and app start', () => {
     dom.window.localStorage.removeItem('momentum.session.v1');
     App.boot();
     document.getElementById('liUser').value = 'advait';
-    document.getElementById('liPw').value = '1234';
+    document.getElementById('liPw').value = 'password1';
     document.getElementById('liGo').click();
     expect(document.getElementById('loginErr').textContent).toContain('No account exists in this browser yet');
     expect(document.getElementById('toSignUp')).toBeTruthy();
@@ -268,7 +268,7 @@ describe('lock screen and app start', () => {
 
 describe('password recovery (forgot password)', () => {
   it('stores the recovery question with a hashed answer at sign-up', () => {
-    const res = Auth.createProfile(acct({ name: 'Recy', username: 'recy', email: 'recy@example.com', password: 'pass1', recoveryQ: "What is your pet's name?", recoveryA: '  Rex  ' }));
+    const res = Auth.createProfile(acct({ name: 'Recy', username: 'recy', email: 'recy@example.com', password: 'pass12345', recoveryQ: "What is your pet's name?", recoveryA: '  Rex  ' }));
     expect(res.error).toBeUndefined();
     const p = Auth.profiles().find(x => x.username === 'recy');
     expect(p.recoveryQ).toBe("What is your pet's name?");
@@ -287,10 +287,10 @@ describe('password recovery (forgot password)', () => {
   });
 
   it('resetPassword: wrong answer rejected, right answer (any case/spacing) resets and logs in', () => {
-    expect(Auth.resetPassword('recy', 'cat', 'newpass').error).toContain('not correct');
-    expect(Auth.resetPassword('recy', '   REX  ', 'newpass').ok).toBe(true);
-    expect(Auth.login('recy', 'newpass')).toBe(true);
-    expect(Auth.login('recy', 'pass1')).toBe(false);
+    expect(Auth.resetPassword('recy', 'cat', 'newpassword').error).toContain('not correct');
+    expect(Auth.resetPassword('recy', '   REX  ', 'newpassword').ok).toBe(true);
+    expect(Auth.login('recy', 'newpassword')).toBe(true);
+    expect(Auth.login('recy', 'pass12345')).toBe(false);
     Auth.logout();
   });
 
@@ -301,7 +301,7 @@ describe('password recovery (forgot password)', () => {
   });
 
   it('email-confirmation fallback works for accounts without a question', () => {
-    const res = Auth.createProfile(acct({ name: 'Norec', username: 'norec', email: 'norec@example.com', password: 'pass1' }));
+    const res = Auth.createProfile(acct({ name: 'Norec', username: 'norec', email: 'norec@example.com', password: 'pass12345' }));
     expect(res.error).toBeUndefined();
     expect(Auth.recoveryInfo('norec').hasQuestion).toBe(false);
     expect(Auth.resetPassword('norec', '', 'brandnew', 'wrong@example.com').error).toContain('email');
@@ -347,13 +347,13 @@ describe('password recovery (forgot password)', () => {
 
 describe('remembered login and account chips (v2.5.3)', () => {
   it('lastLogin() records the identifier of the most recent successful sign-in', () => {
-    const res = Auth.createProfile(acct({ name: 'Remy', username: 'remy', email: 'remy@example.com', password: '7777' }));
+    const res = Auth.createProfile(acct({ name: 'Remy', username: 'remy', email: 'remy@example.com', password: 'seven777' }));
     expect(res.error).toBeUndefined();
-    expect(Auth.login('remy', '7777')).toBe(true);
+    expect(Auth.login('remy', 'seven777')).toBe(true);
     expect(Auth.lastLogin()).toBe('remy');
-    Auth.login('remy@example.com', '7777');
+    Auth.login('remy@example.com', 'seven777');
     expect(Auth.lastLogin()).toBe('remy');
-    expect(Auth.lastLogin()).not.toContain('7777');
+    expect(Auth.lastLogin()).not.toContain('seven777');
   });
 
   it('sign-in screen lists accounts on this device as chips and a chip fills the identifier field', () => {
@@ -370,7 +370,7 @@ describe('remembered login and account chips (v2.5.3)', () => {
   });
 
   it('after signing out, the identifier field is prefilled with the last login', () => {
-    Auth.login('remy', '7777');
+    Auth.login('remy', 'seven777');
     App.startApp(Auth.sessionProfile().id);
     document.getElementById('lockBtn').click();
     expect(document.getElementById('loginRoot')).toBeTruthy();

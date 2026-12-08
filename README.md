@@ -11,7 +11,7 @@ npm start          # serves at http://localhost:4173 (zero-dep Node server)
 …or open `index.html` directly in a browser, or host the folder statically (works on GitHub Pages).
 
 ```bash
-npm test           # run the 231-test suite (Important Dates replaces the standalone Calendar nav item) (Vitest + jsdom)
+npm test           # run the 244-test suite (Important Dates replaces the standalone Calendar nav item) (Vitest + jsdom)
 npm run test:watch
 ```
 
@@ -19,7 +19,8 @@ npm run test:watch
 
 | Area | What's included |
 |---|---|
-| **Dashboard** | A calm home with a quick add box for school or life tasks, an AI day summary, clear next step, due-today and upcoming counts, review cards, today’s checklist and study sessions, class schedule, important dates, clubs and events, and a small calendar. AI help, Settings and study music stay in the top bar on every screen |
+| **Dashboard** | A calm home with a smart quick add box that understands natural language (type "math test friday !!" or "read ch 4 tomorrow at 5pm" and it fills in the date, time and priority), a daily rotating quote, a one-click "Today's game plan" AI briefing, an AI day summary, clear next step, due-today and upcoming counts, review cards, today’s checklist and study sessions, class schedule, important dates, clubs and events, and a small calendar. AI help, Settings and study music stay in the top bar on every screen |
+| **Move between devices** | A transfer code in Settings packs your entire planner into one text code: create it on your laptop, paste it into your phone (or any other browser/computer) and everything comes along — no account server needed |
 | **My Classes** | Subject workspaces with teacher, room, icon & color, recurring class schedule slots; per-class view of assignments, upcoming tests, completed work, related notes and auto-calculated progress |
 | **Assignments & study sessions** | Tasks support class, assignment type (homework / essay / project / lab / reading / revision / test-prep / quiz / test) and submission status (not started / working / ready / submitted — filterable); each assignment can carry multiple planned **study sessions** with date, time, duration and objective, toggleable from the dashboard, daily planner and task viewer |
 | **Assignment templates** | One-click templates (homework, essay, lab report, project, exam prep, reading) that pre-fill type, checklist and a realistic session plan spread before the due date, skipping breaks |

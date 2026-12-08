@@ -163,11 +163,140 @@
 
   function isWindows() { return navigator.platform && /win/i.test(navigator.platform); }
 
+  /* ---------- v2.11.0: natural-language quick add ----------
+     Turns "math test friday !!" into { title, dueDate, priority, time }.
+     Words it understands: today, tonight, tomorrow, next week, "in N days",
+     weekday names (fri / friday), "at 5pm", urgent / !! / p1 (high),
+     p3 / low (low). Everything else stays in the title. */
+  function parseQuickTask(raw, todayStr) {
+    const base = (typeof todayStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(todayStr))
+      ? todayStr
+      : toDateStr(new Date());
+    let text = String(raw || '').trim();
+    const out = { title: '', dueDate: null, time: null, priority: 'medium' };
+
+    /* priority */
+    if (/(^|\s)(!!|urgent|p1)(\s|$)/i.test(text)) out.priority = 'high';
+    else if (/(^|\s)(p3|low priority)(\s|$)/i.test(text)) out.priority = 'low';
+    if (/(^|\s)(!!|urgent|p1)(\s|$)/i.test(text)) text = text.replace(/(^|\s)(!!|urgent|p1)(?=\s|$)/ig, '');
+    else if (/(^|\s)(p3|low priority)(\s|$)/i.test(text)) text = text.replace(/(^|\s)(p3|low priority)(?=\s|$)/ig, '');
+    else if (/\s!$/.test(text) && !/\s!!$/.test(text)) { out.priority = 'high'; text = text.replace(/\s!$/, ''); }
+
+    /* time: "at 5pm", "at 17:00", "5:30 pm" */
+    const tm = text.match(/\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i)
+            || text.match(/\b(\d{1,2})(?::(\d{2}))\s*(am|pm)\b/i);
+    if (tm) {
+      let hh = parseInt(tm[1], 10);
+      const mm = tm[2] ? parseInt(tm[2], 10) : 0;
+      const ap = tm[3] ? tm[3].toLowerCase() : null;
+      if (ap === 'pm' && hh < 12) hh += 12;
+      if (ap === 'am' && hh === 12) hh = 0;
+      /* bare hour with no am/pm: 1-7 means the evening (7 = 7pm for homework),
+         8-11 means the morning (9 = 9am class), 12 means noon */
+      if (!ap && hh >= 1 && hh <= 7) hh += 12;
+      if (hh >= 0 && hh <= 23 && mm >= 0 && mm <= 59) {
+        out.time = (hh < 10 ? '0' + hh : '' + hh) + ':' + (mm < 10 ? '0' + mm : '' + mm);
+        text = text.replace(tm[0], '');
+      }
+    }
+
+    /* dates */
+    const D = DOW.map(d => d.toLowerCase());
+    const S = DOW_SHORT.map(d => d.toLowerCase().replace('.', ''));
+    let dateFound = null;
+    const tl = text.toLowerCase();
+    if (/\b(today|tonight)\b/.test(tl)) { dateFound = base; text = text.replace(/\b(today|tonight)\b/i, ''); }
+    else if (/\btomorrow\b/.test(tl)) { dateFound = addDays(base, 1); text = text.replace(/\btomorrow\b/i, ''); }
+    else if (/\bnext week\b/.test(tl)) { dateFound = addDays(base, 7); text = text.replace(/\bnext week\b/i, ''); }
+    else {
+      const inDays = tl.match(/\bin\s+(\d{1,2})\s+days?\b/);
+      if (inDays) { dateFound = addDays(base, parseInt(inDays[1], 10)); text = text.replace(/\bin\s+\d{1,2}\s+days?\b/i, ''); }
+    }
+    if (!dateFound) {
+      for (let i = 0; i < 7; i++) {
+        const re = new RegExp('\\b' + D[i] + '|' + S[i] + '\\b', 'i');
+        const m = text.match(new RegExp('(^|\\s)(' + D[i] + '|' + S[i] + ')(?=\\s|$)', 'i'));
+        if (m) {
+          const cur = parseDate(base).getDay();
+          let delta = (i - cur + 7) % 7;
+          if (delta === 0 && !/\b(today|tonight)\b/i.test(tl)) delta = 7; /* "friday" said on a friday means next friday */
+          dateFound = addDays(base, delta);
+          text = text.replace(m[0].trim() === text.trim() ? m[0] : new RegExp('(^|\\s)(' + D[i] + '|' + S[i] + ')(?=\\s|$)', 'i'), ' ');
+          break;
+        }
+      }
+    }
+    if (dateFound) out.dueDate = dateFound;
+
+    out.title = text.replace(/\s{2,}/g, ' ').replace(/\s+([,.!?])/g, '$1').trim();
+    if (!out.title) out.title = String(raw || '').trim();
+    return out;
+  }
+
+  /* ---------- v2.11.0: transfer code (move your planner to another device) ---------- */
+  function encodeTransferCode(state) {
+    const json = JSON.stringify(state);
+    return 'MOMENTUM1.' + btoa(unescape(encodeURIComponent(json)));
+  }
+  function decodeTransferCode(code) {
+    const c = String(code || '').trim();
+    if (!c.startsWith('MOMENTUM1.')) return null;
+    try {
+      const json = decodeURIComponent(escape(atob(c.slice('MOMENTUM1.'.length))));
+      const data = JSON.parse(json);
+      if (!data || typeof data !== 'object' || !Array.isArray(data.tasks)) return null;
+      return data;
+    } catch (e) { return null; }
+  }
+
+  /* ---------- v2.11.0: daily quote (changes every day, deterministic) ---------- */
+  const DASH_QUOTES = [
+    ['Small steps, every day.', '📅'],
+    ['You do not have to do it all — just the next thing.', '➡️'],
+    ['Future-you is watching. Make them proud.', '👏'],
+    ['Hard things get easy when they get routine.', '🔁'],
+    ['Five focused minutes beats an hour of "later".', '⏱️'],
+    ['Write it down. Then it is not floating in your head.', '✍️'],
+    ['Done is better than perfect — started beats done.', '🚀'],
+    ['Your calendar is your camera for the future.', '📸'],
+    ['A little every day becomes a lot by June.', '🌱'],
+    ['Confusion is the feeling before understanding.', '💡'],
+    ['Rest is part of the work, not a reward for it.', '🛏'],
+    ['You cannot edit a blank page.', '✏️'],
+    ['The best time to start was yesterday. Second best: now.', '⏰'],
+    ['Organized is not a personality — it is a habit.', '🧹'],
+    ['One task at a time. That is the whole trick.', '🎯'],
+    ['Momentum is built, not found.', '🔥'],
+    ['Ask the question. It is never as scary as the not-knowing.', '🙋'],
+    ['Difficult takes a while — that is what makes it worth it.', '🧩'],
+    ['Compare yourself to yesterday-you, not to anyone else.', '🪜'],
+    ['Finish the small thing now and feel taller all day.', '💪'],
+    ['Every expert was once a beginner who kept going.', '🌟'],
+    ['Plan the work, then work the plan.', '📝'],
+    ['You have survived 100% of your hardest days.', '🌗'],
+    ['Curiosity first, grades follow.', '🔭'],
+    ['A messy desk, a messy mind. Ten tidy minutes help.', '🧷'],
+    ['Say no to good things so you can say yes to the right ones.', '👍'],
+    ['Water, sleep, movement — the original study hacks.', '💧'],
+    ['Progress hides inside boring repetitions.', '🔀'],
+    ['Your effort today is your evidence tomorrow.', '🧾'],
+    ['Keep the promise you made to yourself this morning.', '🧽'],
+    ['Break it down until step one is easy.', '🪟'],
+    ['Learning is suppose to feel a little wobbly.', '🤸']
+  ];
+  function quoteOfDay(dateStr) {
+    const d = dateStr ? parseDate(dateStr) : new Date();
+    const days = Math.floor(d.getTime() / 86400000);
+    const q = DASH_QUOTES[((days % DASH_QUOTES.length) + DASH_QUOTES.length) % DASH_QUOTES.length];
+    return { text: q[0], icon: q[1] };
+  }
+
   const Utils = {
     DAY_MS, MONTHS, MONTHS_SHORT, DOW, DOW_SHORT,
     uid, todayStr, toDateStr, parseDate, addDays, addMonths, diffDays, daysUntil,
     sameDay, startOfWeek, fmtDate, fmtDateSmart, fmtTime, minutesOf, hhmm, fmtDuration,
-    relDayLabel, escapeHtml, debounce, clamp, greeting, monthLabel, isWindows
+    relDayLabel, escapeHtml, debounce, clamp, greeting, monthLabel, isWindows,
+    parseQuickTask, encodeTransferCode, decodeTransferCode, quoteOfDay
   };
 
   global.Utils = Utils;

@@ -311,6 +311,22 @@
           </div>
         </div>
 
+          <div class="detail-section">
+            <h4>Automatic snapshots</h4>
+            <div id="backupList"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>📱 Move my planner to another device</span></div>
+          <p class="muted small" style="margin-top:0">Switching phones, browsers, or computers? Make a transfer code here, then paste it into Momentum on the other device. <strong>The code contains ALL of your data</strong> &mdash; treat it like a password and don't share it. Importing replaces everything on this device (an automatic snapshot of what was here is kept first).</p>
+          <div class="row-wrap">
+            <button class="btn" id="transferExport">📤 Create transfer code</button>
+            <button class="btn" id="transferImport">📥 Import a code from my other device</button>
+          </div>
+          <textarea class="input" id="transferCode" rows="4" style="margin-top:10px;font-family:monospace;font-size:12px;word-break:break-all" placeholder="1. On your other device: Settings &rarr; Create transfer code.   2. Copy the whole code.   3. Paste it here and click Import."></textarea>
+        </div>
+
         <div class="card">
           <div class="card-title"><span>🗑️ Trash — protection against accidental deletion</span></div>
           <div id="trashList"></div>
@@ -461,6 +477,43 @@
       };
       reader.readAsText(file);
       fileInput.value = '';
+    });
+
+    /* transfer code: move your planner between devices (no server needed) */
+    const transferBox = host.querySelector('#transferCode');
+    host.querySelector('#transferExport').addEventListener('click', () => {
+      try {
+        const code = Utils.encodeTransferCode(Store.get());
+        transferBox.value = code;
+        transferBox.focus();
+        transferBox.select();
+        const kb = Math.max(1, Math.round(code.length / 1024));
+        UI.toast('success', 'Transfer code created (about ' + kb + ' KB of text)', 'Copy it now with Cmd+C (Ctrl+C on Windows) and paste it into Momentum on your other device.');
+      } catch (err) {
+        UI.toast('danger', 'Could not create transfer code', String((err && err.message) || err));
+      }
+    });
+    host.querySelector('#transferImport').addEventListener('click', async () => {
+      const code = (transferBox.value || '').trim();
+      const data = Utils.decodeTransferCode(code);
+      if (!data) {
+        UI.toast('danger', 'That code is not valid', 'Paste the complete code from your other device. It starts with MOMENTUM1.');
+        return;
+      }
+      const ok = await UI.confirmDialog({
+        title: 'Replace everything on this device?',
+        message: 'The code contains ' + data.tasks.length + ' tasks, ' + data.notes.length + ' notes and ' + data.classes.length + ' classes. Importing replaces ALL data on this device with the code contents. A snapshot of what is here now is kept automatically.',
+        confirmLabel: 'Import & replace',
+        danger: true
+      });
+      if (!ok) return;
+      const saved = Store.replaceState(data);
+      if (!saved) {
+        UI.toast('danger', 'Import failed', 'Could not save: storage is full or unavailable. Nothing was changed.');
+        return;
+      }
+      transferBox.value = '';
+      UI.toast('success', 'Planner imported', 'Your data from the other device is now on this one.');
     });
 
     /* snapshots */

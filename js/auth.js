@@ -7,6 +7,9 @@
   const SESSION_KEY = 'momentum.session.v1';
   const LAST_KEY = 'momentum.lastLogin.v1';
   const DATA_BASE = 'momentum.data.v1';
+  /* v2.11.0: hashing was raised from 250 to 50,000 rounds. Old profiles are
+     transparently upgraded the next time they sign in successfully. */
+  const HASH_ROUNDS = 50000;
   const BACKUP_BASE = 'momentum.backups.v1';
 
   /* Salted iterated hash — casual lock-screen protection, not bank-grade security. */
@@ -14,7 +17,7 @@
     let h1 = 0xdeadbeef ^ salt.length;
     let h2 = 0x41c6ce57 ^ String(pw).length;
     const s = salt + '::' + pw + '::' + salt;
-    for (let r = 0; r < 250; r++) {
+    for (let r = 0; r < HASH_ROUNDS; r++) {
       for (let i = 0; i < s.length; i++) {
         const ch = s.charCodeAt(i);
         h1 = Math.imul(h1 ^ ch, 2654435761);
@@ -81,7 +84,7 @@
     const e = validateEmail(fields.email, list);
     if (e.error) return e;
     const password = fields.password;
-    if (!password || String(password).length < 4) return { error: 'Password must be at least 4 characters.' };
+    if (!password || String(password).length < 8) return { error: 'Password must be at least 8 characters.' };
     const salt = Utils.uid('s');
     const p = {
       id: Utils.uid('prof'),
@@ -91,6 +94,7 @@
       icon: fields.icon || '🙂',
       salt,
       passHash: hash(String(password), salt),
+      rounds: HASH_ROUNDS,
       fresh: true,
       createdAt: new Date().toISOString()
     };
@@ -120,6 +124,15 @@
     const p = findAccount(idOr);
     if (!p) return false;
     if (p.passHash && hash(String(password || ''), p.salt) !== p.passHash) return false;
+    /* Legacy profile (old 250-round hash): silently upgrade it now that we
+       know the password is correct. */
+    if (p.passHash && (!p.rounds || p.rounds < HASH_ROUNDS)) {
+      p.rounds = HASH_ROUNDS;
+      p.passHash = hash(String(password || ''), p.salt);
+      const list = loadProfiles();
+      const lp = list.find(x => x.id === p.id);
+      if (lp) { lp.rounds = p.rounds; lp.passHash = p.passHash; saveProfiles(list); }
+    }
     try {
       global.localStorage.setItem(SESSION_KEY, JSON.stringify({ profileId: p.id, at: Date.now() }));
       global.localStorage.setItem(LAST_KEY, p.username || p.email || '');
@@ -158,11 +171,13 @@
     const p = list.find(x => x.id === id);
     if (!p) return { error: 'Profile not found.' };
     if (p.passHash && hash(String(currentPw || ''), p.salt) !== p.passHash) return { error: 'Current password is incorrect.' };
-    if (newPw && String(newPw).length < 4) return { error: 'New password must be at least 4 characters — or leave empty for no password.' };
+    if (newPw && String(newPw).length < 8) return { error: 'New password must be at least 8 characters — or leave empty for no password.' };
     if (newPw) {
       p.salt = Utils.uid('s');
       p.passHash = hash(String(newPw), p.salt);
+      p.rounds = HASH_ROUNDS;
     } else {
+      p.rounds = null;
       p.salt = null;
       p.passHash = null;
     }
@@ -203,9 +218,10 @@
     } else if (hash(normAnswer(answer), p.recoverySalt) !== p.recoveryAHash) {
       return { error: 'That answer is not correct — try again.' };
     }
-    if (!newPw || String(newPw).length < 4) return { error: 'New password must be at least 4 characters.' };
+    if (!newPw || String(newPw).length < 8) return { error: 'New password must be at least 8 characters.' };
     p.salt = Utils.uid('s');
     p.passHash = hash(String(newPw), p.salt);
+    p.rounds = HASH_ROUNDS;
     if (!saveProfiles(list)) return { error: 'Could not save — your browser is blocking storage.' };
     return { ok: true, username: p.username };
   }
@@ -270,7 +286,7 @@
 
   const Auth = {
     PROFILES_KEY, SESSION_KEY, LAST_KEY, DATA_BASE, BACKUP_BASE,
-    hash, profiles, sessionProfile, createProfile, findAccount, completeProfile, login, logout, lastLogin,
+    hash, HASH_ROUNDS, profiles, sessionProfile, createProfile, findAccount, completeProfile, login, logout, lastLogin,
     setPassword, deleteProfile, markKeepSample, migrateLegacy, hasLegacy, USERNAME_RE, EMAIL_RE,
     recoveryInfo, resetPassword, setRecovery
   };

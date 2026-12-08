@@ -79,8 +79,8 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.10.8');
-    expect(Store.get().settings.lastVersion).toBe('2.10.8');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.11.0');
+    expect(Store.get().settings.lastVersion).toBe('2.11.0');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
     expect(document.querySelectorAll('.nav-item').length).toBe(12);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
@@ -106,9 +106,9 @@ describe('app boot', () => {
   it('dashboard renders the school-portal layout: schedule panel, to-do, exams, dates, calendar', () => {
     expect(document.querySelector('.dash-grid')).toBeTruthy();
     expect(document.querySelectorAll('#dashPeriods .period-row').length).toBe(7);
-    expect(document.getElementById('dashPeriods').textContent).toContain('Mrs. Khichadia');
-    expect(document.getElementById('dashPeriods').textContent).toContain('Mrs. Pratt');
-    expect(document.getElementById('dashPeriods').textContent).toContain('Mrs. Kaplenko');
+    expect(document.getElementById('dashPeriods').textContent).toContain('Dr. Meadow');
+    expect(document.getElementById('dashPeriods').textContent).toContain('Coach Rivers');
+    expect(document.getElementById('dashPeriods').textContent).toContain('Mr. Whitaker');
     expect(document.getElementById('dashPeriods').textContent).toContain('Concert Orchestra');
     expect(document.getElementById('dashToday')).toBeTruthy();
     expect(document.getElementById('dashTests')).toBeTruthy();
@@ -123,8 +123,8 @@ describe('app boot', () => {
     expect(document.getElementById('topbarTitle').textContent).toBe('My classes');
     const host = document.getElementById('viewHost');
     expect(host.textContent).toContain('Science 6');
-    expect(host.textContent).toContain('Mrs. Khichadia');
-    expect(host.textContent).toContain('Room C 207');
+    expect(host.textContent).toContain('Dr. Meadow');
+    expect(host.textContent).toContain('Room 214');
     expect(host.textContent).toContain('Assignments & homework (1)');
     expect(host.textContent).toContain('Tests & quizzes (1)');
     expect(host.textContent).toContain('Science homework 1');
@@ -788,7 +788,7 @@ describe('AI tools', () => {
   });
 });
 
-describe('class & modal UI sync (v2.10.8)', () => {
+describe('class & modal UI sync (v2.11.0)', () => {
   it('creating a class from the editor shows it on the grid without a reload', () => {
     App.go('classes');
     const host = document.getElementById('viewHost');

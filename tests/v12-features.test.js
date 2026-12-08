@@ -212,7 +212,7 @@ describe('v2.12.0 Velocity speaking coach', () => {
   }, 20000);
 
   it('Velocity name and avatar are customizable from the practice card', () => {
-    App.go('study');
+    App.go('dashboard'); /* v2.13.0: practice moved to the homescreen */
     const host = document.getElementById('practiceCardHost');
     expect(host.querySelector('#practiceNew')).toBeTruthy();
     host.querySelector('.avatar-chip[data-a="\ud83e\udd16"]').click();
@@ -225,7 +225,7 @@ describe('v2.12.0 Velocity speaking coach', () => {
 
   it('the practice card lists sets with Flip / Quiz / Speak buttons', () => {
     Practice.saveSet(testSet());
-    App.go('study');
+    App.go('dashboard'); /* v2.13.0: practice moved to the homescreen */
     const host = document.getElementById('practiceCardHost');
     expect(host.textContent).toContain('Unit test words');
     expect(host.querySelector('[data-mode="flip"]')).toBeTruthy();

@@ -298,7 +298,6 @@
         <div class="stat"><span class="stat-label">Recalled today</span><span class="stat-value tone-green">${recentReview}</span><span class="stat-sub">cards reviewed</span></div>
       </div>
       ${renderReview()}
-      <div id="practiceCardHost" style="margin-bottom:16px"></div>
       <div class="grid grid-2" style="margin-bottom:16px">
         <div class="card" style="border-color:var(--accent)">
           <div class="card-title"><span>🎯 Your next study session</span></div>
@@ -349,9 +348,6 @@
         <div class="card-title"><span>📚 Your study library</span><span class="small muted">${allCards.length} cards · schedules update after each review</span></div>
         <div id="cardLibrary"></div>
       </div>`;
-
-    /* ---------- Practice mode (Velocity) ---------- */
-    if (global.Practice && global.PracticeUI) PracticeUI.renderCard(host.querySelector('#practiceCardHost'));
 
     const reviewDue = host.querySelector('#reviewDue');
     if (reviewDue) reviewDue.addEventListener('click', () => startReview(false));

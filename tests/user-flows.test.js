@@ -85,9 +85,9 @@ beforeAll(async () => { await sleep(30); });
 
 describe('user flows (v2.10.3 regressions)', () => {
   it('AI flashcards: generate → preview → Add N cards actually saves to the library', async () => {
-    App.go('dashboard');
+    App.go('study'); /* v2.13.0: the flashcard generator lives in Study Studio; practice moved to the dashboard */
     await sleep(30);
-    click(w.document.getElementById('dashFlashcards'));
+    click(w.document.getElementById('aiFlashcards'));
     await sleep(30);
     expect(w.document.querySelector('#fcSource'), 'flashcard modal opens from dashboard').toBeTruthy();
     const src = w.document.querySelector('#fcSource');

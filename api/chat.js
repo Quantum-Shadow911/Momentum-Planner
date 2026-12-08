@@ -113,6 +113,7 @@ export default async function handler(req, res) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 22_000);
   let lastStatus = 502;
+  let lastBody = '';
   try {
     for (let i = 0; i < candidates.length; i++) {
       const provider = candidates[i];
@@ -146,6 +147,10 @@ export default async function handler(req, res) {
 
       if (!response.ok) {
         lastStatus = response.status;
+        try {
+          const errText = await response.text();
+          if (typeof errText === 'string') lastBody = errText;
+        } catch (_) { /* body unreadable: keep going */ }
         console.error(provider.name + ' request failed with status', response.status);
         if ((response.status === 429 || response.status === 401 || response.status === 403) && !isLast) {
           continue; /* provider busy or key rejected: fail over */
@@ -162,7 +167,15 @@ export default async function handler(req, res) {
       return res.status(200).json({ reply: reply.trim().slice(0, 5000) });
     }
 
-    if (lastStatus === 429) return res.status(429).json({ error: 'The AI is busy right now. Wait a minute, then try again.' });
+    /* v2.12.1: OpenAI answers 429 BOTH when it is momentarily rate-limited
+       AND when the key's quota/billing is exhausted (insufficient_quota).
+       Those need very different messages for a student, so peek at the body. */
+    if (lastStatus === 429) {
+      if (/insufficient_quota|quota|billing|exceeded your current/i.test(lastBody)) {
+        return res.status(429).json({ error: 'The AI key has run out of free credit. Add a small amount of credit (or a payment method) at platform.openai.com, or add a GROQ_API_KEY instead, then redeploy.' });
+      }
+      return res.status(429).json({ error: 'The AI is busy right now. Wait a minute, then try again.' });
+    }
     if (lastStatus === 401 || lastStatus === 403) return res.status(502).json({ error: 'The AI key was rejected. Check the key in Vercel and redeploy.' });
     return res.status(502).json({ error: 'The AI could not answer right now. Please try again.' });
   } finally {

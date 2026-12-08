@@ -306,6 +306,35 @@ describe('v2.12.0 AI API layer', () => {
     expect(calls[0].url).toContain('api.groq.com');
   });
 
+  it('fails over from a rate-limited Groq to the OpenAI key', async () => {
+    process.env.GROQ_API_KEY = 'groq-key';
+    process.env.OPENAI_API_KEY = 'test-openai-key';
+    const calls = [];
+    global.fetch = vi.fn(async (url) => {
+      calls.push({ url });
+      if (String(url).includes('groq')) {
+        return { ok: false, status: 429, text: async () => '{"error":"rate limit exceeded"}' };
+      }
+      return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'saved by failover' } }] }) };
+    });
+    const res = fakeRes();
+    await chat(fakeReq({ messages: [{ role: 'user', content: 'hi' }] }), res);
+    expect(res.out.status).toBe(200);
+    expect(res.out.body.reply).toBe('saved by failover');
+    expect(calls.length).toBe(2);
+    expect(calls[0].url).toContain('api.groq.com');
+    expect(calls[1].url).toContain('api.openai.com');
+  });
+
+  it('explains an out-of-credit OpenAI key instead of pretending the AI is busy', async () => {
+    process.env.OPENAI_API_KEY = 'test-openai-key';
+    global.fetch = vi.fn(async () => ({ ok: false, status: 429, text: async () => '{"error":{"type":"insufficient_quota","message":"You exceeded your current quota, please check your plan and billing details."}}' }));
+    const res = fakeRes();
+    await chat(fakeReq({ messages: [{ role: 'user', content: 'hi' }] }), res);
+    expect(res.out.status).toBe(429);
+    expect(res.out.body.error).toContain('credit');
+  });
+
   it('returns 503 when neither key is configured', async () => {
     global.fetch = vi.fn();
     const res = fakeRes();

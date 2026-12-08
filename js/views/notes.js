@@ -23,6 +23,7 @@
     const d = document.createElement('div');
     d.innerHTML = String(html || '');
     d.querySelectorAll('.doc-pagebreak').forEach(pb => pb.replaceWith(document.createTextNode('\n\u2014\u2014 page break \u2014\u2014\n')));
+    d.querySelectorAll('br').forEach(br => br.replaceWith(document.createTextNode('\n')));
     return d.textContent || '';
   }
 
@@ -39,6 +40,78 @@
     const hrs = Math.round(mins / 60);
     if (hrs < 24) return hrs + 'h ago';
     return Utils.fmtDateSmart(iso.slice(0, 10));
+  }
+
+  /* ---------- writing coach: glows & grows ---------- */
+  function gradePrompt(text) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    return 'You are a kind writing teacher for a middle-school student. Grade the writing below. Reply with ONLY JSON: {"score":"a short grade like 8/10 or B+","glows":["2-3 specific good things, quoting the student\u2019s own words"],"grows":["2-4 specific, concrete things to improve, with examples from the text"]}. Be encouraging but honest.\n\nWriting:\n' + clean.slice(0, 1400);
+  }
+
+  function parseGrade(reply) {
+    const m = String(reply || '').match(/\{[\s\S]*\}/);
+    if (!m) return null;
+    let j;
+    try { j = JSON.parse(m[0]); } catch (e) { return null; }
+    if (!j || typeof j !== 'object') return null;
+    const list = v => Array.isArray(v) ? v.map(x => String(x).trim()).filter(Boolean).slice(0, 5) : [];
+    const glows = list(j.glows);
+    const grows = list(j.grows);
+    if (!glows.length && !grows.length) return null;
+    return { score: String(j.score || '').slice(0, 24), glows, grows, offline: false };
+  }
+
+  function offlineGrade(text) {
+    const clean = String(text || '');
+    const report = (global.AI && AI.writingFeedback) ? AI.writingFeedback(clean) : { issues: [], wordCount: wordCount(clean) };
+    const issues = report.issues || [];
+    const grows = issues.map(i => (i.title ? i.title + ' \u2014 ' : '') + i.detail).slice(0, 4);
+    const glows = [];
+    const words = report.wordCount || wordCount(clean);
+    if (words >= 60) glows.push('You wrote ' + words + ' words \u2014 you really developed your ideas.');
+    const sents = clean.split(/(?:[.!?])\s+/).filter(s => s.trim());
+    if (sents.length && sents.every(s => /^[A-Z"\u201c]/.test(s.trim()))) glows.push('Every sentence starts with a capital letter.');
+    if (!issues.some(i => /punctuation/i.test(i.title))) glows.push('Your sentences end with the right punctuation.');
+    if (!glows.length) glows.push('You got your ideas down in complete sentences.');
+    const score = !issues.length ? 'Great' : issues.length <= 2 ? 'Good' : 'Keep going';
+    return { score, glows: glows.slice(0, 3), grows, offline: true };
+  }
+
+  async function openGrader(title, text) {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim();
+    if (wordCount(clean) < 20) {
+      UI.toast('warning', 'Write a bit more first', 'The writing coach needs at least a few sentences to give real glows and grows.');
+      return;
+    }
+    const canAsk = global.Assistant && Assistant.raw;
+    const spinner = document.createElement('div');
+    spinner.innerHTML = '<p class="muted small" style="margin:0 0 8px">\u23f3 ' + (canAsk ? 'Reading your writing\u2026' : 'Checking your writing\u2026') + '</p>';
+    UI.openModal({
+      title: '\u2728 Writing coach' + (title ? ' \u2014 ' + H(title) : ''),
+      body: spinner,
+      buttons: [{ label: 'Cancel', class: 'btn-ghost', onClick: () => UI.closeModal() }]
+    });
+    let grade = null;
+    if (canAsk) {
+      try { grade = parseGrade(await Assistant.raw(gradePrompt(clean))); } catch (e) { grade = null; }
+    }
+    if (!grade) grade = offlineGrade(clean);
+    const li = arr => arr.map(x => '<li style="margin:4px 0">' + H(x) + '</li>').join('');
+    const result = document.createElement('div');
+    result.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <span class="badge" style="background:var(--accent-soft);color:var(--accent);font-size:15px;padding:4px 12px">${H(grade.score || 'Graded')}${grade.offline ? ' \u00b7 offline check' : ''}</span>
+        <span class="muted small">${wordCount(clean)} words</span>
+      </div>
+      <div class="detail-section"><h4>\u2705 Glows \u2014 what you did well</h4><ul style="margin:0;padding-left:18px;color:var(--text-2);line-height:1.6">${li(grade.glows)}</ul></div>
+      <div class="detail-section"><h4>\ud83c\udf31 Grows \u2014 what to improve</h4><ul style="margin:0;padding-left:18px;color:var(--text-2);line-height:1.6">${li(grade.grows.length ? grade.grows : ['Keep writing \u2014 the more you draft, the more specific the feedback gets.'])}</ul></div>
+      ${grade.offline ? '<p class="muted small" style="margin:0">The AI isn\u2019t reachable right now, so this is the built-in writing check. Try again later for fuller coaching.</p>' : ''}`;
+    UI.openModal({
+      title: '\u2728 Writing coach' + (title ? ' \u2014 ' + H(title) : ''),
+      large: true,
+      body: result,
+      buttons: [{ label: 'Close', class: 'btn-primary', onClick: () => UI.closeModal() }]
+    });
   }
 
   /* ---------- editor ---------- */
@@ -74,6 +147,7 @@
         <label class="tbtn tcolor" title="Highlight">\ud83d\udd8d\ufe0f<input type="color" id="docHilite" value="#fef08a"></label>
         <button type="button" class="tbtn" data-cmd="insertUnorderedList" title="Bullet list">\u2022\u2009\u2630</button>
         <button type="button" class="tbtn" data-cmd="insertOrderedList" title="Numbered list">1.</button>
+        <button type="button" class="tbtn" id="docGrade" title="AI writing coach: glows & grows">\u2728 Grade</button>
         <button type="button" class="tbtn" id="docLink" title="Insert a link">\ud83d\udd17 Link</button>
         <button type="button" class="tbtn" id="docPageBreak" title="Insert a page break">\ud83d\udcc4 Page break</button>
         <button type="button" class="tbtn" data-cmd="removeFormat" title="Clear formatting">\u2715\u1d3d</button>
@@ -98,6 +172,34 @@
     let savedId = base.id || null;
     let closed = false;
     const editor = () => body.querySelector('#docBody');
+
+    /* The toolbar lives outside the editor, so clicking it can drop the text
+       selection — which made font size / color silently do nothing. Save the
+       selection when the toolbar is touched and put it back before formatting. */
+    let savedRange = null;
+    function saveSel() {
+      try {
+        const sel = document.getSelection();
+        if (sel && sel.rangeCount && editor().contains(sel.anchorNode)) savedRange = sel.getRangeAt(0).cloneRange();
+      } catch (e) { /* best effort */ }
+    }
+    function restoreSel() {
+      editor().focus();
+      try {
+        const sel = document.getSelection();
+        if (savedRange && sel) { sel.removeAllRanges(); sel.addRange(savedRange); }
+      } catch (e) { /* best effort */ }
+    }
+    function upgradeFontTags() {
+      const map = { 1: 'x-small', 2: 'small', 3: 'medium', 4: 'large', 5: 'x-large', 6: 'xx-large', 7: 'xxx-large' };
+      editor().querySelectorAll('font[size]').forEach(f => {
+        const span = document.createElement('span');
+        span.style.fontSize = map[f.getAttribute('size')] || 'medium';
+        span.innerHTML = f.innerHTML;
+        f.replaceWith(span);
+      });
+    }
+    try { if (typeof document.execCommand === 'function') document.execCommand('styleWithCSS', false, true); } catch (e) { /* older engines */ }
 
     function collect() {
       return {
@@ -131,29 +233,32 @@
 
     /* formatting toolbar */
     body.querySelector('#docToolbar').addEventListener('mousedown', e => {
-      /* keep the text selection alive when clicking toolbar buttons */
-      if (e.target.closest('button, select, input')) e.preventDefault();
+      /* keep the text selection alive when clicking toolbar buttons — but
+         still let the size dropdown and color pickers open */
+      saveSel();
+      if (e.target.closest('button')) e.preventDefault();
     });
     body.querySelector('#docToolbar').addEventListener('click', e => {
       const btn = e.target.closest('[data-cmd]');
       if (!btn) return;
-      editor().focus();
+      restoreSel();
       exec(btn.dataset.cmd);
       scheduleSave();
     });
     body.querySelector('#docFontSize').addEventListener('change', e => {
-      editor().focus();
+      restoreSel();
       exec('fontSize', e.target.value);
+      upgradeFontTags();
       e.target.value = '3';
       scheduleSave();
     });
     body.querySelector('#docColor').addEventListener('input', e => {
-      editor().focus();
+      restoreSel();
       exec('foreColor', e.target.value);
       scheduleSave();
     });
     body.querySelector('#docHilite').addEventListener('input', e => {
-      editor().focus();
+      restoreSel();
       exec('hiliteColor', e.target.value);
       scheduleSave();
     });
@@ -166,6 +271,10 @@
         editor().insertAdjacentHTML('beforeend', `<a href="${H(url)}">${H(url)}</a>`);
       }
       scheduleSave();
+    });
+    body.querySelector('#docGrade').addEventListener('click', () => {
+      doSave(true);
+      openGrader(body.querySelector('#docTitle').value, htmlToText(editor().innerHTML));
     });
     body.querySelector('#docPageBreak').addEventListener('click', () => {
       const PB = '<div class="doc-pagebreak" contenteditable="false"><span>Page break</span></div>';
@@ -284,6 +393,6 @@
   }
 
   global.Views = global.Views || {};
-  global.Views.notes = { title: 'Notes & docs', render, openEditor };
+  global.Views.notes = { title: 'Notes & docs', render, openEditor, gradePrompt, parseGrade, offlineGrade };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.Views.notes;
 })(typeof window !== 'undefined' ? window : globalThis);

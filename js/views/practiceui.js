@@ -269,6 +269,24 @@
     const coach = { name: Practice.velocityName(), avatar: Practice.velocityAvatar() };
     const canListen = speechSupported();
     let recognizing = false, rec = null;
+    const canTalk = typeof global.speechSynthesis !== 'undefined' && typeof global.SpeechSynthesisUtterance !== 'undefined';
+    let voiceOn = canTalk;
+
+    function speak(text) {
+      if (!voiceOn || !canTalk || !text) return;
+      try {
+        global.speechSynthesis.cancel();
+        const u = new global.SpeechSynthesisUtterance(String(text).replace(/\u{1F4A1}/gu, '').slice(0, 300));
+        u.rate = 0.95;
+        u.pitch = 1.05;
+        global.speechSynthesis.speak(u);
+      } catch (e) { /* speech is best-effort */ }
+    }
+    function coachSay(text) {
+      transcript.push({ who: 'ai', text });
+      renderTranscript();
+      speak(text);
+    }
 
     const body = document.createElement('div');
     body.innerHTML = `
@@ -279,6 +297,7 @@
           <div class="small muted" id="vProg"></div>
         </div>
         <span class="v-score" id="vScore"></span>
+        ${canTalk ? '<button class="icon-btn" id="vVoice" title="Turn Velocity\u2019s voice on or off">\ud83d\udd0a</button>' : ''}
       </div>
       <div class="v-transcript" id="vTranscript" aria-live="polite"></div>
       <div class="row-wrap" style="margin-top:10px">
@@ -286,7 +305,7 @@
         <input class="input grow" id="vType" placeholder="${canListen ? '\u2026or type your sentence here' : 'Type your sentence here'}" maxlength="400">
         <button class="btn" id="vSend">Send</button>
       </div>
-      ${canListen ? '' : `<div class="small muted" style="margin-top:6px">Your browser can\\u2019t listen (that\\u2019s Chrome/Edge/Safari magic) \\u2014 typing works exactly the same.</div>`}
+      ${canListen ? '' : `<div class="small muted" style="margin-top:6px">Your browser can\u2019t listen (that\u2019s Chrome/Edge/Safari magic) \u2014 typing works exactly the same.</div>`}
       <div id="vDone"></div>`;
 
     function renderTranscript() {
@@ -300,9 +319,8 @@
     }
     function askWord() {
       const w = words[idx];
-      transcript.push({ who: 'ai', text: Practice.questionFor(w, idx) });
       setProg();
-      renderTranscript();
+      coachSay(Practice.questionFor(w, idx));
     }
     function advance() {
       idx++; attempts = 0;
@@ -339,16 +357,20 @@
       renderTranscript();
       const w = words[idx];
       let verdict;
-      if (global.Assistant && Assistant.raw) {
+      if (!Practice.isFullSentence(said)) {
+        /* a bare word or a too-short answer: coach locally, no AI call needed */
+        verdict = Practice.localCheck(w.word, said, w.meaning);
+      } else if (global.Assistant && Assistant.raw) {
         try {
           const reply = await Assistant.raw(Practice.velocityPrompt(w.word, w.meaning, said, transcript.slice(0, -1)));
           verdict = Practice.parseVelocityVerdict(reply);
         } catch (e) { verdict = null; }
       }
-      if (!verdict) verdict = Practice.localCheck(w.word, said);
+      if (!verdict) verdict = Practice.localCheck(w.word, said, w.meaning);
       transcript.pop(); /* remove the Listening placeholder */
-      transcript.push({ who: 'ai', text: verdict.feedback || (verdict.verdict === 'correct' ? 'You used it correctly!' : 'Try again!') });
-      renderTranscript();
+      const tips = (verdict.tips || []).filter(Boolean);
+      const msg = (verdict.feedback || (verdict.verdict === 'correct' ? 'You used it correctly!' : 'Try again!')) + (tips.length ? '\n' + tips.map(t => '\ud83d\udca1 ' + t).join('\n') : '');
+      coachSay(msg);
       if (verdict.verdict === 'correct') {
         score++;
         results.push({ wordId: w.id, verdict: 'correct' });
@@ -357,9 +379,8 @@
         attempts++;
         if (attempts >= 2) {
           results.push({ wordId: w.id, verdict: 'try_again' });
-          if (w.meaning) transcript.push({ who: 'ai', text: 'No worries \u2014 \u201c' + w.word + '\u201d means: ' + w.meaning + ' We\\u2019ll come back to it.' });
-          else transcript.push({ who: 'ai', text: 'No worries \\u2014 on to the next word!' });
-          renderTranscript();
+          if (w.meaning) coachSay('No worries \u2014 \u201c' + w.word + '\u201d means: ' + w.meaning + ' We\u2019ll come back to it.');
+          else coachSay('No worries \u2014 on to the next word!');
           setTimeout(() => { if (!done) { busy = false; advance(); } }, 1800);
         } else {
           busy = false;
@@ -371,9 +392,21 @@
       if (!canListen) return;
       const micBtn = body.querySelector('#vMic');
       const SR = global.window.SpeechRecognition || global.window.webkitSpeechRecognition;
-      micBtn.addEventListener('click', () => {
+      micBtn.addEventListener('click', async () => {
         if (busy || done) return;
         if (recognizing) { try { rec.stop(); } catch (e) {} return; }
+        micBtn.disabled = true;
+        /* ask for microphone permission explicitly so the browser prompts reliably */
+        try {
+          if (global.navigator && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            stream.getTracks().forEach(t => t.stop());
+          }
+        } catch (e) {
+          micBtn.disabled = false;
+          UI.toast('warning', 'Microphone blocked', 'Allow microphone access for this site (padlock icon in the address bar), then try again \u2014 or type your sentence instead.');
+          return;
+        }
         try {
           rec = new SR();
           rec.lang = 'en-US';
@@ -386,19 +419,38 @@
             const said = ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript;
             if (said) handleAnswer(said);
           };
-          rec.onerror = () => { UI.toast('warning', 'Could not hear you', 'Check the microphone, or type your sentence instead.'); };
+          rec.onerror = ev => {
+            const code = ev && ev.error;
+            if (code === 'not-allowed' || code === 'service-not-allowed') UI.toast('warning', 'Microphone blocked', 'Allow microphone access for this site (padlock icon in the address bar), or type your sentence instead.');
+            else if (code === 'no-speech') UI.toast('info', 'I didn\u2019t hear anything', 'Tap Speak and try again, or type your sentence.');
+            else if (code === 'audio-capture') UI.toast('warning', 'No microphone found', 'Plug in a microphone, or type your sentence instead.');
+            else if (code === 'network') UI.toast('warning', 'Speech service unreachable', 'Speech recognition needs internet. Type your sentence instead \u2014 it works the same.');
+            else UI.toast('warning', 'Could not hear you', 'Check the microphone, or type your sentence instead.');
+          };
           rec.onend = () => {
             recognizing = false;
             micBtn.classList.remove('v-listening');
+            micBtn.disabled = false;
             micBtn.textContent = '\ud83c\udf99\ufe0f Speak';
           };
           rec.start();
         } catch (e) {
           recognizing = false;
+          micBtn.classList.remove('v-listening');
+          micBtn.disabled = false;
+          micBtn.textContent = '\ud83c\udf99\ufe0f Speak';
           UI.toast('warning', 'Microphone unavailable', 'Type your sentence instead \u2014 it works the same.');
         }
       });
     }
+
+    const vBtn = body.querySelector('#vVoice');
+    if (vBtn) vBtn.addEventListener('click', () => {
+      voiceOn = !voiceOn;
+      vBtn.textContent = voiceOn ? '\ud83d\udd0a' : '\ud83d\udd07';
+      if (!voiceOn && canTalk) { try { global.speechSynthesis.cancel(); } catch (e) {} }
+      else if (voiceOn) speak('Voice on! Let\u2019s keep going.');
+    });
 
     wireMic();
     body.querySelector('#vSend').addEventListener('click', () => {
@@ -419,7 +471,7 @@
       title: '\ud83c\udf99\ufe0f Speak with ' + coach.name,
       large: true,
       body,
-      buttons: [{ label: 'End session', class: 'btn-primary', onClick: () => { done = true; if (rec) { try { rec.stop(); } catch (e) {} } UI.closeModal(); } }]
+      buttons: [{ label: 'End session', class: 'btn-primary', onClick: () => { done = true; if (rec) { try { rec.stop(); } catch (e) {} } if (canTalk) { try { global.speechSynthesis.cancel(); } catch (e) {} } UI.closeModal(); } }]
     });
   }
 

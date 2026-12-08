@@ -637,6 +637,7 @@ html[data-theme="dark"] .nav-item.active { color: var(--accent-strong); box-shad
 .kanban-card.dragging { opacity: .45; transform: rotate(1.5deg); }
 .kanban-card .k-title { font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
 .kanban-card .k-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; align-items: center; }
+.kanban-card .k-actions { display: flex; justify-content: flex-end; gap: 4px; margin-top: 6px; }
 
 /* ---------- Projects & goals ---------- */
 .proj-card { display: flex; flex-direction: column; gap: 10px; }

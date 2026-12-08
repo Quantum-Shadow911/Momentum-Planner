@@ -1,21 +1,30 @@
-/* Momentum — Activities & Events: real events (practice, meetings, performances),
-   distinct from tasks. They appear in the calendar but are not to-do items. */
+/* Momentum — Activities & Events: real events (practice, meetings, performances)
+   and your own important dates, in one editable place. They appear in the
+   calendar but are not to-do items. */
 (function (global) {
   'use strict';
 
   function isActivity(e) { return e.kind !== 'key-date'; }
+  function kindBadge(e) {
+    return isActivity(e)
+      ? '<span class="badge" style="background:var(--green-soft);color:var(--green)">⭐ Event</span>'
+      : '<span class="badge" style="background:var(--accent-soft);color:var(--accent)">📌 Important date</span>';
+  }
 
   function render(host) {
     const state = Store.get();
     const today = Utils.todayStr();
-    const upcoming = Priority.upcomingEvents(state, 30).filter(isActivity);
-    const pastAll = state.events.filter(e => e.date < today && isActivity(e));
+    const upcoming = Priority.upcomingEvents(state, 30);
+    const pastAll = state.events.filter(e => e.date < today);
     const past = pastAll.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 10);
 
     host.innerHTML = `
       <div class="page-head">
-        <div><h2>Clubs &amp; events</h2><div class="sub">Keep track of practices, club meetings, and other plans.</div></div>
-        <button class="btn btn-primary" id="newEvent">＋ New event</button>
+        <div><h2>Clubs &amp; events</h2><div class="sub">Keep track of practices, club meetings, important dates, and other plans — everything here can be edited.</div></div>
+        <div class="row">
+          <button class="btn" id="newKeyDate">📌 Important date</button>
+          <button class="btn btn-primary" id="newEvent">＋ New event</button>
+        </div>
       </div>
       <div id="eventsBody"></div>
       ${past.length ? `<div class="detail-section" style="margin-top:24px">
@@ -23,10 +32,11 @@
         <div id="pastArea" style="margin-top:10px"></div></div>` : ''}
     `;
     host.querySelector('#newEvent').addEventListener('click', () => openEventEditor());
+    host.querySelector('#newKeyDate').addEventListener('click', () => openEventEditor(null, { kind: 'key-date' }));
 
     const body = host.querySelector('#eventsBody');
     if (!upcoming.length) {
-      body.innerHTML = `<div class="empty"><span class="empty-icon">⭐</span>No upcoming events in the next 30 days.<br>Add soccer practice, club meetings, appointments…</div>`;
+      body.innerHTML = `<div class="empty"><span class="empty-icon">⭐</span>No upcoming events or important dates in the next 30 days.<br>Add soccer practice, club meetings, picture day, appointments…</div>`;
     } else {
       let lastDate = null;
       upcoming.forEach(e => {
@@ -64,7 +74,7 @@
       <div class="task-main">
         <div class="task-title">${H(e.title)}</div>
         <div class="task-meta">
-          <span class="badge" style="background:var(--green-soft);color:var(--green)">⭐ Event</span>
+          ${kindBadge(e)}
           ${H(Priority.recurrenceLabel(e))}
           ${e.time ? `<span class="meta-txt">🕐 ${H(Utils.fmtTime(e.time))}${e.endTime ? '–' + H(Utils.fmtTime(e.endTime)) : ''}${dur ? ' (' + H(dur) + ')' : ''}</span>` : ''}
           ${e.location ? `<span class="meta-txt">📍 ${H(e.location)}</span>` : ''}

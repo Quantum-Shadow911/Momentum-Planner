@@ -52,6 +52,7 @@ await import('../js/views/exams.js');
 await import('../js/views/tasks.js');
 await import('../js/views/dates.js');
 await import('../js/views/daily.js');
+await import('../js/views/board.js');
 await import('../js/views/monthly.js');
 await import('../js/views/notes.js');
 await import('../js/views/agenda.js');
@@ -79,10 +80,10 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.13.0');
-    expect(Store.get().settings.lastVersion).toBe('2.13.0');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.14.0');
+    expect(Store.get().settings.lastVersion).toBe('2.14.0');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
-    expect(document.querySelectorAll('.nav-item').length).toBe(12);
+    expect(document.querySelectorAll('.nav-item').length).toBe(13);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
     expect(navViews).toContain('dates');
     expect(navViews).toContain('study');
@@ -202,14 +203,15 @@ describe('important dates page', () => {
 });
 
 describe('my important dates', () => {
-  it('adds, lists, edits and deletes custom important dates, kept separate from activities', async () => {
+  it('adds, lists, edits and deletes custom important dates, also editable in Clubs & events', async () => {
     const kd = Store.saveEvent({ title: 'Picture day', kind: 'key-date', date: Utils.addDays(Utils.todayStr(), 4), time: '09:00' });
     expect(kd.kind).toBe('key-date');
     App.go('dates');
     expect(document.getElementById('dtKeyDates').textContent).toContain('Picture day');
     expect(document.getElementById('addKeyDate')).toBeTruthy();
     App.go('activities');
-    expect(document.getElementById('eventsBody').textContent).not.toContain('Picture day');
+    expect(document.getElementById('eventsBody').textContent).toContain('Picture day');
+    expect(document.getElementById('eventsBody').textContent).toContain('Important date');
     App.go('dashboard');
     expect(document.getElementById('dashUpcoming').textContent).toContain('Picture day');
     expect(document.getElementById('dashEvents').textContent).not.toContain('Picture day');

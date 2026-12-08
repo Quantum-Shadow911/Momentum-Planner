@@ -4,7 +4,7 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.10.7';
+  const APP_VERSION = '2.10.8';
 
   const NAV = [
     { section: 'Overview' },
@@ -535,7 +535,7 @@
     Store.subscribe(updateSaveStatus);
     if (global.Music) Store.subscribe(() => Music.syncSettings());
     Reminders.start();
-    if (global.Blocker) Blocker.start(); /* focus shield: schedules + overlay across all views */
+
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
       try { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); } catch (e) { /* not available */ }
     }

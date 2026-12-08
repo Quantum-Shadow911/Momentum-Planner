@@ -52,7 +52,6 @@ await import('../js/ai.js');
 await import('../js/timer.js');
 await import('../js/charts.js');
 await import('../js/reminders.js');
-await import('../js/blocker.js');
 await import('../js/ui.js');
 await import('../js/assistant.js');
 await import('../js/views/dashboard.js');
@@ -68,7 +67,7 @@ await import('../js/views/agenda.js');
 await import('../js/views/analytics.js');
 await import('../js/views/study.js');
 await import('../js/views/settings.js');
-for (const k of ['Utils', 'H', 'Storage', 'Store', 'Priority', 'Planner', 'AI', 'Timer', 'Charts', 'Reminders', 'Blocker', 'UI', 'Assistant', 'Views']) {
+for (const k of ['Utils', 'H', 'Storage', 'Store', 'Priority', 'Planner', 'AI', 'Timer', 'Charts', 'Reminders', 'UI', 'Assistant', 'Views']) {
   globalThis[k] = dom.window[k];
 }
 await import('../js/app.js');
@@ -158,30 +157,7 @@ describe('user flows (v2.10.3 regressions)', () => {
     expect(Store.get().notes.length, 'doc deleted from inside editor').toBe(0);
   });
 
-  it('Focus Shield: overlay raises INSTANTLY on a timed block (no tick delay), copy button exists', async () => {
-    Blocker.addSite('tiktok.com');
-    App.go('study');
-    await sleep(30);
-    expect(w.document.getElementById('blockerCopy'), 'copy-my-sites button in the card').toBeTruthy();
-    expect(document.querySelector('.shield-overlay')).toBeNull();
-    Blocker.blockFor(2);
-    expect(document.querySelector('.shield-overlay'), 'shield overlay appears immediately').toBeTruthy();
-    expect(document.getElementById('shieldCopy'), 'copy button inside the overlay').toBeTruthy();
-    Blocker.stop();
-    expect(document.querySelector('.shield-overlay')).toBeNull();
-  });
 
-  it('Example packs: one tap fills the list; addPack dedupes', () => {
-    App.go('study');
-    expect(w.document.querySelector('[data-pack="social"]'), 'pack buttons render').toBeTruthy();
-    expect(w.document.getElementById('lockIn'), 'Lock-in button renders').toBeTruthy();
-    const before = Blocker.status().sites.length;
-    const added = Blocker.addPack('social');
-    expect(added, 'adds the sites not already present').toBe(7 - Math.min(before, 1)); /* tiktok.com may pre-exist from an earlier test */
-    expect(Blocker.status().sites).toContain('tiktok.com');
-    expect(Blocker.addPack('social')).toBe(0); /* no duplicates */
-    expect(Blocker.EXAMPLE_PACKS.everything.length).toBeGreaterThanOrEqual(14);
-  });
 
   it('no runtime errors during any flow', () => {
     expect(errors, JSON.stringify(errors, null, 2)).toEqual([]);

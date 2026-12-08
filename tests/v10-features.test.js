@@ -44,7 +44,6 @@ await import('../js/ai.js');
 await import('../js/timer.js');
 await import('../js/charts.js');
 await import('../js/reminders.js');
-await import('../js/blocker.js');
 await import('../js/ui.js');
 await import('../js/views/dashboard.js');
 await import('../js/views/classes.js');
@@ -60,7 +59,7 @@ await import('../js/views/analytics.js');
 await import('../js/views/study.js');
 await import('../js/views/settings.js');
 
-for (const k of ['Utils', 'H', 'Storage', 'Store', 'Priority', 'Planner', 'AI', 'Timer', 'Charts', 'Reminders', 'Blocker', 'UI', 'Views']) {
+for (const k of ['Utils', 'H', 'Storage', 'Store', 'Priority', 'Planner', 'AI', 'Timer', 'Charts', 'Reminders', 'UI', 'Views']) {
   globalThis[k] = dom.window[k];
 }
 await import('../js/app.js');
@@ -69,28 +68,7 @@ globalThis.App = dom.window.App;
 const App = dom.window.App; const Store = dom.window.Store; const UI = dom.window.UI; const Views = dom.window.Views;
 
 describe('v2.10.0 features', () => {
-  it('focus shield: cleans sites, timed blocks activate and expire, schedules normalize', () => {
-    expect(Blocker.addSite('  https://www.TikTok.com/foryou ')).toBe('tiktok.com');
-    expect(Blocker.addSite('tiktok.com')).toBe('tiktok.com'); /* no duplicates */
-    Blocker.addSite('youtube.com');
-    const b = Store.get().settings.blocker;
-    expect(b.sites).toEqual(['tiktok.com', 'youtube.com']);
-    Blocker.blockFor(30);
-    expect(Blocker.status().active).toBe(true);
-    expect(Blocker.status().timedLeft).toBeGreaterThan(28);
-    Blocker.stop();
-    expect(Blocker.status().active).toBe(false);
-    /* repeating schedule: Mon 19:00-21:00 */
-    const sched = Blocker.addSchedule([1], '19:00', '21:00');
-    expect(sched).toBeTruthy();
-    const st2 = Store.get().settings.blocker.schedules;
-    expect(st2.length).toBe(1);
-    expect(st2[0].days).toEqual([1]);
-    Blocker.removeSchedule(st2[0].id);
-    expect(Store.get().settings.blocker.schedules.length).toBe(0);
-    Blocker.removeSite('tiktok.com');
-    Blocker.removeSite('youtube.com');
-  });
+
 
   it('notes & docs: create, autosave via saveNote, pin, and render', () => {
     App.go('notes');

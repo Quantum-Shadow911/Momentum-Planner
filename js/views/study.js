@@ -261,7 +261,7 @@
     wireTick();
     const state = Store.get(), allCards = cards(), due = dueCards();
     const st = Timer.status();
-    const shield = (global.Blocker ? Blocker.status() : { active: false, sites: [], timedLeft: 0, schedule: null, siteCount: 0 });
+
     const tasks = state.tasks.filter(t => t.status !== 'completed');
     const essentials = state.settings.studyEssentials || {};
     const readyCount = ESSENTIALS.filter(item => essentials[item.id]).length;
@@ -341,61 +341,6 @@
             <div class="review-sect"><strong>Try to remember first</strong><div class="small muted">Close your notes and say what you know.</div></div>
             <div class="review-sect"><strong>Take a short break</strong><div class="small muted">Stand up, stretch, and rest your eyes.</div></div>
             <div class="review-sect"><strong>Write down questions</strong><div class="small muted">A question is a great next step when you feel stuck.</div></div>
-          </div>
-        </div>
-      </div>
-      <div class="card" style="margin-bottom:16px" id="blockerCard">
-        <div class="card-title"><span>🛡️ Website blocker (Focus Shield)</span><span class="small muted" id="blockerStatus"></span></div>
-        <div class="grid grid-2" style="gap:14px">
-          <div>
-            <label class="small muted" for="blockerSite">Sites to block while you study</label>
-            <div class="row" style="margin:6px 0"><input class="input" id="blockerSite" placeholder="e.g. tiktok.com" maxlength="200" style="flex:1"><button class="btn btn-primary btn-sm" id="blockerAdd">Block</button></div>
-            <div id="blockerSites" class="row-wrap" style="gap:6px"></div>
-            <div class="review-sect" style="margin-top:12px">
-              <strong>⚡ One-tap example packs</strong>
-              <div class="row-wrap" style="margin-top:6px">
-                <button class="btn btn-sm" data-pack="social" type="button">😂 Social</button>
-                <button class="btn btn-sm" data-pack="video" type="button">📺 Video</button>
-                <button class="btn btn-sm" data-pack="games" type="button">🎮 Games</button>
-                <button class="btn btn-sm" data-pack="everything" type="button">🔥 The works</button>
-              </div>
-              <div class="small muted" style="margin-top:4px">Instantly fills the list with the usual suspects — click any chip above to remove it.</div>
-            </div>
-            <div class="row-wrap" style="margin-top:12px">
-              <button class="btn btn-primary" id="lockIn" type="button">🚀 Lock in 25 min</button>
-              <span class="small muted">adds the full list + starts the shield + opens Screen Time for you</span>
-            </div>
-            <div class="row-wrap" style="margin-top:10px">
-              <span class="small muted">Or shield for:</span>
-              <button class="btn btn-sm" data-block="15">15 min</button>
-              <button class="btn btn-sm" data-block="30">30 min</button>
-              <button class="btn btn-sm" data-block="45">45 min</button>
-              <button class="btn btn-sm btn-primary" data-block="60">1 hour</button>
-              ${shield.active ? '<button class="btn btn-sm btn-ghost" id="blockerStop">Turn off</button>' : ''}
-            </div>
-            <div class="review-sect" style="margin-top:12px">
-              <strong>What the shield does 🛡️</strong>
-              <div class="small muted" style="margin-top:4px">When it's on, Momentum goes full-screen with a countdown and nags you when you come back after sneaking off. It can't reach into other apps though — no website can. To block TikTok &amp; co. on your whole device, use <strong>Screen Time</strong> on your device (Mac: System Settings → Screen Time → Content &amp; Privacy → Web Content → Limit Adult Websites · iPhone: Settings → Screen Time → Content Restrictions → Web Content → Limit Adult Websites). The 🚀 Lock in button below copies the list and opens System Settings for you — one-time setup, then it blocks for real forever.</div>
-              <button class="btn btn-sm" id="blockerCopy" type="button" style="margin-top:8px">📋 Copy my blocked sites</button>
-            </div>
-            <div class="review-sect" style="margin-top:12px">
-              <strong>🖥️ Want the real thing?</strong>
-              <div class="small muted" style="margin-top:4px">Our free <strong>Momentum Blocker</strong> browser extension shows a full-screen animated "🚫 Blocked by Momentum" page whenever you open a blocked site in Chrome or Edge — you type the URL and it's just blocked. It comes with the starter list pre-loaded.</div>
-              <a class="btn btn-sm btn-primary" style="margin-top:8px; text-decoration:none; display:inline-block" href="https://github.com/Quantum-Shadow911/Momentum-Planner/releases/latest" target="_blank" rel="noopener">Get the Momentum Blocker extension →</a>
-              <div class="small muted" style="margin-top:6px">Install: download <strong>Momentum-Blocker-Extension.zip</strong> → double-click to unzip → <code>chrome://extensions</code> → turn on Developer mode → <strong>Load unpacked</strong> → pick the unzipped folder. One-time, then it works on every new tab.</div>
-            </div>
-          </div>
-          <div>
-            <label class="small muted">Repeating schedule (auto-shield)</label>
-            <div class="row-wrap" style="margin:6px 0" id="blockerDow">${Utils.DOW_SHORT.map((d, i) => `<label class="check-row" style="margin:0"><input type="checkbox" data-dow="${i}"><span>${H(d)}</span></label>`).join('')}</div>
-            <div class="row" style="margin-bottom:8px">
-              <input class="input" type="time" id="blockerStart" style="flex:0 0 110px" value="19:00">
-              <span class="muted">to</span>
-              <input class="input" type="time" id="blockerEnd" style="flex:0 0 110px" value="21:00">
-              <button class="btn btn-sm btn-primary" id="blockerAddSched">Add</button>
-            </div>
-            <div id="blockerScheds"></div>
-            <div class="small muted" style="margin-top:10px">While the shield is on, Momentum covers itself with a full-screen reminder, and your sites are listed so you can add them to Screen Time for blocking in other apps too.</div>
           </div>
         </div>
       </div>
@@ -480,87 +425,6 @@
       Store.updateSettings({ studyEssentials: {} });
       UI.toast('info', 'Checklist reset', 'Your study space is ready to set up again.');
     });
-
-    /* ---------- Focus Shield wiring ---------- */
-    if (global.Blocker) {
-      const statusEl = host.querySelector('#blockerStatus');
-      if (statusEl) {
-        if (shield.timedLeft > 0) statusEl.textContent = '🛡️ ON — ' + shield.timedLeft + ' min left';
-        else if (shield.schedule) statusEl.textContent = '🛡️ ON until ' + shield.schedule.end;
-        else statusEl.textContent = shield.siteCount ? shield.siteCount + ' site' + (shield.siteCount === 1 ? '' : 's') + ' ready' : 'off';
-      }
-      const sitesHost = host.querySelector('#blockerSites');
-      if (sitesHost) {
-        if (!shield.sites.length) sitesHost.innerHTML = '<span class="muted small">No sites yet — add the ones that steal your focus.</span>';
-        else shield.sites.forEach(site => {
-          const chip = document.createElement('span');
-          chip.className = 'badge badge-overdue';
-          chip.style.cursor = 'pointer';
-          chip.title = 'Click to remove';
-          chip.textContent = '🚫 ' + site + ' ✕';
-          chip.addEventListener('click', () => { Blocker.removeSite(site); render(host); });
-          sitesHost.appendChild(chip);
-        });
-      }
-      const addBtn = host.querySelector('#blockerAdd');
-      if (addBtn) addBtn.addEventListener('click', () => {
-        const inp = host.querySelector('#blockerSite');
-        const site = Blocker.addSite(inp.value);
-        if (!site) { UI.toast('warning', 'Couldn\u2019t add that', 'Type a website like tiktok.com'); return; }
-        UI.toast('success', 'Added to shield', site);
-        render(host);
-      });
-      host.querySelectorAll('[data-block]').forEach(btn => btn.addEventListener('click', () => {
-        if (!shield.sites.length) { UI.toast('warning', 'Add at least one site first', 'Which site steals your focus?'); return; }
-        const mins = Blocker.blockFor(Number(btn.dataset.block));
-        UI.toast('success', '🛡️ Shield on for ' + mins + ' minutes', 'Momentum stays covered. For TikTok itself, paste your list into Screen Time.');
-        render(host);
-      }));
-      host.querySelectorAll('[data-pack]').forEach(btn => btn.addEventListener('click', () => {
-        const n = Blocker.addPack(btn.dataset.pack);
-        UI.toast(n ? 'success' : 'info', n ? n + ' sites added 🚫' : 'Already on your list', n ? 'Click any chip to remove a site you still need.' : 'These sites are already blocked.');
-        render(host);
-      }));
-      const lockIn = host.querySelector('#lockIn');
-      if (lockIn) lockIn.addEventListener('click', async () => {
-        if (!shield.sites.length) Blocker.addPack('everything');
-        Blocker.blockFor(25);
-        const copied = await Blocker.copySites();
-        Blocker.openSystemSettings();
-        UI.toast('success', '🚀 Locked in for 25 minutes', (copied ? 'List copied — ' : '') + 'System Settings opened: Screen Time → Content &amp; Privacy → Web Content → Limit Adult Websites, then paste. One-time setup!');
-        render(host);
-      });
-      const copyBtn = host.querySelector('#blockerCopy');
-      if (copyBtn) copyBtn.addEventListener('click', async () => {
-        if (!shield.sites.length) { UI.toast('info', 'No sites to copy yet', 'Add the sites that steal your focus first.'); return; }
-        const ok = await Blocker.copySites();
-        UI.toast(ok ? 'success' : 'info', ok ? 'List copied 📋' : 'Copy it manually', ok ? 'Now paste it into Screen Time → Limit Adult Websites.' : 'Your sites are listed above — select and copy them.');
-      });
-      const stopBtn = host.querySelector('#blockerStop');
-      if (stopBtn) stopBtn.addEventListener('click', () => { Blocker.stop(); UI.toast('info', 'Shield off', ''); render(host); });
-      const addSched = host.querySelector('#blockerAddSched');
-      if (addSched) addSched.addEventListener('click', () => {
-        const days = [...host.querySelectorAll('#blockerDow input:checked')].map(x => Number(x.dataset.dow));
-        const start = host.querySelector('#blockerStart').value;
-        const end = host.querySelector('#blockerEnd').value;
-        const created = Blocker.addSchedule(days, start, end);
-        if (!created) { UI.toast('warning', 'Almost!', 'Pick at least one day and two different times.'); return; }
-        UI.toast('success', 'Schedule added', 'The shield turns on automatically.');
-        render(host);
-      });
-      const schedsHost = host.querySelector('#blockerScheds');
-      if (schedsHost) {
-        const scheds = ((Store.get().settings.blocker || {}).schedules) || [];
-        if (!scheds.length) schedsHost.innerHTML = '<span class="muted small">No repeating schedules yet.</span>';
-        else scheds.forEach(s => {
-          const row = document.createElement('div');
-          row.className = 'task-item';
-          row.innerHTML = `<div class="task-main"><div class="task-meta"><span class="meta-txt">🗓️ ${H(s.days.map(d => Utils.DOW_SHORT[d]).join(', '))}</span><span class="meta-txt">${H(Utils.fmtTime(s.start))}–${H(Utils.fmtTime(s.end))}</span></div></div><div class="task-actions"><button class="icon-btn" title="Remove">✕</button></div>`;
-          row.querySelector('button').addEventListener('click', () => { Blocker.removeSchedule(s.id); render(host); });
-          schedsHost.appendChild(row);
-        });
-      }
-    }
 
     /* ---------- AI flashcards ---------- */
     const aiBtn = host.querySelector('#aiFlashcards');

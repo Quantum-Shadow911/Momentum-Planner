@@ -351,8 +351,22 @@
             <label class="small muted" for="blockerSite">Sites to block while you study</label>
             <div class="row" style="margin:6px 0"><input class="input" id="blockerSite" placeholder="e.g. tiktok.com" maxlength="200" style="flex:1"><button class="btn btn-primary btn-sm" id="blockerAdd">Block</button></div>
             <div id="blockerSites" class="row-wrap" style="gap:6px"></div>
+            <div class="review-sect" style="margin-top:12px">
+              <strong>⚡ One-tap example packs</strong>
+              <div class="row-wrap" style="margin-top:6px">
+                <button class="btn btn-sm" data-pack="social" type="button">😂 Social</button>
+                <button class="btn btn-sm" data-pack="video" type="button">📺 Video</button>
+                <button class="btn btn-sm" data-pack="games" type="button">🎮 Games</button>
+                <button class="btn btn-sm" data-pack="everything" type="button">🔥 The works</button>
+              </div>
+              <div class="small muted" style="margin-top:4px">Instantly fills the list with the usual suspects — click any chip above to remove it.</div>
+            </div>
             <div class="row-wrap" style="margin-top:12px">
-              <span class="small muted">Shield for:</span>
+              <button class="btn btn-primary" id="lockIn" type="button">🚀 Lock in 25 min</button>
+              <span class="small muted">adds the full list + starts the shield + opens Screen Time for you</span>
+            </div>
+            <div class="row-wrap" style="margin-top:10px">
+              <span class="small muted">Or shield for:</span>
               <button class="btn btn-sm" data-block="15">15 min</button>
               <button class="btn btn-sm" data-block="30">30 min</button>
               <button class="btn btn-sm" data-block="45">45 min</button>
@@ -361,7 +375,7 @@
             </div>
             <div class="review-sect" style="margin-top:12px">
               <strong>What the shield does 🛡️</strong>
-              <div class="small muted" style="margin-top:4px">When it's on, Momentum goes full-screen with a countdown and nags you when you come back after sneaking off. It can't reach into other apps though — no website can. To block TikTok &amp; co. on your whole device, copy the list and add it to <strong>Screen Time</strong> (Mac: System Settings → Screen Time → Content &amp; Privacy → Web Content → Limit Adult Websites · iPhone: Settings → Screen Time → Content Restrictions → Web Content → Limit Adult Websites). It takes about a minute and blocks for real.</div>
+              <div class="small muted" style="margin-top:4px">When it's on, Momentum goes full-screen with a countdown and nags you when you come back after sneaking off. It can't reach into other apps though — no website can. To block TikTok &amp; co. on your whole device, use <strong>Screen Time</strong> on your device (Mac: System Settings → Screen Time → Content &amp; Privacy → Web Content → Limit Adult Websites · iPhone: Settings → Screen Time → Content Restrictions → Web Content → Limit Adult Websites). The 🚀 Lock in button below copies the list and opens System Settings for you — one-time setup, then it blocks for real forever.</div>
               <button class="btn btn-sm" id="blockerCopy" type="button" style="margin-top:8px">📋 Copy my blocked sites</button>
             </div>
           </div>
@@ -496,6 +510,20 @@
         UI.toast('success', '🛡️ Shield on for ' + mins + ' minutes', 'Momentum stays covered. For TikTok itself, paste your list into Screen Time.');
         render(host);
       }));
+      host.querySelectorAll('[data-pack]').forEach(btn => btn.addEventListener('click', () => {
+        const n = Blocker.addPack(btn.dataset.pack);
+        UI.toast(n ? 'success' : 'info', n ? n + ' sites added 🚫' : 'Already on your list', n ? 'Click any chip to remove a site you still need.' : 'These sites are already blocked.');
+        render(host);
+      }));
+      const lockIn = host.querySelector('#lockIn');
+      if (lockIn) lockIn.addEventListener('click', async () => {
+        if (!shield.sites.length) Blocker.addPack('everything');
+        Blocker.blockFor(25);
+        const copied = await Blocker.copySites();
+        Blocker.openSystemSettings();
+        UI.toast('success', '🚀 Locked in for 25 minutes', (copied ? 'List copied — ' : '') + 'System Settings opened: Screen Time → Content &amp; Privacy → Web Content → Limit Adult Websites, then paste. One-time setup!');
+        render(host);
+      });
       const copyBtn = host.querySelector('#blockerCopy');
       if (copyBtn) copyBtn.addEventListener('click', async () => {
         if (!shield.sites.length) { UI.toast('info', 'No sites to copy yet', 'Add the sites that steal your focus first.'); return; }

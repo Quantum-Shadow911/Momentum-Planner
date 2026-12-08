@@ -171,6 +171,18 @@ describe('user flows (v2.10.3 regressions)', () => {
     expect(document.querySelector('.shield-overlay')).toBeNull();
   });
 
+  it('Example packs: one tap fills the list; addPack dedupes', () => {
+    App.go('study');
+    expect(w.document.querySelector('[data-pack="social"]'), 'pack buttons render').toBeTruthy();
+    expect(w.document.getElementById('lockIn'), 'Lock-in button renders').toBeTruthy();
+    const before = Blocker.status().sites.length;
+    const added = Blocker.addPack('social');
+    expect(added, 'adds the sites not already present').toBe(7 - Math.min(before, 1)); /* tiktok.com may pre-exist from an earlier test */
+    expect(Blocker.status().sites).toContain('tiktok.com');
+    expect(Blocker.addPack('social')).toBe(0); /* no duplicates */
+    expect(Blocker.EXAMPLE_PACKS.everything.length).toBeGreaterThanOrEqual(14);
+  });
+
   it('no runtime errors during any flow', () => {
     expect(errors, JSON.stringify(errors, null, 2)).toEqual([]);
   });

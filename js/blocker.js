@@ -88,6 +88,34 @@
     Store.updateSettings({ blocker: { sites: b.sites || [], schedules, until: b.until || 0 } });
   }
 
+  /* Example packs — one tap fills the list with typical focus-stealers.
+     Every site can be removed by clicking its chip in Study Studio. */
+  const EXAMPLE_PACKS = {
+    social: ['tiktok.com', 'instagram.com', 'snapchat.com', 'x.com', 'twitter.com', 'facebook.com', 'reddit.com'],
+    video: ['youtube.com', 'netflix.com', 'twitch.tv', 'disneyplus.com'],
+    games: ['roblox.com', 'discord.com', 'steampowered.com', 'epicgames.com', 'chess.com'],
+    everything: [
+      'tiktok.com', 'instagram.com', 'snapchat.com', 'x.com', 'twitter.com', 'facebook.com', 'reddit.com',
+      'youtube.com', 'netflix.com', 'twitch.tv', 'disneyplus.com',
+      'roblox.com', 'discord.com', 'steampowered.com', 'epicgames.com', 'chess.com'
+    ]
+  };
+
+  function addSites(list) {
+    const before = (blocker().sites || []).length;
+    (list || []).forEach(s => addSite(s));
+    return (blocker().sites || []).length - before;
+  }
+
+  function addPack(key) { return addSites(EXAMPLE_PACKS[key] || []); }
+
+  /* Open the macOS Screen Time pane for the user (falls back to plain
+     System Settings on versions that don't recognize the pane id). */
+  function openSystemSettings() {
+    try { window.location.href = 'x-apple.systempreferences:com.apple.Screen-Time-Preferences'; return true; }
+    catch (e) { return false; }
+  }
+
   function removeOverlay() {
     if (overlayEl) { overlayEl.remove(); overlayEl = null; }
   }
@@ -203,7 +231,7 @@
 
   global.Blocker = {
     status, blockFor, stop, addSite, removeSite, addSchedule, removeSchedule,
-    start, ensureTicker, copySites, sitesText, _scheduleActiveNow: scheduleActiveNow
+    start, ensureTicker, copySites, sitesText, addSites, addPack, EXAMPLE_PACKS, openSystemSettings, _scheduleActiveNow: scheduleActiveNow
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.Blocker;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -82,7 +82,7 @@
           if (en.kind === 'work') {
             ev.className = 'cal-ev cal-ev-work';
             ev.title = 'Scheduled work day' + (Priority.recurrenceLabel(t) ? ' \u00b7 ' + Priority.recurrenceLabel(t) : '');
-            ev.innerHTML = `<span class="ev-time">✏️</span> ${H(t.title)}`;
+            ev.innerHTML = `<span class="ev-time">${t.startTime ? H(Utils.fmtTime(t.startTime)) : '✏️'}</span> ${H(t.title)}`;
           } else if (en.kind === 'repeat') {
             ev.className = 'cal-ev cal-ev-repeat';
             ev.title = Priority.recurrenceLabel(t) || 'Repeats';

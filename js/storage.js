@@ -112,6 +112,7 @@
       startDate: dateOrNull(t.startDate),
       dueDate: dateOrNull(t.dueDate),
       time: timeOrNull(t.time),
+      startTime: timeOrNull(t.startTime),
       durationMin: num(t.durationMin, 0),
       priority: PRIORITIES.includes(t.priority) ? t.priority : 'medium',
       categoryId: str(t.categoryId) || null,

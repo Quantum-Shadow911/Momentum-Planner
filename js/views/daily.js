@@ -7,8 +7,9 @@
   function render(host) {
     const state = Store.get();
     const items = Priority.allOn(state, currentDate);
-    const timed = items.filter(t => t.time);
-    const allDay = items.filter(t => !t.time);
+    const work = Priority.workOn(state, currentDate);
+    const timed = items.filter(t => t.time).concat(work.filter(t => t.startTime).map(t => Object.assign({}, t, { time: t.startTime })));
+    const allDay = items.filter(t => !t.time).concat(work.filter(t => !t.startTime));
     const evts = Priority.eventsOn(state, currentDate);
     const sessions = Priority.sessionsOn(state, currentDate);
     const timedSessions = sessions.filter(e => e.session.time);
@@ -187,6 +188,9 @@
             Store.addSession(t.id, { date: currentDate, time: hourKey, durationMin: 45, objective: 'Extra work' });
             UI.toast('success', 'Study session added', `“${t.title}” → ${Utils.fmtDate(currentDate)} ${Utils.fmtTime(hourKey)} · deadline unchanged`);
           }
+        } else if (t.startDate && t.dueDate !== currentDate) {
+          Store.saveTask({ ...t, startDate: currentDate, startTime: hourKey });
+          UI.toast('success', 'Work day moved', `\u201c${t.title}\u201d \u2192 work on ${Utils.fmtDate(currentDate)} at ${Utils.fmtTime(hourKey)}`);
         } else {
           Store.saveTask({ ...t, dueDate: currentDate, time: hourKey });
           UI.toast('success', 'Rescheduled', `“${t.title}” → ${Utils.fmtDate(currentDate)} ${Utils.fmtTime(hourKey)}`);

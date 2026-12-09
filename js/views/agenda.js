@@ -12,9 +12,10 @@
     for (let i = 0; i <= days; i++) {
       const d = Utils.addDays(today, i);
       const items = Priority.allOn(state, d);
-      if (items.length) groups.push({ date: d, items });
+      const work = Priority.workOn(state, d);
+      if (items.length || work.length) groups.push({ date: d, items, work });
     }
-    const undated = state.tasks.filter(t => t.status !== 'completed' && !t.dueDate)
+    const undated = state.tasks.filter(t => t.status !== 'completed' && !t.dueDate && !t.startDate)
       .sort((a, b) => Priority.score(b, state) - Priority.score(a, state));
 
     host.innerHTML = `
@@ -59,6 +60,7 @@
         list.appendChild(row);
       });
       g.items.forEach(t => list.appendChild(UI.taskItem(t)));
+      (g.work || []).forEach(t => list.appendChild(UI.taskItem(t)));
       body.appendChild(list);
     });
 

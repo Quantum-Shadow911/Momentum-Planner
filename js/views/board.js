@@ -152,6 +152,7 @@
       body: `
         <p class="muted small" style="margin:0 0 10px">\u201c${H(t.title)}\u201d${t.dueDate ? ` is due ${H(Utils.fmtDateSmart(t.dueDate))}` : ' has no due date yet'}. Pick the day you\u2019ll actually work on it${t.dueDate ? ' \u2014 before the deadline is usually best' : ''}.</p>
         <div class="field"><label>Day to work on it</label><input class="input" type="date" id="planDate" value="${H(current || (t.dueDate && t.dueDate > today ? Utils.addDays(t.dueDate, -1) : today))}"></div>
+        <div class="field"><label>Start time <span class="muted small">(optional)</span></label><input class="input" type="time" id="planTime" value="${H(t.startTime || '')}"></div>
         <div class="form-error" id="planError"></div>`,
       buttons: [
         { label: 'Cancel', class: 'btn-ghost', onClick: () => UI.closeModal() },
@@ -160,7 +161,7 @@
           onClick: () => {
             const date = document.getElementById('planDate').value;
             if (!date) { document.getElementById('planError').textContent = 'Please pick a day.'; return false; }
-            Store.saveTask(Object.assign({}, t, { startDate: date }));
+            Store.saveTask(Object.assign({}, t, { startDate: date, startTime: document.getElementById('planTime').value || null }));
             UI.toast('success', 'Day saved', `\u201c${t.title}\u201d \u2192 ${Utils.fmtDateSmart(date)}.`);
             UI.closeModal();
           }

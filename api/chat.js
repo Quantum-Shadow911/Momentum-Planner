@@ -28,6 +28,14 @@ function rateLimited(ip, now) {
   return entry.count > MAX_REQUESTS_PER_WINDOW;
 }
 
+/* v2.15.3: the provider's own error text (rate-limit detail, unknown model,
+   bad request) is the only clue for a failing AI call, so surface a short
+   sanitized slice of it to the student instead of a dead-end message. */
+function shortHint(text) {
+  const flat = String(text || '').replace(/\s+/g, ' ').trim();
+  return flat ? flat.slice(0, 160) : '';
+}
+
 function cleanMessages(value) {
   if (!Array.isArray(value) || value.length < 1 || value.length > 12) return null;
   const result = [];
@@ -124,57 +132,78 @@ export default async function handler(req, res) {
   const timeout = setTimeout(() => controller.abort(), 22_000);
   let lastStatus = 502;
   let lastBody = '';
+  let lastHint = '';
   try {
     for (let i = 0; i < candidates.length; i++) {
       const provider = candidates[i];
-      const isLast = i === candidates.length - 1;
-      let response;
-      try {
-        response = await fetch(provider.url, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${provider.key}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            model: provider.model,
-            messages: [
-              { role: 'system', content: SYSTEM_PROMPT },
-              ...messages
-            ],
-            max_tokens: maxTokens,
-            temperature: 0.4
-          }),
-          signal: controller.signal
-        });
-      } catch (error) {
-        if (error && error.name === 'AbortError') {
-          return res.status(504).json({ error: 'The AI took too long to answer. Please try again.' });
+      /* v2.15.3: Groq's gpt-oss models are reasoning models. At the default
+         reasoning effort they can spend the entire token budget "thinking"
+         and return an EMPTY reply - the study features' JSON arrays made this
+         near-certain, and it looked like a dead server to the student. Their
+         structured tasks don't need deep reasoning, so keep it low. */
+      const extra = /gpt-oss/i.test(provider.model) ? { reasoning_effort: 'low' } : {};
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const budget = attempt === 0 ? maxTokens : Math.min(maxTokens * 2, 4000);
+        let response;
+        try {
+          response = await fetch(provider.url, {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${provider.key}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              model: provider.model,
+              messages: [
+                { role: 'system', content: SYSTEM_PROMPT },
+                ...messages
+              ],
+              max_tokens: budget,
+              temperature: 0.4,
+              ...extra
+            }),
+            signal: controller.signal
+          });
+        } catch (error) {
+          if (error && error.name === 'AbortError') {
+            return res.status(504).json({ error: 'The AI took too long to answer. Please try again.' });
+          }
+          lastStatus = 502;
+          break; /* network error: try the next provider if there is one */
+        }
+
+        if (!response.ok) {
+          lastStatus = response.status;
+          try {
+            const errText = await response.text();
+            if (typeof errText === 'string') { lastBody = errText; lastHint = shortHint(errText); }
+          } catch (_) { /* body unreadable: keep going */ }
+          console.error(provider.name + ' request failed with status', response.status);
+          break; /* v2.15.3: any provider error now falls through to the next provider */
+        }
+
+        let data;
+        try {
+          data = await response.json();
+        } catch (_) {
+          lastStatus = 502;
+          break;
+        }
+        const choice = data && data.choices && data.choices[0];
+        const reply = choice && choice.message && choice.message.content;
+        const hasReply = typeof reply === 'string' && !!reply.trim();
+        if (attempt === 0 && choice && choice.finish_reason === 'length') {
+          continue; /* v2.15.3: the reply was cut off by the token cap (empty or broken JSON) - retry once with a bigger budget */
+        }
+        if (hasReply) {
+          return res.status(200).json({ reply: reply.trim().slice(0, 5000) });
         }
         lastStatus = 502;
-        continue; /* network error: try the next provider if there is one */
-      }
-
-      if (!response.ok) {
-        lastStatus = response.status;
-        try {
-          const errText = await response.text();
-          if (typeof errText === 'string') lastBody = errText;
-        } catch (_) { /* body unreadable: keep going */ }
-        console.error(provider.name + ' request failed with status', response.status);
-        if ((response.status === 429 || response.status === 401 || response.status === 403) && !isLast) {
-          continue; /* provider busy or key rejected: fail over */
-        }
+        lastHint = (choice && choice.message && typeof choice.message.reasoning === 'string' && choice.message.reasoning.trim())
+          ? 'the AI spent its whole answer budget thinking and wrote no reply; trying again usually works'
+          : 'the AI returned an empty reply';
         break;
       }
-
-      const data = await response.json();
-      const reply = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-      if (typeof reply !== 'string' || !reply.trim()) {
-        lastStatus = 502;
-        continue;
-      }
-      return res.status(200).json({ reply: reply.trim().slice(0, 5000) });
     }
 
     /* v2.12.1: OpenAI answers 429 BOTH when it is momentarily rate-limited
@@ -187,7 +216,7 @@ export default async function handler(req, res) {
       return res.status(429).json({ error: 'The AI is busy right now. Wait a minute, then try again.' });
     }
     if (lastStatus === 401 || lastStatus === 403) return res.status(502).json({ error: 'The AI key was rejected. Check the key in Vercel and redeploy.' });
-    return res.status(502).json({ error: 'The AI could not answer right now. Please try again.' });
+    return res.status(502).json({ error: 'The AI could not answer right now.' + (lastHint ? ' (' + lastHint + ')' : '') + ' Please try again.' });
   } finally {
     clearTimeout(timeout);
   }

@@ -112,6 +112,21 @@ describe('creating tasks', () => {
     expect(doc.querySelector('.modal [name="title"]')).toBeTruthy();
   });
 
+  it('custom repeat without a due date is created anyway and anchored to today', () => {
+    const before = Store.get().tasks.length;
+    dom.window.UI.openTaskEditor();
+    const m = name => doc.querySelector(`.modal [name="${name}"]`);
+    m('title').value = 'Custom repeat, no due date';
+    m('recurrenceType').value = 'custom';
+    m('recurrenceType').dispatchEvent(new dom.window.Event('change'));
+    m('recurrenceUnit').value = 'day';
+    btnByLabel(/Create task/).click();
+    expect(Store.get().tasks.length).toBe(before + 1);
+    const t = Store.get().tasks[Store.get().tasks.length - 1];
+    expect(t.recurrence.type).toBe('custom');
+    expect(t.dueDate).toBe(dom.window.Utils.todayStr());
+  });
+
   it('a thrown save error is shown in the editor instead of failing silently', () => {
     const before = Store.get().tasks.length;
     Store.saveTask = () => { throw new Error('QuotaExceededError'); };

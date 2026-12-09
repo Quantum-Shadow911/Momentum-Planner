@@ -530,7 +530,7 @@
       </div>
       <div class="field-row">
         <div class="field">
-          <label>Repeats</label>
+          <label>Repeats <span class="muted">(starts from the due date)</span></label>
           <select class="select" name="recurrenceType">
             ${Storage.RECURRENCE_TYPES.map(rt => `<option value="${rt}" ${base.recurrence.type === rt ? 'selected' : ''}>${{ none: 'Does not repeat', daily: 'Daily', weekdays: 'Every weekday (Mon–Fri)', weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly', custom: 'Custom…' }[rt]}</option>`).join('')}
           </select>
@@ -768,16 +768,18 @@
       err.textContent = '';
       const title = f('title').value.trim();
       if (!title) { err.textContent = 'Please give the task a title.'; return null; }
-      if (f('recurrenceType').value !== 'none' && !f('dueDate').value) {
-        err.textContent = 'Repeating tasks need a due date to anchor the schedule.';
-        return null;
+      let dueDate = f('dueDate').value || null;
+      if (f('recurrenceType').value !== 'none' && !dueDate) {
+        dueDate = f('startDate').value || Utils.todayStr();
+        f('dueDate').value = dueDate;
+        toast('info', 'Repeat anchored to ' + Utils.fmtDate(dueDate), 'Repeats start from the due date — change it if the repeat should begin on a different day.');
       }
       return {
         id: taskId || undefined,
         title,
         description: f('description').value,
         startDate: f('startDate').value || null,
-        dueDate: f('dueDate').value || null,
+        dueDate,
         time: f('time').value || null,
         durationMin: Number(f('durationMin').value) || 0,
         estimateMin: Number(f('estimateMin').value) || 0,

@@ -827,7 +827,17 @@
           onClick: () => {
             const data = collect();
             if (!data) return false;
-            const saved = Store.saveTask(data);
+            const errEl = body.querySelector('#taskFormError');
+            let saved = null;
+            try {
+              saved = Store.saveTask(data);
+            } catch (err) {
+              console.error('Could not save task.', err);
+            }
+            if (!saved) {
+              errEl.textContent = 'Could not save this task — your browser storage may be full or blocked. Export a backup from Settings, then free up space (e.g. remove large attachments).';
+              return false;
+            }
             toast('success', t ? 'Task updated' : 'Task created', saved.title);
             closeModal();
           }
@@ -985,12 +995,21 @@
           onClick: () => {
             const title = document.getElementById('qaTitle').value.trim();
             if (!title) { document.getElementById('qaError').textContent = 'Please enter a title.'; return false; }
-            const saved = Store.saveTask({
-              title,
-              dueDate: document.getElementById('qaDue').value || null,
-              priority: document.getElementById('qaPriority').value,
-              reminders: [Store.get().settings.reminderDefault]
-            });
+            let saved = null;
+            try {
+              saved = Store.saveTask({
+                title,
+                dueDate: document.getElementById('qaDue').value || null,
+                priority: document.getElementById('qaPriority').value,
+                reminders: [Store.get().settings.reminderDefault]
+              });
+            } catch (err) {
+              console.error('Could not save task.', err);
+            }
+            if (!saved) {
+              document.getElementById('qaError').textContent = 'Could not save this task — your browser storage may be full or blocked. Export a backup from Settings.';
+              return false;
+            }
             toast('success', 'Task added', saved.title);
             closeModal();
           }

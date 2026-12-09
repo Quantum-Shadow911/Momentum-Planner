@@ -1,5 +1,5 @@
 const SITE_ORIGIN = 'https://momentum-planner-neon.vercel.app';
-const SYSTEM_PROMPT = 'You are Momentum, a kind, practical study buddy for a middle-school student. Explain ideas clearly in age-appropriate language, help the student learn instead of doing graded work for them, and keep replies focused. Do not ask for passwords, addresses, or other private information. You cannot see or change the student’s planner unless the student includes details in their message. Never claim you saved or changed a planner item.';
+const SYSTEM_PROMPT = 'You are Velocity, a kind, practical study coach for a middle-school student. Explain ideas clearly in age-appropriate language, help the student learn instead of doing graded work for them, and keep replies focused. Do not ask for passwords, addresses, or other private information. You cannot see or change the student’s planner unless the student includes details in their message. Never claim you saved or changed a planner item.';
 const PAGES_ORIGIN = 'https://quantum-shadow911.github.io';
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, PAGES_ORIGIN]);
 

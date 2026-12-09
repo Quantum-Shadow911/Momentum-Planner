@@ -11,7 +11,7 @@ npm start          # serves at http://localhost:4173 (zero-dep Node server)
 …or open `index.html` directly in a browser, or host the folder statically (works on GitHub Pages).
 
 ```bash
-npm test           # run the 320-test suite (Vitest + jsdom)
+npm test           # run the 319-test suite (Vitest + jsdom)
 npm run test:watch
 ```
 
@@ -27,7 +27,7 @@ npm run test:watch
 | **Exams & Quizzes** | Dedicated view: every upcoming assessment grouped per class with countdown, revision sessions and minutes-revised tracking, one-click “＋ Revision session”, past/missed and recently completed sections |
 | **Study timer** | Floating ⏱ timer (refresh-safe) started from any task; on finish it logs real minutes into the task's “time spent” |
 | **Built-in AI helper** | Ask for a day or week summary, draft tasks from plain language, create classes and events, or break a task into smaller steps with the global chat helper. AI is on by default, works offline on this device, and previews new items before saving. Task breakdowns, study kits, estimates, writing feedback, weekly insights and suggested study plans are also available in the parts of the planner where they help |
-| **Practice mode (Velocity)** | Lives right on the homescreen (dashboard): paste a word list or write a short prompt and the AI builds a practice set; then flip cards, take a multiple-choice quiz, or SPEAK with Velocity 🎙️ — the AI coach wears a look you choose, asks you to use each word in a sentence, listens to your voice (or reads what you type) and tells you if you used it correctly |
+| **Velocity, the AI coach** | The ⚡ **Ask Velocity** button (top bar, dashboard and Study Studio) opens the AI coach: it plans your day, answers "what’s due", breaks down tasks into steps and answers study questions, with quick-add shortcuts that stay on-device; if the student named the old practice coach, that name and avatar carry over to Velocity |
 | **Notes & docs** | Rich-text documents with autosave, colors, pinning and class links: font size, text color, highlight, bullet & numbered lists, insert links, page breaks, clear formatting, undo/redo |
 | **Study Studio** | A quiet study space with a focus timer, planned sessions, a six-step get-ready checklist, simple study tips, active-recall cards, spaced review, six original subject-tuned music styles, and optional gentle sounds for finishing tasks and reviewing cards. Music and sound effects have separate controls in Settings; music starts only when the student presses play |
 | **Attachments** | Attach worksheets and instruction files (up to 2 MB each, stored locally in your browser) to any task; download from the task viewer |

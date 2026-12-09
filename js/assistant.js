@@ -443,7 +443,7 @@
     const body = document.createElement('div');
     body.className = 'assistant-dialog';
     body.innerHTML = `
-      <p class="assistant-intro">Groq AI can answer study questions and help make plans. Questions you send to Groq are processed by its service. Your planner data is not sent automatically; task details are sent only when you ask Groq to break down that task. Check each preview before saving.</p>
+      <p class="assistant-intro">Velocity can answer study questions and help make plans. Questions you send are processed by an AI service. Your planner data is not sent automatically; task details are sent only when you ask Velocity to break down that task. Check each preview before saving.</p>
       <div class="assistant-suggestions" aria-label="Try asking">
         <button type="button" class="btn btn-sm" data-assistant-prompt="Help me plan today">Plan today</button>
         <button type="button" class="btn btn-sm" data-assistant-prompt="What’s due this week?">What’s due?</button>
@@ -452,12 +452,18 @@
       </div>
       <div id="assistantTranscript" class="assistant-transcript" role="log" aria-live="polite"></div>
       <form id="assistantForm" class="assistant-composer">
-        <textarea class="textarea" id="assistantInput" rows="2" maxlength="500" aria-label="Ask Momentum AI" placeholder="Try: Add a task: read chapter 4 for science due Friday"></textarea>
+        <textarea class="textarea" id="assistantInput" rows="2" maxlength="500" aria-label="Ask Velocity" placeholder="Try: Add a task: read chapter 4 for science due Friday"></textarea>
         <button class="btn btn-primary" type="submit">Send</button>
       </form>
-      <div class="muted small assistant-private-note">Quick task and class shortcuts stay on this device. Open-ended questions go to Groq for an AI reply.</div>`;
+      <div class="muted small assistant-private-note">Quick task and class shortcuts stay on this device. Open-ended questions go to Velocity\u2019s AI service for a reply.</div>`;
+    let coachName = 'Velocity', coachAvatar = '⚡';
+    try {
+      const v = (typeof Store !== 'undefined' && Store.get ? Store.get().settings.velocity : null) || {};
+      if (v.name) coachName = v.name;
+      if (v.avatar) coachAvatar = v.avatar;
+    } catch (_) { /* defaults are fine offline */ }
     UI.openModal({
-      title: '✨ Momentum AI helper', body, large: true,
+      title: `${coachAvatar} ${coachName} \u2014 your AI coach`, body, large: true,
       buttons: [{ label: 'Close', class: 'btn-ghost', onClick: () => UI.closeModal() }]
     });
     const input = body.querySelector('#assistantInput');

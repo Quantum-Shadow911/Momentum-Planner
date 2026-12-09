@@ -151,26 +151,14 @@ describe('v2.12.0 Velocity speaking coach', () => {
     Practice.deleteSet('pset-test');
   }, 20000);
 
-  it('Velocity name and avatar are customizable from the practice card', () => {
-    App.go('dashboard'); /* v2.13.0: practice moved to the homescreen */
-    const host = document.getElementById('practiceCardHost');
-    expect(host.querySelector('#practiceNew')).toBeTruthy();
-    host.querySelector('.avatar-chip[data-a="\ud83e\udd16"]').click();
-    expect(Store.get().settings.velocity.avatar).toBe('\ud83e\udd16');
-    const nameInput = host.querySelector('#practiceName');
-    nameInput.value = 'Sparky';
-    nameInput.dispatchEvent(new dom.window.Event('change'));
-    expect(Store.get().settings.velocity.name).toBe('Sparky');
-  });
-
-  it('the practice card lists sets with Flip / Quiz / Speak buttons', () => {
-    Practice.saveSet(testSet());
-    App.go('dashboard'); /* v2.13.0: practice moved to the homescreen */
-    const host = document.getElementById('practiceCardHost');
-    expect(host.textContent).toContain('Unit test words');
-    expect(host.querySelector('[data-mode="flip"]')).toBeTruthy();
-    expect(host.querySelector('[data-mode="quiz"]')).toBeTruthy();
-    expect(host.querySelector('[data-mode="speak"]')).toBeTruthy();
+  it('the practice card is gone and the AI helper opens as Velocity', () => {
+    App.go('dashboard'); /* v2.15.5: practice mode removed, Velocity is the AI coach */
+    expect(document.getElementById('practiceCardHost'), 'practice card removed').toBeFalsy();
+    expect(document.getElementById('dashPractice'), 'practice button removed').toBeFalsy();
+    document.getElementById('dashAskAI').click();
+    expect(UI.modalIsOpen()).toBe(true);
+    expect(document.getElementById('modalRoot').textContent).toContain('Velocity');
+    UI.closeModal();
     Practice.deleteSet('pset-test');
   });
 });

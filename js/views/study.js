@@ -128,7 +128,7 @@
         <div class="field"><label for="fcClass">Subject</label><select class="select" id="fcClass"><option value="">No subject</option>${state.classes.map(c => `<option value="${H(c.id)}">${H(c.icon)} ${H(c.name)}</option>`).join('')}</select></div>
       </div>
       <div id="fcResult" aria-live="polite"></div>
-      <div class="small muted" style="margin-top:8px">Cards land in your study library, where spaced repetition schedules reviews for you. If the AI helper is asleep, Momentum still makes cards from your notes locally.</div>`;
+      <div class="small muted" style="margin-top:8px">Cards land in your study library, where spaced repetition schedules reviews for you. If Velocity is asleep, Momentum still makes cards from your notes locally.</div>`;
 
     const sel = body.querySelector('#fcSource');
     const pasteWrap = body.querySelector('#fcPasteWrap');
@@ -465,7 +465,7 @@
           </div>
         </div>
         <div class="study-welcome-actions">
-          <button class="btn btn-ghost" id="studyAskAI" type="button">✨ Ask what to study</button>
+          <button class="btn btn-ghost" id="studyAskAI" type="button">⚡ Ask Velocity what to study</button>
           <button class="btn btn-ghost" id="studyMusicToggle" data-music-label type="button">Play study music</button>
           <span class="small muted">Soft sounds, only when you choose.</span>
         </div>

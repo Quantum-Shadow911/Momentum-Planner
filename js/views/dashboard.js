@@ -66,7 +66,7 @@
             <button class="btn btn-primary" data-go="study">🧠 Study Studio</button>
             <button class="btn" data-go="daily">📅 Plan my day</button>
             <button class="btn btn-ghost" id="dashBriefing">🤖 Today's game plan</button>
-            <button class="btn btn-ghost" id="dashPractice">⚡ Practice with Velocity</button>
+            
             <button class="btn btn-ghost" id="dashReview">📋 Weekly check-in</button>
             <button class="btn btn-ghost" id="dashPlanWeek">🪄 Plan my whole week</button>
           </div>
@@ -84,7 +84,6 @@
         <button class="btn btn-ghost quick-help" id="dashDescribe" title="Describe it and get help turning it into steps">✨ Help me plan</button>
       </section>
 
-      <div id="practiceCardHost" style="margin-bottom:16px"></div>
 
       <div class="grid grid-4 dashboard-stats">
         <div class="stat"><span class="stat-label">Today</span><span class="stat-value tone-amber">${todays.length}</span><span class="stat-sub">${todays.filter(t => t.status === 'completed').length} of ${todays.length} done</span></div>
@@ -99,7 +98,7 @@
           <div class="eyebrow" id="daySummaryTitle">Your day at a glance</div>
           <p>${H(aiDay.summary)}</p>
         </div>
-        <button class="btn btn-primary" id="dashAskAI" type="button">Ask AI to help me plan</button>
+        <button class="btn btn-primary" id="dashAskAI" type="button">Ask Velocity to help me plan</button>
       </section>
 
       ${streak > 0 ? `<div class="streak-chip" title="Days in a row with finished work">🔥 ${streak}-day streak — keep it going!</div>` : ''}
@@ -194,14 +193,7 @@
     host.querySelector('#dashBriefing').addEventListener('click', openBriefing);
     host.querySelector('#dashReview').addEventListener('click', openWeeklyReview);
     host.querySelector('#dashPlanWeek').addEventListener('click', openPlanWeek);
-    host.querySelector('#dashPractice').addEventListener('click', () => {
-      if (global.PracticeUI) PracticeUI.openGenerator();
-    });
     host.querySelector('#dashDescribe').addEventListener('click', () => UI.openDescribeTask());
-
-    /* v2.13.0: Practice mode (Velocity) lives on the homescreen now. */
-    const practiceHost = host.querySelector('#practiceCardHost');
-    if (practiceHost && global.Practice && global.PracticeUI) PracticeUI.renderCard(practiceHost);
 
     if (reco) {
       host.querySelector('#recoTitle').addEventListener('click', () => UI.openTaskViewer(reco.task.id));

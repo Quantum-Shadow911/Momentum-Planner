@@ -1,6 +1,8 @@
-/* v2.16.0: assignments from a Google Classroom screenshot - the API routes
-   image messages to a vision model, and the Velocity chat turns the reply
-   into an editable preview that saves real tasks. */
+/* v2.16.0/v2.16.1: assignments from a Google Classroom screenshot - the API
+   routes image messages to a vision model (Groq's qwen/qwen3.8-27b; the old
+   llama-4-scout default was shut down 2026-07-17), the Velocity chat turns
+   the reply into an editable preview that saves real tasks, several
+   screenshots can be read in one go, and server error reasons are shown. */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 
 const chat = (await import('../api/chat.js')).default;
@@ -43,13 +45,13 @@ describe('v2.16.0 screenshot API mode', () => {
     const res = fakeRes();
     await chat(fakeReq({ messages: [{ role: 'user', content: 'read my classroom' }], image: dataUrl, maxTokens: 1500 }), res);
     expect(res.out.status).toBe(200);
-    expect(calls[0].body.model).toMatch(/llama-4|vision/i);
+    expect(calls[0].body.model).toMatch(/qwen|vision/i);
     expect(calls[0].body.messages[0].content).toContain('screenshot');
     const last = calls[0].body.messages[calls[0].body.messages.length - 1];
     expect(Array.isArray(last.content)).toBe(true);
     expect(last.content[0].text).toContain('read my classroom');
     expect(last.content[1].image_url.url).toBe(dataUrl);
-    expect(calls[0].body.reasoning_effort).toBeUndefined();
+    expect(calls[0].body.reasoning_effort).toBe('low');
   });
 
   it('rejects a broken image with a clear 400', async () => {
@@ -145,4 +147,49 @@ describe('v2.16.0 screenshot parsing and preview', () => {
     expect(lab.dueDate).toBe(null);
     expect(lab.classId).toBe(null);
   });
+  it('shows the server’s real reason when the vision model fails', async () => {
+    Assistant.open();
+    await sleep(30);
+    global.fetch = vi.fn(async () => ({ ok: false, status: 502, json: async () => ({ error: 'model_not_found: the vision model was shut down' }) }));
+    const file = new w.File(['PNG'], 'shot.png', { type: 'image/png' });
+    const input = document.getElementById('assistantShotFile');
+    Object.defineProperty(input, 'files', { value: [file], configurable: true });
+    input.dispatchEvent(new w.Event('change', { bubbles: true }));
+    await sleep(2400);
+    expect(document.getElementById('assistantTranscript').textContent).toContain('model_not_found');
+  });
+
+  it('reads several screenshots in one go and merges the unique finds', async () => {
+    const marine = Store.get().classes.find(c => c.name === 'Marine Biology');
+    let call = 0;
+    global.fetch = vi.fn(async () => {
+      call++;
+      const items = call === 1
+        ? '[{"title":"Poster draft","className":"Marine Bio","due":null,"missing":false},{"title":"Lab report","className":"","due":null,"missing":false}]'
+        : '[{"title":"Lab report","className":"","due":null,"missing":false},{"title":"Field notes","className":"Marine Bio","due":null,"missing":true}]';
+      return { ok: true, status: 200, json: async () => ({ reply: items }) };
+    });
+    Assistant.open();
+    await sleep(30);
+    const f1 = new w.File(['P1'], 'one.png', { type: 'image/png' });
+    const f2 = new w.File(['P2'], 'two.png', { type: 'image/png' });
+    const input = document.getElementById('assistantShotFile');
+    expect(input.hasAttribute('multiple'), 'file input accepts several files').toBe(true);
+    Object.defineProperty(input, 'files', { value: [f1, f2], configurable: true });
+    input.dispatchEvent(new w.Event('change', { bubbles: true }));
+    await sleep(4400);
+    const modal = document.getElementById('modalRoot');
+    expect(modal.textContent).toContain('Assignments from your screenshot');
+    /* 'Lab report' is skipped: the e2e test above already saved it with the
+       same (empty) due date, and the second screenshot's copy is a dupe. */
+    expect(modal.querySelectorAll('.shot-check')).toHaveLength(2);
+    const apply = [...modal.querySelectorAll('button')].find(b => b.textContent === 'Add to my list');
+    apply.click();
+    await sleep(30);
+    const titles = Store.get().tasks.map(t => t.title);
+    expect(titles).toContain('Poster draft');
+    expect(titles).toContain('Field notes');
+    expect(titles.filter(t => t === 'Lab report')).toHaveLength(1);
+  });
+
 });

@@ -1,9 +1,11 @@
 const SITE_ORIGIN = 'https://momentum-planner-neon.vercel.app';
 const SYSTEM_PROMPT = 'You are Velocity, a kind, practical study coach for a middle-school student. Explain ideas clearly in age-appropriate language, help the student learn instead of doing graded work for them, and keep replies focused. Do not ask for passwords, addresses, or other private information. You cannot see or change the student’s planner unless the student includes details in their message. Never claim you saved or changed a planner item.';
 const PAGES_ORIGIN = 'https://quantum-shadow911.github.io';
-/* v2.16.0: screenshot mode - a Google Classroom screenshot is sent alongside
-   the prompt and read by a vision model, which replies with a JSON list of
-   assignments for the student to check before saving. */
+/* v2.16.1: screenshot mode - a Google Classroom screenshot is sent alongside
+   the prompt and read by a vision model (Groq's qwen/qwen3.8-27b; the earlier
+   llama-4-scout default was shut down on 2026-07-17, which broke every
+   screenshot with model_not_found), replying with a JSON list of assignments
+   for the student to check before saving. */
 const VISION_SYSTEM_PROMPT = 'You read screenshots of Google Classroom or a similar school app. Extract every visible assignment that is not already turned in. Reply with ONLY a JSON array, no other text, each item exactly like {"title":"assignment title","className":"course name or empty","due":"YYYY-MM-DD or null","missing":true or false}. Resolve relative dates using the dates mentioned in the message. Never invent assignments that are not visible in the screenshot.';
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, PAGES_ORIGIN]);
 
@@ -130,7 +132,7 @@ export default async function handler(req, res) {
     candidates.push({
       url: 'https://api.groq.com/openai/v1/chat/completions',
       key: groqKey,
-      model: image ? (process.env.GROQ_VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct') : (process.env.GROQ_MODEL || 'openai/gpt-oss-20b'),
+      model: image ? (process.env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b') : (process.env.GROQ_MODEL || 'openai/gpt-oss-20b'),
       name: 'Groq'
     });
   }
@@ -175,7 +177,7 @@ export default async function handler(req, res) {
          and return an EMPTY reply - the study features' JSON arrays made this
          near-certain, and it looked like a dead server to the student. Their
          structured tasks don't need deep reasoning, so keep it low. */
-      const extra = /gpt-oss/i.test(provider.model) ? { reasoning_effort: 'low' } : {};
+      const extra = /gpt-oss|qwen/i.test(provider.model) ? { reasoning_effort: 'low' } : {};
       for (let attempt = 0; attempt < 2; attempt++) {
         const budget = attempt === 0 ? maxTokens : Math.min(maxTokens * 2, 4000);
         let response;

@@ -382,34 +382,55 @@
     });
   }
 
-  async function handleScreenshot(file) {
-    if (!file) return;
-    messages.push({ role: 'user', text: '\ud83d\udcf7 ' + (file.name || 'screenshot') });
-    const busy = { role: 'assistant', text: 'Reading your screenshot\u2026', busy: true };
+  async function handleScreenshots(files) {
+    const list = Array.from(files || []).slice(0, 5);
+    if (!list.length) return;
+    const many = list.length > 1;
+    messages.push({ role: 'user', text: '\ud83d\udcf7 ' + (many ? list.length + ' screenshots' : (list[0].name || 'screenshot')) });
+    const busy = { role: 'assistant', text: many ? 'Reading ' + list.length + ' screenshots\u2026' : 'Reading your screenshot\u2026', busy: true };
     messages.push(busy);
     renderTranscript();
     try {
-      const dataUrl = await readFileAsDataUrl(file);
-      const shrunk = await shrinkImage(dataUrl, 1400);
       const state = Store.get();
       const classNames = state.classes.map(c => c.name).slice(0, 10).join(', ');
       const prompt = 'This is a screenshot of my Google Classroom. Today is ' + Utils.todayStr() + '. List every assignment visible that is not already turned in. Reply with ONLY a JSON array, no other text, each item exactly like {"title":"assignment title","className":"class name or empty","due":"YYYY-MM-DD or null","missing":true or false}. Resolve relative dates using today\u2019s date.'
         + (classNames ? ' My classes are: ' + classNames + '.' : '');
-      const reply = await callGroq([{ role: 'user', content: prompt }], { image: shrunk, maxTokens: 1500 });
-      const found = parseScreenshotReply(reply);
-      const fresh = found.filter(d => !state.tasks.some(t => t.title.toLowerCase() === d.title.toLowerCase() && (t.dueDate || null) === d.dueDate));
+      let found = [];
+      let lastError = null;
+      for (const file of list) {
+        try {
+          const dataUrl = await readFileAsDataUrl(file);
+          const shrunk = await shrinkImage(dataUrl, 1400);
+          const reply = await callGroq([{ role: 'user', content: prompt }], { image: shrunk, maxTokens: 1500 });
+          found = found.concat(parseScreenshotReply(reply));
+        } catch (error) { lastError = error; }
+      }
+      if (!found.length && lastError) throw lastError;
+      const seen = new Set();
+      const fresh = [];
+      found.forEach(d => {
+        const key = d.title.toLowerCase() + '|' + (d.dueDate || '');
+        if (seen.has(key)) return;
+        seen.add(key);
+        if (!state.tasks.some(t => t.title.toLowerCase() === d.title.toLowerCase() && (t.dueDate || null) === d.dueDate)) fresh.push(d);
+      });
       busy.busy = false;
       if (!fresh.length) {
         busy.text = found.length
           ? 'Everything in that screenshot is already in your planner.'
           : 'I couldn\u2019t find any assignments in that screenshot. Try a clearer screenshot, or type the work in instead.';
       } else {
-        busy.text = 'I found ' + fresh.length + ' assignment' + (fresh.length === 1 ? '' : 's') + ' in your screenshot. Check the list, then add them.';
+        busy.text = 'I found ' + fresh.length + ' assignment' + (fresh.length === 1 ? '' : 's') + ' in your screenshot' + (many ? 's' : '') + '. Check the list, then add them.';
         openScreenshotPreview(fresh);
       }
     } catch (error) {
       busy.busy = false;
-      busy.text = aiErrorText(error);
+      /* v2.16.1: surface the server's actual reason (e.g. an expired vision
+         model) instead of the generic dead-end message. */
+      const detail = error && error.status ? String(error.message || '').trim() : '';
+      busy.text = detail
+        ? 'I couldn\u2019t read the screenshot. ' + detail
+        : aiErrorText(error);
     }
     renderTranscript();
   }
@@ -609,7 +630,7 @@
         <textarea class="textarea" id="assistantInput" rows="2" maxlength="500" aria-label="Ask Velocity" placeholder="Try: Add a task: read chapter 4 for science due Friday"></textarea>
         <button class="btn btn-primary" type="submit">Send</button>
       </form>
-      <input type="file" id="assistantShotFile" accept="image/*" style="display:none">
+      <input type="file" id="assistantShotFile" accept="image/*" multiple style="display:none">
       <div class="muted small assistant-private-note">Quick task and class shortcuts stay on this device. Open-ended questions go to Velocity\u2019s AI service for a reply. A screenshot you pick is sent to the AI service only to read the assignments on it.</div>`;
     let coachName = 'Velocity', coachAvatar = '⚡';
     try {
@@ -635,9 +656,9 @@
     if (shotBtn && shotFile) {
       shotBtn.addEventListener('click', () => shotFile.click());
       shotFile.addEventListener('change', () => {
-        const file = shotFile.files && shotFile.files[0];
+        const picked = shotFile.files;
         shotFile.value = '';
-        handleScreenshot(file);
+        handleScreenshots(picked);
       });
     }
     if (!messages.length) messages.push({ role: 'assistant', text: 'Hi! Ask me a study question, or ask me to help plan your schoolwork.' });

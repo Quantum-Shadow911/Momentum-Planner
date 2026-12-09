@@ -41,7 +41,10 @@ function cleanMessages(value) {
        now allowed, but only in first position. */
     if (item.role === 'system' && i !== 0) return null;
     const content = item.content.trim();
-    if (!content || content.length > 1800) return null;
+    /* v2.15.2: raised from 1800 to 4000 - the study features paste real notes
+       into one message, and 1800 silently 400'd anything longer. The 12 KB
+       whole-body cap still bounds abuse. */
+    if (!content || content.length > 4000) return null;
     result.push({ role: item.role, content });
   }
   return result;
@@ -82,6 +85,13 @@ export default async function handler(req, res) {
 
   const messages = cleanMessages(body.messages);
   if (!messages) return res.status(400).json({ error: 'Please send a short chat message and try again.' });
+
+  /* v2.15.2: the study features ask for a whole JSON array (quiz questions or
+     flashcards) in one reply. 600 tokens truncated that mid-array, which made
+     every "research this topic" request fail with an invalid JSON error.
+     Clients can now request a bigger budget, still tightly capped. */
+  const requestedTokens = Number(body.maxTokens);
+  const maxTokens = Number.isFinite(requestedTokens) ? Math.min(Math.max(Math.round(requestedTokens), 200), 2500) : 600;
 
   /* v2.12.0: provider chain with failover - Groq first (if a key exists),
      then the student's OpenAI key. If the first provider is rate-limited
@@ -132,7 +142,7 @@ export default async function handler(req, res) {
               { role: 'system', content: SYSTEM_PROMPT },
               ...messages
             ],
-            max_tokens: 600,
+            max_tokens: maxTokens,
             temperature: 0.4
           }),
           signal: controller.signal

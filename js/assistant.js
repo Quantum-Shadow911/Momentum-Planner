@@ -10,20 +10,24 @@
     ? '/api/chat'
     : 'https://momentum-planner-neon.vercel.app/api/chat';
 
-  async function callGroq(chatMessages) {
+  async function callGroq(chatMessages, opts) {
     /* v2.12.0: accept a plain string as a single user message. Before this, a
        string was sent as-is and the server rejected it with 400, which made
        the dashboard briefing silently fall back to offline every time. */
     if (typeof chatMessages === 'string') {
       chatMessages = [{ role: 'user', content: chatMessages.slice(0, 1800) }];
     }
+    const payload = { messages: chatMessages };
+    /* v2.15.2: structured study requests (quiz/flashcards) need a bigger reply
+       budget than the server default, or the JSON gets cut off mid-array. */
+    if (opts && Number.isFinite(opts.maxTokens)) payload.maxTokens = Math.min(Math.max(Math.round(opts.maxTokens), 200), 2500);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 25000);
     try {
       const response = await fetch(CHAT_API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: chatMessages }),
+        body: JSON.stringify(payload),
         signal: controller.signal
       });
       const data = await response.json().catch(() => ({}));

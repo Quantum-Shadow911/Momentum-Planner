@@ -1,6 +1,6 @@
 /* Momentum service worker — keeps the planner installable and current.
    Pages and app code use the network first, with cached files as an offline fallback. */
-const CACHE = 'momentum-v2.15.2';
+const CACHE = 'momentum-v2.15.3';
 const CORE = [
   './',
   './index.html',

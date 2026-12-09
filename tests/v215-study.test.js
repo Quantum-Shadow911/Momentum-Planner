@@ -198,3 +198,42 @@ describe('AI research mode (v2.15.1)', () => {
     await sleep(30);
   });
 });
+
+describe('AI reply budget (v2.15.2)', () => {
+  it('research requests ask the API for a bigger maxTokens budget so JSON is not truncated', async () => {
+    const budgets = [];
+    boot.dom.window.Assistant.raw = async (msgs, opts) => {
+      budgets.push(opts);
+      if (String(msgs.find((m) => m.role === 'user').content).includes('quiz questions')) {
+        return JSON.stringify([
+          { q: 'A?', choices: ['1', '2', '3'], answer: '1' },
+          { q: 'B?', choices: ['4', '5', '6'], answer: '4' },
+          { q: 'C?', choices: ['7', '8', '9'], answer: '7' }
+        ]);
+      }
+      return '[{"q":"a","a":"b"},{"q":"c","a":"d"},{"q":"e","a":"f"}]';
+    };
+    App.go('study');
+    await sleep(30);
+    click(document.getElementById('aiFlashcards'));
+    await sleep(30);
+    const sel = document.getElementById('fcSource');
+    sel.value = 'topic';
+    sel.dispatchEvent(new w.Event('change', { bubbles: true }));
+    document.getElementById('fcTopic').value = 'Fractions';
+    click(modalBtn('Generate'));
+    await sleep(50);
+    click(modalBtnHas('Add') || modalBtnHas('cards'));
+    await sleep(50);
+    click(document.getElementById('aiQuiz'));
+    await sleep(30);
+    document.getElementById('aqTopic').value = 'Fractions';
+    click(modalBtn('Research & quiz me'));
+    await sleep(50);
+    expect(budgets.length).toBe(2);
+    expect(budgets[0] && budgets[0].maxTokens).toBe(2200);
+    expect(budgets[1] && budgets[1].maxTokens).toBe(1800);
+    click(modalBtn('Close'));
+    await sleep(30);
+  });
+});

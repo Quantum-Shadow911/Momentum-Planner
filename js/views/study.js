@@ -80,14 +80,14 @@
     const sys = 'You make study flashcards for a middle school student. RESEARCH the topic with your own knowledge before writing: use accurate, curriculum-level facts, not just the topic name. Reply with ONLY a JSON array like [{"q":"question","a":"short answer"}] and nothing else. Questions must be specific and worth remembering. Answers 1-2 sentences. Follow the student\u2019s instructions about language direction, format and topic.';
     let user;
     if (source && source.trim()) {
-      user = 'Topic: ' + (topic || 'from my notes') + '\nHere are my notes:\n\n' + source.slice(0, 6000)
+      user = 'Topic: ' + (topic || 'from my notes') + '\nHere are my notes:\n\n' + source.slice(0, 3800)
         + '\n\nMake ' + count + ' flashcards. Base them on these notes, then ALSO research the topic and add the most important facts a middle school student must know that my notes leave out. Cover the whole topic, not just the notes.'
         + (instructions ? '\n\nExtra instructions from the student (follow these): ' + instructions.slice(0, 500) : '');
     } else {
       user = 'Topic: ' + (topic || '') + '\n\nResearch this topic carefully and make ' + count + ' flashcards covering the most important, specific things a middle school student must know about it \u2014 key facts, how it works, cause and effect, and common test points. Do not simply repeat the topic name.'
         + (instructions ? '\n\nExtra instructions from the student (follow these): ' + instructions.slice(0, 500) : '');
     }
-    return (global.Assistant && Assistant.raw ? Assistant.raw([{ role: 'system', content: sys }, { role: 'user', content: user }]) : Promise.reject(new Error('no assistant')))
+    return (global.Assistant && Assistant.raw ? Assistant.raw([{ role: 'system', content: sys }, { role: 'user', content: user }], { maxTokens: 2200 }) : Promise.reject(new Error('no assistant')))
       .then(reply => {
         const m = String(reply).match(/\[[\s\S]*\]/);
         if (!m) throw new Error('no json');
@@ -210,10 +210,11 @@
             };
             groqFlashcards(source, count, desc, researchTopic)
               .then(pairs => finishWith(pairs, 'with Groq AI'))
-              .catch(() => {
+              .catch((error) => {
+                const why = error && error.message && ['no assistant', 'no json', 'empty'].indexOf(error.message) === -1 ? ' ' + error.message : '';
                 const local = (global.AI && source ? AI.flashcardsFromText(source, count) : []);
                 if (local.length) finishWith(local.map(p => ({ q: p.front, a: p.back })), 'built-in from your notes');
-                else if (!source) result.innerHTML = '<div class="form-error">The AI helper couldn\u2019t be reached, and topic research needs it. Paste your notes or pick a subject instead \u2014 those work offline.</div>';
+                else if (!source) result.innerHTML = '<div class="form-error">The AI helper couldn\u2019t be reached, and topic research needs it.' + H(why) + ' Paste your notes or pick a subject instead \u2014 those work offline.</div>';
                 else result.innerHTML = '<div class="form-error">I couldn\u2019t make cards from that. Try pasting richer notes (definitions and facts work best).</div>';
               });
             return false; /* keep modal open while generating */
@@ -292,7 +293,7 @@
   function groqQuiz(topic, count) {
     const sys = 'You write multiple-choice quiz questions for a middle school student. RESEARCH the topic with your own knowledge first: use accurate, curriculum-level facts, not just the topic name. Reply with ONLY a JSON array like [{"q":"question","choices":["correct answer","wrong answer","wrong answer","wrong answer"],"answer":"the correct answer, written exactly as in choices"}] and nothing else. Exactly 4 choices per question, exactly one correct.';
     const user = 'Topic: ' + topic + '\n\nResearch what matters most about this topic for a middle schooler, then write ' + count + ' quiz questions: key facts, how things work, cause and effect, and common test points. Do not simply repeat the topic name in a question.';
-    return (global.Assistant && Assistant.raw ? Assistant.raw([{ role: 'system', content: sys }, { role: 'user', content: user }]) : Promise.reject(new Error('no assistant')))
+    return (global.Assistant && Assistant.raw ? Assistant.raw([{ role: 'system', content: sys }, { role: 'user', content: user }], { maxTokens: 1800 }) : Promise.reject(new Error('no assistant')))
       .then(reply => {
         const m = String(reply).match(/\[[\s\S]*\]/);
         if (!m) throw new Error('no json');
@@ -342,8 +343,9 @@
               UI.closeModal();
               runQuizModal(host, qs, { title: '🌍 ' + topic });
             })
-            .catch(() => {
-              result.innerHTML = '<div class="form-error">The AI helper couldn\u2019t be reached right now. Try again in a moment, or use 🎯 Quick quiz to test yourself on your own cards (works offline).</div>';
+            .catch((error) => {
+              const why = error && error.message && ['no assistant', 'no json', 'empty'].indexOf(error.message) === -1 ? ' ' + error.message : '';
+              result.innerHTML = '<div class="form-error">The AI helper couldn\u2019t be reached.' + H(why) + ' Try again in a moment, or use 🎯 Quick quiz to test yourself on your own cards (works offline).</div>';
             });
           return false;
         } }

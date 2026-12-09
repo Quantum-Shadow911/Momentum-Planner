@@ -1,6 +1,6 @@
-/* v2.15.1: Study Studio upgrades — AI flashcard description + subject, quick quiz
-   hardening (distinct choices, retry missed, a11y), recall deck keyboard + focus,
-   editable library cards. */
+/* v2.15.1+: Study Studio upgrades — AI flashcard description + subject, AI topic
+   quiz, recall deck keyboard + focus, editable library cards, round-summary
+   card deletes (Quick quiz removed in v2.15.4). */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { bootApp } from './helpers/boot.js';
 const boot = await bootApp();
@@ -54,33 +54,30 @@ describe('Study Studio v2.15.1', () => {
     expect(document.getElementById('fcSource'), 'modal closed').toBeNull();
   });
 
-  it('quick quiz builds distinct choices, is keyboard-friendly and offers retry of missed', async () => {
-    seedCards(6, 'QuizTopic');
+  it('finishing a round shows a summary where the reviewed cards can be deleted', async () => {
+    seedCards(4, 'RoundTopic');
     App.go('study');
     await sleep(30);
-    click(document.getElementById('quickQuiz'));
+    click(document.getElementById('reviewDue'));
     await sleep(30);
-    expect(document.getElementById('quizQ'), 'quiz opens').toBeTruthy();
-    expect(document.getElementById('quizFeedback').getAttribute('aria-live')).toBe('polite');
-    const texts = [...document.querySelectorAll('#quizChoices button')].map((b) => b.textContent);
-    expect(new Set(texts).size).toBe(texts.length);
-    expect(texts.length).toBeGreaterThanOrEqual(3);
-    const qText = document.getElementById('quizQ').textContent;
-    const card = Store.get().settings.studyCards.find((c) => c.question === qText);
-    const btns2 = [...document.querySelectorAll('#quizChoices button')];
-    const wrongBtn = btns2.find((b) => b.textContent !== card.answer);
-    click(wrongBtn);
+    for (let i = 0; i < 4; i++) {
+      click(document.getElementById('showAnswer'));
+      await sleep(20);
+      click(document.querySelector('[data-rate="good"]'));
+      await sleep(20);
+    }
+    const summary = document.getElementById('roundSummary');
+    expect(summary, 'round summary appears').toBeTruthy();
+    expect(summary.textContent).toContain('4 cards reviewed');
+    expect(document.querySelectorAll('[data-round-delete]').length).toBe(4);
+    const before = Store.get().settings.studyCards.length;
+    document.querySelector('[data-round-delete]').click();
     await sleep(30);
-    expect(document.getElementById('quizFeedback').textContent).toContain('It was:');
-    expect([...document.querySelectorAll('#quizChoices button')].every((b) => b.disabled)).toBe(true);
-    await sleep(1700);
-    expect(document.getElementById('quizProg').textContent).toContain('Question 2 of');
-    key('1');
+    expect(Store.get().settings.studyCards.length, 'card deleted from library').toBe(before - 1);
+    expect(document.querySelectorAll('[data-round-delete]').length, 'row removed from summary').toBe(3);
+    click(document.getElementById('roundDone'));
     await sleep(30);
-    expect(document.getElementById('quizFeedback').textContent).toBeTruthy();
-    click(modalBtn('Close'));
-    await sleep(30);
-    expect(document.getElementById('quizQ'), 'modal closed').toBeNull();
+    expect(document.getElementById('roundSummary'), 'summary dismissed').toBeNull();
   });
 
   it('recall deck: keyboard 1-4 rates a revealed card and advances the round', async () => {

@@ -5,6 +5,7 @@
   let tickWired = false;
   let reviewState = null;
   let reviewKeys = null;
+  let roundSummary = null;
   const ESSENTIALS = [
     { id: 'plan', icon: '🎯', label: 'I picked one thing to work on' },
     { id: 'phone', icon: '📵', label: 'My phone is quiet or away' },
@@ -39,6 +40,7 @@
   function saveCards(next) { Store.updateSettings({ studyCards: next }); }
 
   function startReview(all) {
+    roundSummary = null;
     const pool = all ? cards().filter(c => c.lastReviewed !== today()) : dueCards();
     if (!pool.length) {
       UI.toast('info', all ? 'You’re all caught up' : 'No cards due yet', all ? 'Come back later for another round.' : 'Add a recall card or check back when a review is ready.');
@@ -69,6 +71,7 @@
     reviewState.revealed = false;
     if (reviewState.index >= reviewState.queue.length) {
       const total = reviewState.total;
+      roundSummary = { ids: reviewState.queue.slice(), total };
       reviewState = null;
       UI.toast('success', 'Practice round complete', 'You reviewed ' + total + ' card' + (total === 1 ? '' : 's') + '. Nice work!');
     }
@@ -259,36 +262,6 @@
     });
   }
 
-  /* ---------- Quick quiz (multiple choice from your library) ---------- */
-  function openQuiz(host) {
-    const pool = cards().slice();
-    if (pool.length < 3) { UI.toast('info', 'Add a few more cards first', 'The quiz needs at least 3 cards.'); return; }
-
-    /* Build playable questions: distinct wrong answers from the rest of the
-       library, due cards first so the quiz matches what review would ask. */
-    const ordered = pool.slice().sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
-    const qs = [];
-    let skipped = 0;
-    for (const card of ordered) {
-      if (qs.length >= 8) break;
-      const wrongSet = new Set();
-      pool.forEach(c => { if (c.id !== card.id && c.answer && c.answer !== card.answer) wrongSet.add(c.answer); });
-      const wrong = [...wrongSet];
-      if (wrong.length < 2) { skipped += 1; continue; }
-      for (let i = wrong.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [wrong[i], wrong[j]] = [wrong[j], wrong[i]]; }
-      const choices = [card.answer, wrong[0], wrong[1], wrong[2]].slice(0, 4);
-      for (let i = choices.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [choices[i], choices[j]] = [choices[j], choices[i]]; }
-      qs.push({ q: card.question, topic: card.topic || 'General', choices, answer: card.answer });
-    }
-    if (qs.length < 3) {
-      UI.toast('info', 'Not enough variety yet', skipped
-        ? 'Your cards need shorter, different answers so the quiz can build choices. Try a quick practice round instead.'
-        : 'Add cards with shorter answers for quiz mode.');
-      return;
-    }
-    runQuizModal(host, qs, { title: '🎯 Quick quiz' });
-  }
-
   /* ---------- AI quiz: researches any topic and writes real questions ---------- */
   function groqQuiz(topic, count) {
     const sys = 'You write multiple-choice quiz questions for a middle school student. RESEARCH the topic with your own knowledge first: use accurate, curriculum-level facts, not just the topic name. Reply with ONLY a JSON array like [{"q":"question","choices":["correct answer","wrong answer","wrong answer","wrong answer"],"answer":"the correct answer, written exactly as in choices"}] and nothing else. Exactly 4 choices per question, exactly one correct.';
@@ -345,7 +318,7 @@
             })
             .catch((error) => {
               const why = error && error.message && ['no assistant', 'no json', 'empty'].indexOf(error.message) === -1 ? ' ' + error.message : '';
-              result.innerHTML = '<div class="form-error">The AI helper couldn\u2019t be reached.' + H(why) + ' Try again in a moment, or use 🎯 Quick quiz to test yourself on your own cards (works offline).</div>';
+              result.innerHTML = '<div class="form-error">The AI helper couldn\u2019t be reached.' + H(why) + ' Try again in a moment \u2014 🧠 Recall practice on your own cards still works offline.</div>';
             });
           return false;
         } }
@@ -425,11 +398,25 @@
     document.addEventListener('keydown', onKey);
 
     draw();
-    UI.openModal({ title: opts.title || '🎯 Quick quiz', large: true, body, buttons: [{ label: 'Close', class: 'btn-primary', onClick: () => { document.removeEventListener('keydown', onKey); UI.closeModal(); render(host); } }] });
+    UI.openModal({ title: opts.title || '🌍 AI quiz', large: true, body, buttons: [{ label: 'Close', class: 'btn-primary', onClick: () => { document.removeEventListener('keydown', onKey); UI.closeModal(); render(host); } }] });
+  }
+
+  function renderRoundSummary() {
+    const reviewed = roundSummary.ids.map(id => cards().find(c => c.id === id)).filter(Boolean);
+    const rows = reviewed.map(card => {
+      const cls = Store.get().classes.find(c => c.id === card.classId);
+      return `<div class="task-item"><div class="task-main"><div class="task-title">${H(card.question)}</div><div class="task-meta"><span class="meta-txt">${cls ? `${H(cls.icon)} ${H(cls.name)} \u00b7 ` : ''}${H(card.topic)}</span></div></div><div class="task-actions"><button class="icon-btn" data-round-delete="${H(card.id)}" title="Delete card" aria-label="Delete card ${H(card.question.slice(0, 60))}">🗑</button></div></div>`;
+    }).join('');
+    return `<section class="card" id="roundSummary" style="margin-bottom:16px;border:2px solid var(--accent)" aria-label="Practice round finished">
+      <div class="card-title"><span>🎉 Practice round complete</span><span class="small muted">${roundSummary.total} card${roundSummary.total === 1 ? '' : 's'} reviewed</span></div>
+      <p class="small muted" style="margin:0 0 8px">Nice work! Delete any of these cards you don\u2019t want to keep:</p>
+      ${reviewed.length ? `<div class="stack" style="gap:6px">${rows}</div>` : '<div class="small muted">Every card from this round has been deleted.</div>'}
+      <div style="margin-top:12px"><button class="btn btn-primary btn-sm" id="roundDone">Back to my deck</button></div>
+    </section>`;
   }
 
   function renderReview() {
-    if (!reviewState) return '';
+    if (!reviewState) return roundSummary ? renderRoundSummary() : '';
     const id = reviewState.queue[reviewState.index];
     const card = cards().find(c => c.id === id);
     if (!card) { reviewState = null; return ''; }
@@ -512,7 +499,7 @@
             <div class="grid grid-2" style="gap:10px"><div><label class="small muted" for="cardClass">Subject</label><select class="select" id="cardClass"><option value="">No subject</option>${subjects.map(c => `<option value="${H(c.id)}">${H(c.icon)} ${H(c.name)}</option>`).join('')}</select></div><div><label class="small muted" for="cardTopic">Topic</label><input class="input" id="cardTopic" placeholder="e.g. Cell division" maxlength="120"></div></div>
             <div><label class="small muted" for="cardQuestion">Question or prompt</label><textarea class="input" id="cardQuestion" rows="2" required placeholder="What should you be able to explain from memory?"></textarea></div>
             <div><label class="small muted" for="cardAnswer">Answer or explanation</label><textarea class="input" id="cardAnswer" rows="3" required placeholder="Write the answer in your own words"></textarea></div>
-            <div class="row-wrap"><button class="btn btn-primary" type="submit">Add to study library</button><button class="btn" type="button" id="aiFlashcards">✨ Make recall cards with AI</button><button class="btn" type="button" id="quickQuiz" ${allCards.length >= 3 ? '' : 'disabled'} title="Quiz yourself on your library">🎯 Quick quiz</button><button class="btn" type="button" id="aiQuiz" title="The AI researches any topic and writes fresh quiz questions">🌍 AI quiz on a topic</button>${kitTasks.length ? `<select class="select" id="kitImport" style="max-width:250px"><option value="">Import a task study kit…</option>${kitTasks.map(t => `<option value="${H(t.id)}">${H(t.title)}</option>`).join('')}</select><button class="btn" type="button" id="importKit">Import cards</button>` : ''}</div>
+            <div class="row-wrap"><button class="btn btn-primary" type="submit">Add to study library</button><button class="btn" type="button" id="aiFlashcards">✨ Make recall cards with AI</button><button class="btn" type="button" id="aiQuiz" title="The AI researches any topic and writes fresh quiz questions">🌍 AI quiz on a topic</button>${kitTasks.length ? `<select class="select" id="kitImport" style="max-width:250px"><option value="">Import a task study kit…</option>${kitTasks.map(t => `<option value="${H(t.id)}">${H(t.title)}</option>`).join('')}</select><button class="btn" type="button" id="importKit">Import cards</button>` : ''}</div>
           </form>
         </div>
         <div class="card">
@@ -572,7 +559,15 @@
       document.addEventListener('keydown', reviewKeys);
     }
     const stop = host.querySelector('#stopReview');
-    if (stop) stop.addEventListener('click', () => { reviewState = null; render(host); });
+    if (stop) stop.addEventListener('click', () => { reviewState = null; roundSummary = null; render(host); });
+    const roundDone = host.querySelector('#roundDone');
+    if (roundDone) roundDone.addEventListener('click', () => { roundSummary = null; render(host); });
+    host.querySelectorAll('[data-round-delete]').forEach(btn => btn.addEventListener('click', () => {
+      const id = btn.dataset.roundDelete;
+      saveCards(cards().filter(c => c.id !== id));
+      if (roundSummary) roundSummary.ids = roundSummary.ids.filter(x => x !== id);
+      UI.toast('info', 'Card deleted', 'It won\u2019t show up in future rounds.');
+    }));
 
     const form = host.querySelector('#cardForm');
     form.addEventListener('submit', e => {
@@ -637,9 +632,7 @@
     const aiBtn = host.querySelector('#aiFlashcards');
     if (aiBtn) aiBtn.addEventListener('click', () => openAIFlashcards(host));
 
-    /* ---------- Quick quiz ---------- */
-    const quizBtn = host.querySelector('#quickQuiz');
-    if (quizBtn) quizBtn.addEventListener('click', () => openQuiz(host));
+    /* ---------- Quizzes ---------- */
     const aiQuizBtn = host.querySelector('#aiQuiz');
     if (aiQuizBtn) aiQuizBtn.addEventListener('click', () => openAIQuiz(host));
 

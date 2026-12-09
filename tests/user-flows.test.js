@@ -49,18 +49,18 @@ describe('user flows (v2.10.3 regressions)', () => {
     expect(w.document.querySelector('#fcSource'), 'modal closed after add').toBeNull();
   });
 
-  it('Quick quiz is enabled and playable once the library has cards', async () => {
+  it('the Quick quiz is gone and AI quiz + library delete remain', async () => {
     App.go('study');
     await sleep(30);
-    const quizBtn = w.document.getElementById('quickQuiz');
-    expect(quizBtn.disabled, 'quiz enabled with 5 cards').toBe(false);
-    click(quizBtn);
-    await sleep(30);
-    expect(w.document.querySelector('#quizQ'), 'quiz question shows').toBeTruthy();
-    click(w.document.querySelector('#quizChoices button'));
+    expect(w.document.getElementById('quickQuiz'), 'quick quiz removed').toBeNull();
+    expect(w.document.getElementById('aiQuiz'), 'AI quiz still offered').toBeTruthy();
+    const before = Store.get().settings.studyCards.length;
+    expect(before, 'library has cards from earlier flows').toBeGreaterThan(0);
+    const del = w.document.querySelector('#cardLibrary [data-delete]');
+    expect(del, 'library row has a delete button').toBeTruthy();
+    click(del);
     await sleep(50);
-    expect((w.document.querySelector('#quizFeedback') || {}).textContent).toBeTruthy();
-    click(btns().find(b => b.textContent === 'Close'));
+    expect(Store.get().settings.studyCards.length, 'card deleted from library').toBe(before - 1);
   });
 
   it('Focus timer starts with NO task selected (quiet focus), ticks, pauses, finishes', async () => {

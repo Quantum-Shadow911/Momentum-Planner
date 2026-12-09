@@ -4,7 +4,7 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.15.3';
+  const APP_VERSION = '2.15.4';
 
   const NAV = [
     { section: 'Overview' },

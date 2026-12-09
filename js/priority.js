@@ -169,6 +169,32 @@
     });
   }
 
+  /* v2.15.6: assignments the student SCHEDULED to work on this day (board's
+     Scheduled column sets startDate). Shown on the calendar as work days,
+     separate from the day the assignment is due. */
+  function workOn(state, dateStr) {
+    return state.tasks
+      .filter(t => t.status !== 'completed' && t.startDate === dateStr && t.dueDate !== dateStr)
+      .sort(byTimeThenPrio);
+  }
+
+  /* v2.15.6: virtual future occurrences of repeating tasks, so the calendar
+     shows the full repeat schedule instead of only the current copy's date.
+     The base date itself is skipped - it already appears as a real entry. */
+  function repeatsOn(state, dateStr, today) {
+    today = today || Utils.todayStr();
+    const out = [];
+    state.tasks.forEach(t => {
+      if (t.status === 'completed') return;
+      const r = t.recurrence;
+      if (!r || !r.type || r.type === 'none') return;
+      const base = t.dueDate || t.startDate || today;
+      if (dateStr === base) return;
+      if (recurrenceMatches(r, base, dateStr)) out.push(t);
+    });
+    return out.sort(byTimeThenPrio);
+  }
+
   /* True when `dateStr` is an occurrence of recurrence `r` anchored at `baseStr`.
      Shared by events (virtual occurrences) and recurring tasks. */
   function recurrenceMatches(r, baseStr, dateStr) {
@@ -323,6 +349,7 @@
     PRIO_WEIGHT, score, reason, recommended, isBlocked, blockingNames,
     isOverdue, isDueToday, overdueTasks, dueOn, allOn, upcoming, byDue, byTimeThenPrio, stats,
     isAssessment, ASSESSMENT_TYPES, sessionsOn, eventsOn, eventOccursOn, recurrenceMatches, recurrenceLabel,
+    workOn, repeatsOn,
     upcomingEvents, upcomingAssessments, workloadOn, schoolStats
   };
 

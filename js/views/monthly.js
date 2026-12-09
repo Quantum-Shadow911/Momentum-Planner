@@ -16,7 +16,7 @@
 
     host.innerHTML = `
       <div class="page-head">
-        <div><h2>Monthly Calendar</h2><div class="sub">${monthTasks.length} task${monthTasks.length === 1 ? '' : 's'} this month · deadlines highlighted in red</div></div>
+        <div><h2>Monthly Calendar</h2><div class="sub">${monthTasks.length} task${monthTasks.length === 1 ? '' : 's'} this month · ✏️ = scheduled work day · 🔁 = repeats · deadlines highlighted in red</div></div>
         <div class="row">
           <button class="btn" id="mToday">Today</button>
           <button class="icon-btn" id="mPrev" aria-label="Previous month">←</button>
@@ -42,6 +42,8 @@
       const inMonth = d.slice(0, 7) === first.slice(0, 7);
       const items = Priority.allOn(state, d);
       const evts = Priority.eventsOn(state, d);
+      const work = Priority.workOn(state, d);
+      const reps = Priority.repeatsOn(state, d);
       const open = items.filter(t => t.status !== 'completed');
       const brk = Planner.breakOn(state, d);
       const hasOverdue = d < today && open.length > 0;
@@ -60,7 +62,9 @@
       }
       const entries = [
         ...evts.slice(0, 2).map(e => ({ kind: 'event', e })),
-        ...items.slice(0, 3).map(t => ({ kind: 'task', t }))
+        ...items.slice(0, 3).map(t => ({ kind: 'task', t })),
+        ...work.slice(0, 2).map(t => ({ kind: 'work', t })),
+        ...reps.slice(0, 2).map(t => ({ kind: 'repeat', t }))
       ].slice(0, 4);
       entries.forEach(en => {
         if (en.kind === 'event') {
@@ -75,14 +79,24 @@
           const t = en.t;
           const cat = UI.catOf(t) || UI.classOf(t);
           const ev = document.createElement('div');
-          ev.className = 'cal-ev' + (t.status === 'completed' ? ' ev-done' : '');
+          if (en.kind === 'work') {
+            ev.className = 'cal-ev cal-ev-work';
+            ev.title = 'Scheduled work day' + (Priority.recurrenceLabel(t) ? ' \u00b7 ' + Priority.recurrenceLabel(t) : '');
+            ev.innerHTML = `<span class="ev-time">✏️</span> ${H(t.title)}`;
+          } else if (en.kind === 'repeat') {
+            ev.className = 'cal-ev cal-ev-repeat';
+            ev.title = Priority.recurrenceLabel(t) || 'Repeats';
+            ev.innerHTML = `🔁 ${H(t.title)}`;
+          } else {
+            ev.className = 'cal-ev' + (t.status === 'completed' ? ' ev-done' : '');
+            ev.innerHTML = `${t.time ? `<span class="ev-time">${H(Utils.fmtTime(t.time))}</span> ` : ''}${H(t.title)}`;
+          }
           ev.style.borderLeftColor = cat ? cat.color : 'var(--accent)';
-          ev.innerHTML = `${t.time ? `<span class="ev-time">${H(Utils.fmtTime(t.time))}</span> ` : ''}${H(t.title)}`;
           ev.addEventListener('click', e2 => { e2.stopPropagation(); UI.openTaskViewer(t.id); });
           evHost.appendChild(ev);
         }
       });
-      const total = evts.length + items.length;
+      const total = evts.length + items.length + work.length + reps.length;
       if (total > 4) {
         const more = document.createElement('button');
         more.className = 'cal-more';
@@ -129,9 +143,13 @@
     const items = Priority.allOn(state, d);
     const evts = Priority.eventsOn(state, d);
     const sessions = Priority.sessionsOn(state, d);
+    const work = Priority.workOn(state, d);
+    const reps = Priority.repeatsOn(state, d);
     const wrap = document.createElement('div');
     wrap.innerHTML = `
       <div id="dayEvents"></div>
+      ${work.length ? `<h4 class="detail-section">✏️ Work on it this day</h4><div class="task-list" id="dayWork"></div>` : ''}
+      ${reps.length ? `<h4 class="detail-section">🔁 Repeat schedule</h4><div class="task-list" id="dayRepeats"></div>` : ''}
       <div class="task-list" id="dayList"></div>
       <button class="btn btn-primary btn-block" id="dayAdd" style="margin-top:12px">＋ Add task on ${H(Utils.fmtDate(d))}</button>`;
     const evHost = wrap.querySelector('#dayEvents');
@@ -146,8 +164,12 @@
         evHost.appendChild(row);
       });
     }
+    const workHost = wrap.querySelector('#dayWork');
+    if (workHost) work.forEach(t => workHost.appendChild(UI.taskItem(t)));
+    const repsHost = wrap.querySelector('#dayRepeats');
+    if (repsHost) reps.forEach(t => repsHost.appendChild(UI.taskItem(t)));
     const list = wrap.querySelector('#dayList');
-    if (!items.length && !evts.length && !sessions.length) list.innerHTML = `<div class="empty"><span class="empty-icon">🗓️</span>Nothing scheduled on this day.</div>`;
+    if (!items.length && !evts.length && !sessions.length && !work.length && !reps.length) list.innerHTML = `<div class="empty"><span class="empty-icon">🗓️</span>Nothing scheduled on this day.</div>`;
     items.forEach(t => list.appendChild(UI.taskItem(t)));
     wrap.querySelector('#dayAdd').addEventListener('click', () => { UI.closeModal(); UI.openTaskEditor(null, { dueDate: d }); });
     UI.openModal({ title: Utils.fmtDate(d, { long: true }), body: wrap, large: true, buttons: [{ label: 'Close', onClick: () => UI.closeModal() }] });

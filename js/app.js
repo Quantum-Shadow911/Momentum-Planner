@@ -4,7 +4,7 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.14.4';
+  const APP_VERSION = '2.15.0';
 
   const NAV = [
     { section: 'Overview' },
@@ -540,7 +540,24 @@
     Reminders.start();
 
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      try { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); } catch (e) { /* not available */ }
+      try {
+        navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+          reg.addEventListener('updatefound', () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', () => {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                UI.toast('info', 'New version ready', 'Tap to reload and update Momentum.', () => window.location.reload());
+              }
+            });
+          });
+        }).catch(() => {});
+        let hadController = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (hadController) UI.toast('info', 'Momentum updated', 'A new version took over — reload to see it.', () => window.location.reload());
+          hadController = true;
+        });
+      } catch (e) { /* not available */ }
     }
     Timer.init();
     Timer.onTick(renderTimerWidget);

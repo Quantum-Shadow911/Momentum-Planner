@@ -38,6 +38,7 @@
       projects: [],
       goals: [],
       notes: [],
+      grades: [],
       trash: [],
       breaks: [],
       activity: [],
@@ -172,14 +173,19 @@
   function normalizeAttachment(a) {
     if (!a || typeof a !== 'object') return null;
     const url = str(a.dataUrl);
-    if (!url.startsWith('data:')) return null;
-    if (url.length > Math.ceil(MAX_ATTACHMENT_BYTES * 4 / 3) + 128) return null;
-    return {
-      id: str(a.id) || Utils.uid('att'),
+    const hasFile = url.startsWith('data:');
+    const id = str(a.id);
+    /* Either an inline file (legacy state, fresh picks) or metadata that points
+       at a file stored in AttStore (IndexedDB) by id. */
+    if (!hasFile && !id) return null;
+    if (hasFile && url.length > Math.ceil(MAX_ATTACHMENT_BYTES * 4 / 3) + 128) return null;
+    const out = {
+      id: id || Utils.uid('att'),
       name: (str(a.name).trim() || 'attachment').slice(0, 200),
-      size: Utils.clamp(num(a.size, 0), 0, MAX_ATTACHMENT_BYTES),
-      dataUrl: url
+      size: Utils.clamp(num(a.size, 0), 0, MAX_ATTACHMENT_BYTES)
     };
+    if (hasFile) out.dataUrl = url;
+    return out;
   }
 
   function normalizeBreak(b) {
@@ -452,6 +458,25 @@
     return out;
   }
 
+  function normalizeGrade(g) {
+    if (!g || typeof g !== 'object') return null;
+    const list = v => arr(v).map(x => String(x).trim()).filter(Boolean).slice(0, 6);
+    const glows = list(g.glows);
+    const grows = list(g.grows);
+    if (!glows.length && !grows.length) return null;
+    return {
+      id: str(g.id) || Utils.uid('grade'),
+      noteId: str(g.noteId) || null,
+      title: str(g.title).slice(0, 200) || 'Untitled',
+      score: str(g.score).slice(0, 24),
+      glows,
+      grows,
+      offline: bool(g.offline),
+      words: Utils.clamp(num(g.words, 0), 0, 100000),
+      createdAt: str(g.createdAt) || new Date().toISOString()
+    };
+  }
+
   function normalize(data, prev) {
     const base = emptyState();
     if (!data || typeof data !== 'object') return prev ? Object.assign(base, { settings: prev.settings }) : base;
@@ -499,6 +524,7 @@
         classId: n.classId && classIds.has(n.classId) ? n.classId : null
       })),
       breaks: arr(data.breaks).map(normalizeBreak).filter(Boolean),
+      grades: arr(data.grades).map(normalizeGrade).filter(Boolean).slice(0, 60),
       trash: arr(data.trash).slice(0, MAX_TRASH),
       activity: arr(data.activity).filter(a => a && typeof a === 'object' && a.ts).slice(-2000),
       settings: normalizeSettings(data.settings, prev && prev.settings)
@@ -626,8 +652,11 @@
   }
 
   /* ---- Export / Import ---- */
-  function exportJson(state) {
+  function exportJson(state, attachmentFiles) {
     const payload = { app: 'momentum-planner', exportedAt: new Date().toISOString(), data: state };
+    if (attachmentFiles && typeof attachmentFiles === 'object' && Object.keys(attachmentFiles).length) {
+      payload.attachmentFiles = attachmentFiles;
+    }
     return JSON.stringify(payload, null, 2);
   }
 
@@ -642,7 +671,8 @@
     if (!data || typeof data !== 'object' || !('tasks' in data)) {
       return { error: 'This does not look like a Momentum backup file.' };
     }
-    return { data: normalize(data) };
+    const attachmentFiles = parsed.attachmentFiles && typeof parsed.attachmentFiles === 'object' ? parsed.attachmentFiles : null;
+    return { data: normalize(data), attachmentFiles };
   }
 
   const Storage = {

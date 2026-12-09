@@ -1,69 +1,8 @@
 /* Full-app smoke test: boots the real UI in jsdom and exercises every view. */
 import { describe, it, expect, beforeAll } from 'vitest';
-import { JSDOM } from 'jsdom';
-
-const html = await (await import('node:fs')).promises.readFile(new URL('../index.html', import.meta.url), 'utf8');
-const dom = new JSDOM(html, { url: 'http://localhost/', pretendToBeVisual: true, runScripts: 'outside-only' });
-
-globalThis.window = dom.window;
-globalThis.document = dom.window.document;
-Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });
-globalThis.HTMLElement = dom.window.HTMLElement;
-globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
-globalThis.localStorage = dom.window.localStorage;
-globalThis.HTMLCanvasElement = dom.window.HTMLCanvasElement;
-
-/* Pre-seed a logged-in profile so boot starts the app directly */
-dom.window.localStorage.setItem('momentum.profiles.v1', JSON.stringify([{ id: 'prof-test', name: 'Tester', icon: '🧪', salt: null, passHash: null, createdAt: '2026-01-01T00:00:00.000Z', keepSample: true }]));
-dom.window.localStorage.setItem('momentum.session.v1', JSON.stringify({ profileId: 'prof-test' }));
-
-
-/* jsdom has no canvas — stub a 2d context so charts render harmlessly */
-const noop = () => {};
-dom.window.HTMLCanvasElement.prototype.getContext = function () {
-  const gradient = { addColorStop: noop };
-  return new Proxy({}, { get: (t, prop) => {
-    if (prop === 'createLinearGradient') return () => gradient;
-    if (typeof prop === 'string') return noop;
-    return undefined;
-  }, set: () => true });
-};
-dom.window.Element.prototype.scrollTo = noop;
-dom.window.scrollTo = noop;
-
-await import('../js/utils.js');
-await import('../js/auth.js');
-globalThis.Utils = dom.window.Utils;
-globalThis.Auth = dom.window.Auth;
-globalThis.H = dom.window.H;
-await import('../js/storage.js');
-await import('../js/store.js');
-await import('../js/priority.js');
-await import('../js/planner.js');
-await import('../js/ai.js');
-await import('../js/timer.js');
-await import('../js/charts.js');
-await import('../js/reminders.js');
-await import('../js/ui.js');
-await import('../js/views/dashboard.js');
-await import('../js/views/classes.js');
-await import('../js/views/activities.js');
-await import('../js/views/exams.js');
-await import('../js/views/tasks.js');
-await import('../js/views/dates.js');
-await import('../js/views/daily.js');
-await import('../js/views/board.js');
-await import('../js/views/monthly.js');
-await import('../js/views/notes.js');
-await import('../js/views/agenda.js');
-await import('../js/views/analytics.js');
-await import('../js/views/study.js');
-await import('../js/views/settings.js');
-
-for (const k of ['Utils', 'H', 'Storage', 'Store', 'Priority', 'Planner', 'AI', 'Timer', 'Charts', 'Reminders', 'UI', 'Views']) {
-  globalThis[k] = dom.window[k];
-}
-await import('../js/app.js');
+import { bootApp } from './helpers/boot.js';
+const boot = await bootApp();
+const dom = boot.dom;
 globalThis.App = dom.window.App;
 const App = globalThis.App;
 const Store = globalThis.Store;
@@ -80,8 +19,8 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.14.4');
-    expect(Store.get().settings.lastVersion).toBe('2.14.4');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.15.0');
+    expect(Store.get().settings.lastVersion).toBe('2.15.0');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
     expect(document.querySelectorAll('.nav-item').length).toBe(13);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
@@ -647,7 +586,7 @@ describe('safety & storage reliability', () => {
     Store.deleteTask(t.id);
   });
 
-  it('attachment download buttons only render for data: URLs', () => {
+  it('attachment downloads render as safe buttons (never javascript: hrefs)', () => {
     const t = Store.saveTask({
       title: 'Attachment safety task',
       attachments: [
@@ -657,9 +596,10 @@ describe('safety & storage reliability', () => {
     });
     UI.openTaskViewer(t.id);
     const modal = document.querySelector('.modal-backdrop .modal');
-    const dls = [...modal.querySelectorAll('a[download]')];
-    expect(dls.length).toBe(1);
-    expect(dls[0].getAttribute('href').startsWith('data:')).toBe(true);
+    const btns = [...modal.querySelectorAll('[data-att-dl]')];
+    expect(btns.length).toBe(1); /* the javascript: "attachment" was rejected at save time */
+    expect(btns[0].dataset.attDl).toBe(t.attachments[0].id);
+    expect(modal.querySelectorAll('a[download]').length).toBe(0);
     document.querySelector('.modal-backdrop [data-close]').click();
     Store.deleteTask(t.id);
   });

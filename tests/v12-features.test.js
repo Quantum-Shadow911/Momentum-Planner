@@ -1,69 +1,9 @@
 /* v2.12.0 tests: Practice mode (words, quiz, Velocity speaking), the AI API
    layer (system-role fix + OpenAI fallback), and the rich-text notes editor. */
 import { describe, it, expect, beforeAll, vi, afterEach } from 'vitest';
-import { JSDOM } from 'jsdom';
-
-const html = await (await import('node:fs')).promises.readFile(new URL('../index.html', import.meta.url), 'utf8');
-const dom = new JSDOM(html, { url: 'http://localhost/', pretendToBeVisual: true, runScripts: 'outside-only' });
-
-globalThis.window = dom.window;
-globalThis.document = dom.window.document;
-Object.defineProperty(globalThis, 'navigator', { value: dom.window.navigator, configurable: true });
-globalThis.HTMLElement = dom.window.HTMLElement;
-globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
-globalThis.localStorage = dom.window.localStorage;
-globalThis.HTMLCanvasElement = dom.window.HTMLCanvasElement;
-
-dom.window.localStorage.setItem('momentum.profiles.v1', JSON.stringify([{ id: 'prof-test', name: 'Tester', icon: '\u{1F9EA}', salt: null, passHash: null, createdAt: '2026-01-01T00:00:00.000Z', keepSample: true }]));
-dom.window.localStorage.setItem('momentum.session.v1', JSON.stringify({ profileId: 'prof-test' }));
-
-const noop = () => {};
-dom.window.HTMLCanvasElement.prototype.getContext = function () {
-  const gradient = { addColorStop: noop };
-  return new Proxy({}, { get: (t, prop) => {
-    if (prop === 'createLinearGradient') return () => gradient;
-    if (typeof prop === 'string') return noop;
-    return undefined;
-  }, set: () => true });
-};
-dom.window.Element.prototype.scrollTo = noop;
-dom.window.scrollTo = noop;
-
-await import('../js/utils.js');
-await import('../js/auth.js');
-globalThis.Utils = dom.window.Utils;
-globalThis.Auth = dom.window.Auth;
-globalThis.H = dom.window.H;
-await import('../js/storage.js');
-await import('../js/store.js');
-await import('../js/priority.js');
-await import('../js/planner.js');
-await import('../js/ai.js');
-await import('../js/timer.js');
-await import('../js/charts.js');
-await import('../js/reminders.js');
-await import('../js/practice.js');
-await import('../js/ui.js');
-await import('../js/views/dashboard.js');
-await import('../js/views/classes.js');
-await import('../js/views/activities.js');
-await import('../js/views/exams.js');
-await import('../js/views/tasks.js');
-await import('../js/views/dates.js');
-await import('../js/views/daily.js');
-await import('../js/views/monthly.js');
-await import('../js/views/notes.js');
-await import('../js/views/agenda.js');
-await import('../js/views/analytics.js');
-await import('../js/views/study.js');
-await import('../js/views/practiceui.js');
-await import('../js/views/settings.js');
-
-for (const k of ['Utils', 'H', 'Storage', 'Store', 'Priority', 'Planner', 'AI', 'Timer', 'Charts', 'Reminders', 'Practice', 'UI', 'Views']) {
-  globalThis[k] = dom.window[k];
-}
-globalThis.PracticeUI = dom.window.PracticeUI;
-await import('../js/app.js');
+import { bootApp } from './helpers/boot.js';
+const boot = await bootApp();
+const dom = boot.dom;
 globalThis.App = dom.window.App;
 const App = globalThis.App;
 const Store = globalThis.Store;

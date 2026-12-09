@@ -10,6 +10,38 @@
     state = Storage.load();
     saveDebounced = Utils.debounce(persist, 400);
     persist();
+    sweepOrphanAttachments();
+  }
+
+  /* Attachment files live in IndexedDB (AttStore), keyed by attachment id.
+     After loads/imports/deletes, drop blobs that nothing references anymore. */
+  function sweepOrphanAttachments() {
+    if (typeof AttStore === 'undefined' || !AttStore.available()) return;
+    AttStore.exportAll().then(files => {
+      const keys = Object.keys(files);
+      if (!keys.length) return;
+      const referenced = new Set();
+      state.tasks.forEach(t => (t.attachments || []).forEach(a => { if (a && a.id) referenced.add(String(a.id)); }));
+      (state.trash || []).forEach(e => {
+        if (e && e.item && Array.isArray(e.item.attachments)) e.item.attachments.forEach(a => { if (a && a.id) referenced.add(String(a.id)); });
+      });
+      const orphans = keys.filter(k => !referenced.has(k));
+      if (orphans.length) AttStore.delMany(orphans);
+    });
+  }
+
+  /* Move file data (data URLs) out of the planner state into AttStore. */
+  function storeAttachmentFiles(task) {
+    if (!task || !Array.isArray(task.attachments)) return;
+    const idb = typeof AttStore !== 'undefined' && AttStore.available();
+    task.attachments = task.attachments.map(a => {
+      if (!a || typeof a.dataUrl !== 'string' || !a.dataUrl.startsWith('data:')) return a;
+      if (idb) {
+        AttStore.put(a.id, a.dataUrl);
+        return { id: a.id, name: a.name, size: a.size };
+      }
+      return a;
+    });
   }
 
   function get() { return state; }
@@ -47,7 +79,12 @@
   function saveTask(fields) {
     const clean = Storage.normalizeTask(fields);
     if (!clean) return null;
-    const existing = state.tasks.find(t => t.id === clean.id);
+    const prev = state.tasks.find(t => t.id === clean.id);
+    const keepIds = new Set(clean.attachments.map(a => a.id));
+    const removedIds = ((prev && prev.attachments) || []).filter(a => a && a.id && !keepIds.has(a.id)).map(a => a.id);
+    storeAttachmentFiles(clean);
+    if (removedIds.length && typeof AttStore !== 'undefined') AttStore.delMany(removedIds);
+    const existing = prev;
     if (existing) {
       if (existing.status === 'completed' && clean.status !== 'completed') existing.completedAt = null;
       if (existing.status !== 'completed' && clean.status === 'completed') clean.completedAt = new Date().toISOString();
@@ -179,6 +216,17 @@
     st.done = !st.done;
     t.updatedAt = new Date().toISOString();
     update(s => s, { type: 'subtask-toggled' });
+  }
+
+  /* ================= Grades (writing coach history) ================= */
+
+  function saveGrade(entry) {
+    const clean = Storage.normalizeGrade(entry);
+    if (!clean) return null;
+    state.grades.unshift(clean);
+    if (state.grades.length > 60) state.grades.length = 60;
+    update(s => s, { type: 'grade-saved' });
+    return clean;
   }
 
   /* ================= Categories ================= */
@@ -442,10 +490,17 @@
     update(s => s, { type: 'settings' });
   }
 
-  function replaceState(next) {
+  function replaceState(next, files) {
+    if (next && next.attachmentFiles) {
+      if (typeof AttStore !== 'undefined') AttStore.importAll(next.attachmentFiles);
+      delete next.attachmentFiles;
+    } else if (files && typeof files === 'object' && typeof AttStore !== 'undefined') {
+      AttStore.importAll(files);
+    }
     if (!Storage.save(next)) return false;
     state = next;
     Storage.snapshot(state);
+    sweepOrphanAttachments();
     emit({ type: 'state-replaced' });
     return true;
   }
@@ -466,7 +521,7 @@
 
   const Store = {
     init, get, subscribe, update, persist, logActivity,
-    saveTask, getTask, toggleTask, setTaskStatus, deleteTask, duplicateTask, toggleSubtask,
+    saveTask, getTask, toggleTask, setTaskStatus, deleteTask, duplicateTask, toggleSubtask, saveGrade,
     saveCategory, deleteCategory,
     saveClass, getClass, deleteClass, classProgress,
     saveEvent, getEvent, deleteEvent,

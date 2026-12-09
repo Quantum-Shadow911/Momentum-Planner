@@ -10,9 +10,35 @@
     return m ? Number(m[1]) : 99;
   }
 
+  function computeStreak() {
+    const state = Store.get();
+    const days = new Set();
+    function dstr(d) {
+      const p = (n) => String(n).padStart(2, '0');
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    }
+    (state.tasks || []).forEach((t) => {
+      if (t.status === 'completed' && t.completedAt) {
+        const d = new Date(t.completedAt);
+        if (!isNaN(d)) days.add(dstr(d));
+      }
+      (t.sessions || []).forEach((ses) => { if (ses.done && ses.date) days.add(String(ses.date)); });
+    });
+    if (!days.size) return 0;
+    let streak = 0;
+    const cursor = new Date();
+    if (!days.has(dstr(cursor))) cursor.setDate(cursor.getDate() - 1);
+    while (days.has(dstr(cursor))) {
+      streak += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    return streak;
+  }
+
   function render(host) {
     const state = Store.get();
     const now = new Date();
+    const streak = computeStreak();
     const today = Utils.todayStr();
     const st = Priority.stats(state);
     const sch = Priority.schoolStats(state);
@@ -76,6 +102,7 @@
         <button class="btn btn-primary" id="dashAskAI" type="button">Ask AI to help me plan</button>
       </section>
 
+      ${streak > 0 ? `<div class="streak-chip" title="Days in a row with finished work">🔥 ${streak}-day streak — keep it going!</div>` : ''}
       <div class="reco-card">
         <div class="reco-label">✨ Your next step</div>
         ${reco ? `

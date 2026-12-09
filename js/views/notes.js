@@ -13,9 +13,13 @@
   /* ---------- plain text <-> safe rich html ---------- */
   function looksLikeHtml(s) { return /<\/?(p|div|span|br|b|strong|i|em|u|ul|ol|li|h[1-6]|a|hr|font|blockquote|pre|s|strike)\b/i.test(s || ''); }
 
+  function sanitizeHtml(html) {
+    return Storage.sanitizeDocHtml(html);
+  }
+
   function bodyToHtml(body) {
     const b = String(body || '');
-    if (looksLikeHtml(b)) return b;
+    if (looksLikeHtml(b)) return sanitizeHtml(b);
     return H(b).replace(/\n/g, '<br>');
   }
 
@@ -77,7 +81,7 @@
     return { score, glows: glows.slice(0, 3), grows, offline: true };
   }
 
-  async function openGrader(title, text) {
+  async function openGrader(title, text, noteId) {
     const clean = String(text || '').replace(/\s+/g, ' ').trim();
     if (wordCount(clean) < 20) {
       UI.toast('warning', 'Write a bit more first', 'The writing coach needs at least a few sentences to give real glows and grows.');
@@ -96,6 +100,8 @@
       try { grade = parseGrade(await Assistant.raw(gradePrompt(clean))); } catch (e) { grade = null; }
     }
     if (!grade) grade = offlineGrade(clean);
+    const saved = Store.saveGrade({ noteId: noteId || null, title: title || 'Untitled', score: grade.score, glows: grade.glows, grows: grade.grows, offline: grade.offline === true, words: wordCount(clean) });
+    const history = Store.get().grades.filter(g => !saved || g.id !== saved.id).filter(g => (noteId && g.noteId === noteId) || (!g.noteId && g.title === (title || 'Untitled'))).slice(0, 5);
     const li = arr => arr.map(x => '<li style="margin:4px 0">' + H(x) + '</li>').join('');
     const result = document.createElement('div');
     result.innerHTML = `
@@ -105,7 +111,8 @@
       </div>
       <div class="detail-section"><h4>\u2705 Glows \u2014 what you did well</h4><ul style="margin:0;padding-left:18px;color:var(--text-2);line-height:1.6">${li(grade.glows)}</ul></div>
       <div class="detail-section"><h4>\ud83c\udf31 Grows \u2014 what to improve</h4><ul style="margin:0;padding-left:18px;color:var(--text-2);line-height:1.6">${li(grade.grows.length ? grade.grows : ['Keep writing \u2014 the more you draft, the more specific the feedback gets.'])}</ul></div>
-      ${grade.offline ? '<p class="muted small" style="margin:0">The AI isn\u2019t reachable right now, so this is the built-in writing check. Try again later for fuller coaching.</p>' : ''}`;
+      ${grade.offline ? '<p class="muted small" style="margin:0">The AI isn\u2019t reachable right now, so this is the built-in writing check. Try again later for fuller coaching.</p>' : ''}
+      ${history.length ? `<div class="detail-section"><h4>\ud83d\udcc8 Previous check-ins</h4>${history.map(g => `<div class="muted small" style="margin:3px 0">${H(new Date(g.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' }))} \u00b7 ${H(g.score || 'checked')} \u00b7 ${g.words} words</div>`).join('')}</div>` : '<p class="muted small" style="margin:8px 0 0">This is your first check-in for this doc \u2014 grade it again as you revise and watch the glows grow.</p>'}`;
     UI.openModal({
       title: '\u2728 Writing coach' + (title ? ' \u2014 ' + H(title) : ''),
       large: true,
@@ -205,7 +212,7 @@
       return {
         id: savedId || undefined,
         title: body.querySelector('#docTitle').value,
-        body: editor().innerHTML,
+        body: sanitizeHtml(editor().innerHTML),
         color,
         pinned,
         classId: (body.querySelector('#docClass') || {}).value || null
@@ -274,7 +281,7 @@
     });
     body.querySelector('#docGrade').addEventListener('click', () => {
       doSave(true);
-      openGrader(body.querySelector('#docTitle').value, htmlToText(editor().innerHTML));
+      openGrader(body.querySelector('#docTitle').value, htmlToText(editor().innerHTML), noteId);
     });
     body.querySelector('#docPageBreak').addEventListener('click', () => {
       const PB = '<div class="doc-pagebreak" contenteditable="false"><span>Page break</span></div>';

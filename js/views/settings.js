@@ -38,7 +38,15 @@
       </div>
       <div class="muted small">Planner data ${kb} KB \u00b7 automatic backups ${kbBackups} KB (${backupCount} snapshot${backupCount === 1 ? '' : 's'})</div>
       <div class="muted small">${status}</div>
-      <div class="muted small">${atts} attachment${atts === 1 ? '' : 's'} stored${warn ? ' — <strong style="color:var(--red)">storage is nearly full; export a backup and remove large attachments.</strong>' : ''}</div>`;
+      <div class="muted small att-idb-note"></div>
+      <div class="muted small">${atts} attachment${atts === 1 ? '' : 's'} — files are kept in separate device storage (IndexedDB), so they don't fill the ${Math.round(quota / 1024 / 1024)} MB planner pool.${warn ? ' <strong style="color:var(--red)">Planner storage is nearly full — export a backup and clean up.</strong>' : ''}</div>`;
+    if (typeof AttStore !== 'undefined') {
+      AttStore.count().then(n => {
+        if (!n) return;
+        const row = el.querySelector('.att-idb-note');
+        if (row) row.textContent = '📎 ' + n + ' attachment file' + (n === 1 ? '' : 's') + ' on this device — included when you export a backup.';
+      });
+    }
   }
 
   function openAccountDetails() {
@@ -452,8 +460,9 @@
     }
 
     /* export / import */
-    host.querySelector('#exportBtn').addEventListener('click', () => {
-      const blob = new Blob([Storage.exportJson(Store.get())], { type: 'application/json' });
+    host.querySelector('#exportBtn').addEventListener('click', async () => {
+      const files = (typeof AttStore !== 'undefined') ? await AttStore.exportAll() : null;
+      const blob = new Blob([Storage.exportJson(Store.get(), files)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `momentum-backup-${Utils.todayStr()}.json`;
@@ -470,6 +479,7 @@
       reader.onload = () => {
         const res = Storage.importJson(reader.result);
         if (res.error) { UI.toast('danger', 'Import failed', res.error); return; }
+        const importFiles = res.attachmentFiles || null;
         UI.openModal({
           title: 'Import backup?',
           body: `<p style="margin:0;color:var(--text-2)">This will <strong>replace all current data</strong> with the backup's contents (${res.data.tasks.length} tasks, ${res.data.projects.length} projects, ${res.data.notes.length} notes). Your current data is kept in automatic snapshots.</p>`,
@@ -478,7 +488,7 @@
             {
               label: 'Replace data', class: 'btn-primary',
               onClick: () => {
-                const saved = Store.replaceState(res.data);
+                const saved = Store.replaceState(res.data, importFiles);
                 if (!saved) {
                   UI.toast('danger', 'Import failed', 'Could not save \u2014 storage is full or unavailable. Your current data was not changed.');
                   return false;
@@ -496,9 +506,11 @@
 
     /* transfer code: move your planner between devices (no server needed) */
     const transferBox = host.querySelector('#transferCode');
-    host.querySelector('#transferExport').addEventListener('click', () => {
+    host.querySelector('#transferExport').addEventListener('click', async () => {
       try {
-        const code = Utils.encodeTransferCode(Store.get());
+        const files = (typeof AttStore !== 'undefined') ? await AttStore.exportAll() : null;
+        const payload = files && Object.keys(files).length ? Object.assign({}, Store.get(), { attachmentFiles: files }) : Store.get();
+        const code = Utils.encodeTransferCode(payload);
         transferBox.value = code;
         transferBox.focus();
         transferBox.select();

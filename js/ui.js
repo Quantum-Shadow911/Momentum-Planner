@@ -367,11 +367,28 @@
       <div class="detail-section">
         <h4>📎 Attachments (${t.attachments.length})</h4>
         ${t.attachments.map(a => {
-          const dl = typeof a.dataUrl === 'string' && a.dataUrl.startsWith('data:') ? `<a class="btn btn-sm" href="${H(a.dataUrl)}" download="${H(a.name)}">Download</a>` : '';
-          return `<div class="settings-row"><div class="s-label">${H(a.name)}</div><div class="s-desc">${H(Math.max(1, Math.round(a.size / 1024)))} KB</div>${dl}</div>`;
+          return `<div class="settings-row"><div class="s-label">${H(a.name)}</div><div class="s-desc">${H(Math.max(1, Math.round(a.size / 1024)))} KB</div><button class="btn btn-sm" type="button" data-att-dl="${H(a.id)}">Download</button></div>`;
         }).join('')}
       </div>` : ''}
     `;
+    body.querySelectorAll('[data-att-dl]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const att = (t.attachments || []).find(x => x && x.id === btn.dataset.attDl);
+        if (!att) return;
+        let url = typeof att.dataUrl === 'string' && att.dataUrl.startsWith('data:') ? att.dataUrl : null;
+        if (!url && typeof AttStore !== 'undefined') url = await AttStore.get(att.id);
+        if (!url) {
+          toast('warning', 'File not found', `“${att.name}” isn't stored on this device. It may have been attached on another device or before a backup restore.`);
+          return;
+        }
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = att.name || 'attachment';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      });
+    });
     body.querySelectorAll('[data-sub]').forEach(btn => {
       btn.addEventListener('click', () => Store.toggleSubtask(t.id, btn.dataset.sub));
     });

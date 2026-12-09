@@ -656,7 +656,11 @@
     if (shotBtn && shotFile) {
       shotBtn.addEventListener('click', () => shotFile.click());
       shotFile.addEventListener('change', () => {
-        const picked = shotFile.files;
+        /* v2.16.2: copy the selection out BEFORE clearing the input - in a
+           real browser `value = ''` empties the live FileList, so keeping a
+           reference to it handed handleScreenshots an empty list and the
+           picker silently did nothing. */
+        const picked = Array.from(shotFile.files || []);
         shotFile.value = '';
         handleScreenshots(picked);
       });

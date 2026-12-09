@@ -192,4 +192,19 @@ describe('v2.16.0 screenshot parsing and preview', () => {
     expect(titles.filter(t => t === 'Lab report')).toHaveLength(1);
   });
 
+  it('keeps the picked files even though the input is cleared right after', async () => {
+    global.fetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ reply: '[{"title":"Checklist quiz","className":"","due":null,"missing":false}]' }) }));
+    Assistant.open();
+    await sleep(30);
+    const input = document.getElementById('assistantShotFile');
+    const real = new w.File(['PNG'], 'real.png', { type: 'image/png' });
+    let selected = [real];
+    Object.defineProperty(input, 'files', { configurable: true, get: () => selected });
+    Object.defineProperty(input, 'value', { configurable: true, get: () => '', set: () => { selected = []; } });
+    input.dispatchEvent(new w.Event('change', { bubbles: true }));
+    await sleep(2400);
+    const modal = document.getElementById('modalRoot');
+    expect(modal.querySelectorAll('.shot-check')).toHaveLength(1);
+    expect(modal.querySelector('[data-shot-title="0"]').value).toBe('Checklist quiz');
+  });
 });

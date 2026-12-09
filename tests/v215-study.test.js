@@ -121,3 +121,80 @@ describe('Study Studio v2.15.1', () => {
     expect(document.getElementById('cardLibrary').textContent).toContain('Edited question?');
   });
 });
+
+describe('AI research mode (v2.15.1)', () => {
+  it('topic-only mode asks the AI to RESEARCH the topic, no notes needed', async () => {
+    const seen = [];
+    boot.dom.window.Assistant.raw = async (msgs) => { seen.push(msgs); return '[{"q":"What is photosynthesis?","a":"How plants make food from sunlight"},{"q":"Why are leaves green?","a":"Chlorophyll reflects green light"},{"q":"What gas do plants take in?","a":"Carbon dioxide"},{"q":"What do plants release?","a":"Oxygen"},{"q":"Where does it happen?","a":"In the chloroplasts"}]'; };
+    App.go('study');
+    await sleep(30);
+    click(document.getElementById('aiFlashcards'));
+    await sleep(30);
+    const sel = document.getElementById('fcSource');
+    sel.value = 'topic';
+    sel.dispatchEvent(new w.Event('change', { bubbles: true }));
+    expect(document.getElementById('fcTopicLabel').textContent).toBe('Topic to research');
+    document.getElementById('fcTopic').value = 'Photosynthesis';
+    click(modalBtn('Generate'));
+    await sleep(50);
+    expect(seen.length).toBe(1);
+    const userMsg = seen[0].find((m) => m.role === 'user');
+    expect(userMsg.content).toContain('Research this topic carefully');
+    expect(userMsg.content).toContain('Photosynthesis');
+    expect(document.querySelector('.fc-preview'), 'preview renders without notes').toBeTruthy();
+    const added = Store.get().settings.studyCards.filter((c) => c.topic === 'Photosynthesis');
+    expect(added.length).toBe(0);
+    click(modalBtnHas('Add') || modalBtnHas('cards'));
+    await sleep(50);
+    expect(Store.get().settings.studyCards.filter((c) => c.topic === 'Photosynthesis').length).toBe(5);
+  });
+
+  it('AI quiz on a topic: researches and runs a fresh multiple-choice quiz', async () => {
+    const seen = [];
+    boot.dom.window.Assistant.raw = async (msgs) => {
+      seen.push(msgs);
+      return JSON.stringify([
+        { q: 'What do plants absorb from air?', choices: ['Carbon dioxide', 'Oxygen', 'Nitrogen', 'Hydrogen'], answer: 'Carbon dioxide' },
+        { q: 'Where does photosynthesis happen?', choices: ['Mitochondria', 'Chloroplasts', 'Nucleus', 'Ribosomes'], answer: 'Chloroplasts' },
+        { q: 'What pigment captures light?', choices: ['Hemoglobin', 'Melanin', 'Chlorophyll', 'Keratin'], answer: 'Chlorophyll' }
+      ]);
+    };
+    App.go('study');
+    await sleep(30);
+    click(document.getElementById('aiQuiz'));
+    await sleep(30);
+    const topic = document.getElementById('aqTopic');
+    expect(topic, 'AI quiz modal opens').toBeTruthy();
+    topic.value = 'Photosynthesis';
+    click(modalBtn('Research & quiz me'));
+    await sleep(50);
+    expect(seen.length).toBe(1);
+    const userMsg = seen[0].find((m) => m.role === 'user');
+    expect(userMsg.content).toContain('Research what matters most');
+    expect(userMsg.content).toContain('Photosynthesis');
+    expect(document.getElementById('quizQ'), 'quiz runs with AI questions').toBeTruthy();
+    expect(document.getElementById('quizQ').textContent).toContain('absorb');
+    const choices = [...document.querySelectorAll('#quizChoices button')];
+    const right = choices.find((b) => b.textContent === 'Carbon dioxide');
+    click(right);
+    await sleep(30);
+    expect(document.getElementById('quizFeedback').textContent).toContain('Correct!');
+    click(modalBtn('Close'));
+    await sleep(30);
+  });
+
+  it('AI quiz failure shows an honest offline message', async () => {
+    boot.dom.window.Assistant.raw = async () => { throw new Error('offline (test)'); };
+    App.go('study');
+    await sleep(30);
+    click(document.getElementById('aiQuiz'));
+    await sleep(30);
+    document.getElementById('aqTopic').value = 'Volcanoes';
+    click(modalBtn('Research & quiz me'));
+    await sleep(50);
+    const res = document.getElementById('aqResult');
+    expect(res.textContent).toContain("couldn\u2019t be reached");
+    click(modalBtn('Cancel'));
+    await sleep(30);
+  });
+});

@@ -76,10 +76,17 @@
   }
 
   /* ---------- AI flashcards ---------- */
-  function groqFlashcards(source, count, instructions) {
-    const sys = 'You make study flashcards for a middle school student. Reply with ONLY a JSON array like [{"q":"question","a":"short answer"}] and nothing else. Questions should be specific and worth remembering. Answers 1-2 sentences. Follow the student\u2019s instructions about language direction, format and topic.';
-    const user = 'Make ' + count + ' flashcards from these notes:\n\n' + source.slice(0, 6000)
-      + (instructions ? '\n\nExtra instructions from the student (follow these): ' + instructions.slice(0, 500) : '');
+  function groqFlashcards(source, count, instructions, topic) {
+    const sys = 'You make study flashcards for a middle school student. RESEARCH the topic with your own knowledge before writing: use accurate, curriculum-level facts, not just the topic name. Reply with ONLY a JSON array like [{"q":"question","a":"short answer"}] and nothing else. Questions must be specific and worth remembering. Answers 1-2 sentences. Follow the student\u2019s instructions about language direction, format and topic.';
+    let user;
+    if (source && source.trim()) {
+      user = 'Topic: ' + (topic || 'from my notes') + '\nHere are my notes:\n\n' + source.slice(0, 6000)
+        + '\n\nMake ' + count + ' flashcards. Base them on these notes, then ALSO research the topic and add the most important facts a middle school student must know that my notes leave out. Cover the whole topic, not just the notes.'
+        + (instructions ? '\n\nExtra instructions from the student (follow these): ' + instructions.slice(0, 500) : '');
+    } else {
+      user = 'Topic: ' + (topic || '') + '\n\nResearch this topic carefully and make ' + count + ' flashcards covering the most important, specific things a middle school student must know about it \u2014 key facts, how it works, cause and effect, and common test points. Do not simply repeat the topic name.'
+        + (instructions ? '\n\nExtra instructions from the student (follow these): ' + instructions.slice(0, 500) : '');
+    }
     return (global.Assistant && Assistant.raw ? Assistant.raw([{ role: 'system', content: sys }, { role: 'user', content: user }]) : Promise.reject(new Error('no assistant')))
       .then(reply => {
         const m = String(reply).match(/\[[\s\S]*\]/);
@@ -101,7 +108,7 @@
   function openAIFlashcards(host) {
     const state = Store.get();
     const body = document.createElement('div');
-    const options = ['<option value="paste">✍️ My own notes (paste below)</option>']
+    const options = ['<option value="topic">🌍 A topic — the AI researches it</option>', '<option value="paste">✍️ My own notes (paste below)</option>']
       .concat(state.classes.map(c => {
         const src = state.tasks.filter(t => t.classId === c.id).map(sourceForTask).join('\n');
         return src.trim() ? `<option value="class:${H(c.id)}">${H(c.icon)} ${H(c.name)} — from my assignments</option>` : '';
@@ -111,10 +118,10 @@
     body.innerHTML = `
       <div class="field"><label for="fcSource">Make flashcards from</label><select class="select" id="fcSource">${options.join('')}</select></div>
       <div class="field" id="fcPasteWrap" style="display:none"><label for="fcPaste">Paste your notes</label><textarea class="input" id="fcPaste" rows="6" placeholder="Paste textbook notes, a summary, anything you need to learn…"></textarea></div>
-      <div class="field"><label for="fcDesc">Describe what you want <span class="muted">(optional)</span></label><textarea class="input" id="fcDesc" rows="2" maxlength="500" placeholder="e.g. Vocabulary cards English → French, or quiz me on the causes of WW1, or one card per key term"></textarea></div>
+      <div class="field"><label for="fcDesc" id="fcDescLabel">Describe what you want <span class="muted">(optional)</span></label><textarea class="input" id="fcDesc" rows="2" maxlength="500" placeholder="e.g. Vocabulary cards English → French, or quiz me on the causes of WW1, or one card per key term"></textarea></div>
       <div class="field-row">
         <div class="field"><label for="fcCount">How many cards?</label><select class="select" id="fcCount"><option>5</option><option selected>10</option><option>15</option></select></div>
-        <div class="field"><label for="fcTopic">Topic label</label><input class="input" id="fcTopic" placeholder="e.g. Photosynthesis" maxlength="120"></div>
+        <div class="field"><label for="fcTopic" id="fcTopicLabel">Topic label</label><input class="input" id="fcTopic" placeholder="e.g. Photosynthesis" maxlength="120"></div>
         <div class="field"><label for="fcClass">Subject</label><select class="select" id="fcClass"><option value="">No subject</option>${state.classes.map(c => `<option value="${H(c.id)}">${H(c.icon)} ${H(c.name)}</option>`).join('')}</select></div>
       </div>
       <div id="fcResult" aria-live="polite"></div>
@@ -122,7 +129,20 @@
 
     const sel = body.querySelector('#fcSource');
     const pasteWrap = body.querySelector('#fcPasteWrap');
-    sel.addEventListener('change', () => { pasteWrap.style.display = sel.value === 'paste' ? '' : 'none'; });
+    const topicLabel = body.querySelector('#fcTopicLabel');
+    const descLabel = body.querySelector('#fcDescLabel');
+    function refreshLabels() {
+      pasteWrap.style.display = sel.value === 'paste' ? '' : 'none';
+      if (sel.value === 'topic') {
+        topicLabel.textContent = 'Topic to research';
+        descLabel.innerHTML = 'What should the cards focus on? <span class="muted">(optional)</span>';
+      } else {
+        topicLabel.textContent = 'Topic label';
+        descLabel.innerHTML = 'Describe what you want <span class="muted">(optional)</span>';
+      }
+    }
+    sel.addEventListener('change', refreshLabels);
+    refreshLabels();
 
     /* Add-to-library mode: one handler branches on previewPairs, so clicking the
        primary button can never re-run generation and wipe the checkboxes (the
@@ -159,7 +179,13 @@
             const count = Number(body.querySelector('#fcCount').value) || 10;
             let source = '';
             let classId = null;
-            if (sel.value === 'paste') {
+            let researchTopic = '';
+            if (sel.value === 'topic') {
+              researchTopic = body.querySelector('#fcTopic').value.trim();
+              const desc0 = body.querySelector('#fcDesc').value.trim();
+              if (!researchTopic && !desc0) { body.querySelector('#fcResult').innerHTML = '<div class="form-error">Type a topic for the AI to research (or say what to focus on).</div>'; return false; }
+              if (!researchTopic) researchTopic = desc0;
+            } else if (sel.value === 'paste') {
               source = body.querySelector('#fcPaste').value.trim();
               if (source.length < 40) { body.querySelector('#fcResult').innerHTML = '<div class="form-error">Paste a little more text first (a few sentences).</div>'; return false; }
             } else if (sel.value.startsWith('class:')) {
@@ -182,11 +208,12 @@
               const genBtn = [...backdrop.querySelectorAll('.modal-foot .btn')].find(b => b.textContent === 'Generate');
               if (genBtn) genBtn.textContent = '✅ Add ' + pairs.length + ' cards to my library';
             };
-            groqFlashcards(source, count, desc)
+            groqFlashcards(source, count, desc, researchTopic)
               .then(pairs => finishWith(pairs, 'with Groq AI'))
               .catch(() => {
-                const local = (global.AI ? AI.flashcardsFromText(source, count) : []);
+                const local = (global.AI && source ? AI.flashcardsFromText(source, count) : []);
                 if (local.length) finishWith(local.map(p => ({ q: p.front, a: p.back })), 'built-in from your notes');
+                else if (!source) result.innerHTML = '<div class="form-error">The AI helper couldn\u2019t be reached, and topic research needs it. Paste your notes or pick a subject instead \u2014 those work offline.</div>';
                 else result.innerHTML = '<div class="form-error">I couldn\u2019t make cards from that. Try pasting richer notes (definitions and facts work best).</div>';
               });
             return false; /* keep modal open while generating */
@@ -258,7 +285,74 @@
         : 'Add cards with shorter answers for quiz mode.');
       return;
     }
+    runQuizModal(host, qs, { title: '🎯 Quick quiz' });
+  }
 
+  /* ---------- AI quiz: researches any topic and writes real questions ---------- */
+  function groqQuiz(topic, count) {
+    const sys = 'You write multiple-choice quiz questions for a middle school student. RESEARCH the topic with your own knowledge first: use accurate, curriculum-level facts, not just the topic name. Reply with ONLY a JSON array like [{"q":"question","choices":["correct answer","wrong answer","wrong answer","wrong answer"],"answer":"the correct answer, written exactly as in choices"}] and nothing else. Exactly 4 choices per question, exactly one correct.';
+    const user = 'Topic: ' + topic + '\n\nResearch what matters most about this topic for a middle schooler, then write ' + count + ' quiz questions: key facts, how things work, cause and effect, and common test points. Do not simply repeat the topic name in a question.';
+    return (global.Assistant && Assistant.raw ? Assistant.raw([{ role: 'system', content: sys }, { role: 'user', content: user }]) : Promise.reject(new Error('no assistant')))
+      .then(reply => {
+        const m = String(reply).match(/\[[\s\S]*\]/);
+        if (!m) throw new Error('no json');
+        const arr = JSON.parse(m[0]);
+        const out = (Array.isArray(arr) ? arr : []).map(x => {
+          if (!x || typeof x.q !== 'string' || !x.q.trim() || !Array.isArray(x.choices)) return null;
+          let choices = [...new Set(x.choices.filter(c => typeof c === 'string' && c.trim()))].slice(0, 4);
+          let answer = typeof x.answer === 'string' ? x.answer.trim() : '';
+          if (!answer) return null;
+          if (!choices.includes(answer)) {
+            if (choices.length >= 4) choices[3] = answer; else choices.push(answer);
+          }
+          if (choices.length < 3) return null;
+          for (let i = choices.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [choices[i], choices[j]] = [choices[j], choices[i]]; }
+          return { q: x.q.trim().slice(0, 400), topic, choices, answer };
+        }).filter(Boolean).slice(0, count);
+        if (out.length < 3) throw new Error('empty');
+        return out;
+      });
+  }
+
+  function openAIQuiz(host) {
+    const state = Store.get();
+    const body = document.createElement('div');
+    body.innerHTML = `
+      <div class="field"><label for="aqTopic">Topic to research</label><input class="input" id="aqTopic" placeholder="e.g. The water cycle, World War 2 causes, Fractions" maxlength="200"></div>
+      <div class="field-row">
+        <div class="field"><label for="aqCount">How many questions?</label><select class="select" id="aqCount"><option>5</option><option selected>8</option></select></div>
+        <div class="field"><label for="aqClass">Subject</label><select class="select" id="aqClass"><option value="">No subject</option>${state.classes.map(c => `<option value="${H(c.id)}">${H(c.icon)} ${H(c.name)}</option>`).join('')}</select></div>
+      </div>
+      <div id="aqResult" aria-live="polite"></div>
+      <div class="small muted" style="margin-top:8px">The AI researches the topic and writes fresh questions — they don\u2019t have to be in your library. Quiz scores aren\u2019t saved to your review schedule.</div>`;
+    UI.openModal({
+      title: '🌍 AI quiz on a topic',
+      large: true,
+      body,
+      buttons: [
+        { label: 'Cancel', class: 'btn-ghost', onClick: () => UI.closeModal() },
+        { label: 'Research & quiz me', class: 'btn-primary', onClick: () => {
+          const topic = body.querySelector('#aqTopic').value.trim();
+          const count = Number(body.querySelector('#aqCount').value) || 8;
+          const result = body.querySelector('#aqResult');
+          if (!topic) { result.innerHTML = '<div class="form-error">Type a topic first.</div>'; return false; }
+          result.innerHTML = '<div class="muted">🧠 Researching ' + H(topic) + '…</div>';
+          groqQuiz(topic, count)
+            .then(qs => {
+              UI.closeModal();
+              runQuizModal(host, qs, { title: '🌍 ' + topic });
+            })
+            .catch(() => {
+              result.innerHTML = '<div class="form-error">The AI helper couldn\u2019t be reached right now. Try again in a moment, or use 🎯 Quick quiz to test yourself on your own cards (works offline).</div>';
+            });
+          return false;
+        } }
+      ]
+    });
+  }
+
+  function runQuizModal(host, qs, opts) {
+    opts = opts || {};
     let idx = 0, correct = 0;
     const missed = [];
     const firstTry = { right: 0, total: qs.length };
@@ -287,7 +381,7 @@
         return;
       }
       const cur = qs[idx];
-      body.querySelector('#quizProg').textContent = `Question ${idx + 1} of ${qs.length} \u00b7 ${correct} correct`;
+      body.querySelector('#quizProg').textContent = `Question ${idx + 1} of ${qs.length} \u00b7 ${correct} correct` ;
       body.querySelector('#quizQ').textContent = cur.q;
       body.querySelector('#quizFeedback').textContent = '';
       const host2 = body.querySelector('#quizChoices');
@@ -329,7 +423,7 @@
     document.addEventListener('keydown', onKey);
 
     draw();
-    UI.openModal({ title: '🎯 Quick quiz', large: true, body, buttons: [{ label: 'Close', class: 'btn-primary', onClick: () => { document.removeEventListener('keydown', onKey); UI.closeModal(); render(host); } }] });
+    UI.openModal({ title: opts.title || '🎯 Quick quiz', large: true, body, buttons: [{ label: 'Close', class: 'btn-primary', onClick: () => { document.removeEventListener('keydown', onKey); UI.closeModal(); render(host); } }] });
   }
 
   function renderReview() {
@@ -416,7 +510,7 @@
             <div class="grid grid-2" style="gap:10px"><div><label class="small muted" for="cardClass">Subject</label><select class="select" id="cardClass"><option value="">No subject</option>${subjects.map(c => `<option value="${H(c.id)}">${H(c.icon)} ${H(c.name)}</option>`).join('')}</select></div><div><label class="small muted" for="cardTopic">Topic</label><input class="input" id="cardTopic" placeholder="e.g. Cell division" maxlength="120"></div></div>
             <div><label class="small muted" for="cardQuestion">Question or prompt</label><textarea class="input" id="cardQuestion" rows="2" required placeholder="What should you be able to explain from memory?"></textarea></div>
             <div><label class="small muted" for="cardAnswer">Answer or explanation</label><textarea class="input" id="cardAnswer" rows="3" required placeholder="Write the answer in your own words"></textarea></div>
-            <div class="row-wrap"><button class="btn btn-primary" type="submit">Add to study library</button><button class="btn" type="button" id="aiFlashcards">✨ Make recall cards with AI</button><button class="btn" type="button" id="quickQuiz" ${allCards.length >= 3 ? '' : 'disabled'} title="Quiz yourself on your library">🎯 Quick quiz</button>${kitTasks.length ? `<select class="select" id="kitImport" style="max-width:250px"><option value="">Import a task study kit…</option>${kitTasks.map(t => `<option value="${H(t.id)}">${H(t.title)}</option>`).join('')}</select><button class="btn" type="button" id="importKit">Import cards</button>` : ''}</div>
+            <div class="row-wrap"><button class="btn btn-primary" type="submit">Add to study library</button><button class="btn" type="button" id="aiFlashcards">✨ Make recall cards with AI</button><button class="btn" type="button" id="quickQuiz" ${allCards.length >= 3 ? '' : 'disabled'} title="Quiz yourself on your library">🎯 Quick quiz</button><button class="btn" type="button" id="aiQuiz" title="The AI researches any topic and writes fresh quiz questions">🌍 AI quiz on a topic</button>${kitTasks.length ? `<select class="select" id="kitImport" style="max-width:250px"><option value="">Import a task study kit…</option>${kitTasks.map(t => `<option value="${H(t.id)}">${H(t.title)}</option>`).join('')}</select><button class="btn" type="button" id="importKit">Import cards</button>` : ''}</div>
           </form>
         </div>
         <div class="card">
@@ -544,6 +638,8 @@
     /* ---------- Quick quiz ---------- */
     const quizBtn = host.querySelector('#quickQuiz');
     if (quizBtn) quizBtn.addEventListener('click', () => openQuiz(host));
+    const aiQuizBtn = host.querySelector('#aiQuiz');
+    if (aiQuizBtn) aiQuizBtn.addEventListener('click', () => openAIQuiz(host));
 
     const lib = host.querySelector('#cardLibrary');
     if (!allCards.length) lib.innerHTML = '<div class="empty"><span class="empty-icon">🧠</span>Your library is empty. Add prompts for the ideas you want to remember, or import cards from a task study kit.</div>';

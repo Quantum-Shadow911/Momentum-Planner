@@ -11,7 +11,7 @@ npm start          # serves at http://localhost:4173 (zero-dep Node server)
 …or open `index.html` directly in a browser, or host the folder statically (works on GitHub Pages).
 
 ```bash
-npm test           # run the 265-test suite (Important Dates replaces the standalone Calendar nav item) (Vitest + jsdom)
+npm test           # run the 306-test suite (Vitest + jsdom)
 npm run test:watch
 ```
 
@@ -39,6 +39,7 @@ npm run test:watch
 | **Activities & events** | Dedicated events view for extracurriculars: icon, time range, location, category, notes; upcoming 30 days grouped by date with collapsible history; events appear alongside tasks in the calendar but behave differently (no completion, no priority) |
 | **Recurring events** | Events can repeat daily / weekdays / weekly / biweekly / monthly (with interval) — shown with a 🔁 badge, expanded automatically across the calendar, daily planner, agenda and dashboard |
 | **Weekly academic review** | One-click 📋 Weekly review on the dashboard: overdue work, deadlines and tests ahead, per-day workload bars vs. your limit, activities, and completed-this-week summary |
+| **Streak tracking** | A 🔥 streak chip on the dashboard counts the days in a row you finished a task or a planned study session — visible motivation to keep momentum going; the chip disappears when the streak breaks |
 | **Conflict detection** | The daily planner warns when timed events, study sessions or timed tasks overlap |
 | **Storage meter** | Settings shows how much of the ~5 MB browser storage is in use and counts attachments, warning near the limit |
 | **Real Mac app (.app)** | A genuine macOS application is built automatically by GitHub Actions (Electron, universal Apple Silicon + Intel) and published to [Releases](../../releases) as a .dmg/.zip. Drag to Applications; first open needs a one-time right-click → Open (unsigned free app). The app loads the live planner, so content updates itself automatically |

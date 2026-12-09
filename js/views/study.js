@@ -4,6 +4,7 @@
 
   let tickWired = false;
   let reviewState = null;
+  let reviewKeys = null;
   const ESSENTIALS = [
     { id: 'plan', icon: '🎯', label: 'I picked one thing to work on' },
     { id: 'phone', icon: '📵', label: 'My phone is quiet or away' },
@@ -43,8 +44,12 @@
       UI.toast('info', all ? 'You’re all caught up' : 'No cards due yet', all ? 'Come back later for another round.' : 'Add a recall card or check back when a review is ready.');
       return;
     }
-    reviewState = { queue: pool.map(c => c.id), index: 0, revealed: false, total: pool.length };
+    const queue = pool.map(c => c.id);
+    for (let i = queue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [queue[i], queue[j]] = [queue[j], queue[i]]; }
+    reviewState = { queue, index: 0, revealed: false, total: pool.length };
     render(document.getElementById('viewHost'));
+    const showBtn = document.getElementById('showAnswer');
+    if (showBtn) showBtn.focus();
   }
 
   function rateCard(rating) {
@@ -71,9 +76,10 @@
   }
 
   /* ---------- AI flashcards ---------- */
-  function groqFlashcards(source, count) {
-    const sys = 'You make study flashcards for a middle school student. Reply with ONLY a JSON array like [{"q":"question","a":"short answer"}] and nothing else. Questions should be specific and worth remembering. Answers 1-2 sentences.';
-    const user = 'Make ' + count + ' flashcards from these notes:\n\n' + source.slice(0, 6000);
+  function groqFlashcards(source, count, instructions) {
+    const sys = 'You make study flashcards for a middle school student. Reply with ONLY a JSON array like [{"q":"question","a":"short answer"}] and nothing else. Questions should be specific and worth remembering. Answers 1-2 sentences. Follow the student\u2019s instructions about language direction, format and topic.';
+    const user = 'Make ' + count + ' flashcards from these notes:\n\n' + source.slice(0, 6000)
+      + (instructions ? '\n\nExtra instructions from the student (follow these): ' + instructions.slice(0, 500) : '');
     return (global.Assistant && Assistant.raw ? Assistant.raw([{ role: 'system', content: sys }, { role: 'user', content: user }]) : Promise.reject(new Error('no assistant')))
       .then(reply => {
         const m = String(reply).match(/\[[\s\S]*\]/);
@@ -103,13 +109,15 @@
       .concat(state.tasks.filter(t => t.status !== 'completed' && sourceForTask(t).trim().length > 40)
         .slice(0, 30).map(t => `<option value="task:${H(t.id)}">📄 ${H(t.title)}</option>`));
     body.innerHTML = `
-      <div class="field"><label>Make flashcards from</label><select class="select" id="fcSource">${options.join('')}</select></div>
-      <div class="field" id="fcPasteWrap" style="display:none"><label>Paste your notes</label><textarea class="input" id="fcPaste" rows="6" placeholder="Paste textbook notes, a summary, anything you need to learn…"></textarea></div>
+      <div class="field"><label for="fcSource">Make flashcards from</label><select class="select" id="fcSource">${options.join('')}</select></div>
+      <div class="field" id="fcPasteWrap" style="display:none"><label for="fcPaste">Paste your notes</label><textarea class="input" id="fcPaste" rows="6" placeholder="Paste textbook notes, a summary, anything you need to learn…"></textarea></div>
+      <div class="field"><label for="fcDesc">Describe what you want <span class="muted">(optional)</span></label><textarea class="input" id="fcDesc" rows="2" maxlength="500" placeholder="e.g. Vocabulary cards English → French, or quiz me on the causes of WW1, or one card per key term"></textarea></div>
       <div class="field-row">
-        <div class="field"><label>How many cards?</label><select class="select" id="fcCount"><option>5</option><option selected>10</option><option>15</option></select></div>
-        <div class="field"><label>Topic label</label><input class="input" id="fcTopic" placeholder="e.g. Photosynthesis" maxlength="120"></div>
+        <div class="field"><label for="fcCount">How many cards?</label><select class="select" id="fcCount"><option>5</option><option selected>10</option><option>15</option></select></div>
+        <div class="field"><label for="fcTopic">Topic label</label><input class="input" id="fcTopic" placeholder="e.g. Photosynthesis" maxlength="120"></div>
+        <div class="field"><label for="fcClass">Subject</label><select class="select" id="fcClass"><option value="">No subject</option>${state.classes.map(c => `<option value="${H(c.id)}">${H(c.icon)} ${H(c.name)}</option>`).join('')}</select></div>
       </div>
-      <div id="fcResult"></div>
+      <div id="fcResult" aria-live="polite"></div>
       <div class="small muted" style="margin-top:8px">Cards land in your study library, where spaced repetition schedules reviews for you. If the AI helper is asleep, Momentum still makes cards from your notes locally.</div>`;
 
     const sel = body.querySelector('#fcSource');
@@ -138,8 +146,9 @@
               const chosen = [...(body.querySelector('#fcResult') || { querySelectorAll: () => [] }).querySelectorAll('.fc-pair input:checked')]
                 .map(x => previewPairs[Number(x.dataset.i)]).filter(Boolean);
               if (!chosen.length) { UI.toast('info', 'Nothing selected', 'Check at least one card first.'); return false; }
+              const desc = body.querySelector('#fcDesc').value.trim();
               saveCards([...cards(), ...chosen.map(p => ({
-                id: Utils.uid('card'), classId: previewClassId, topic: topic || (previewClassId ? (state.classes.find(c => c.id === previewClassId) || {}).name || 'General' : 'General'),
+                id: Utils.uid('card'), classId: previewClassId, topic: topic || desc.split(/[.!\n]/)[0].slice(0, 60) || (previewClassId ? (state.classes.find(c => c.id === previewClassId) || {}).name || 'General' : 'General'),
                 question: p.q, answer: p.a, intervalDays: 0, ease: 2.2, repetitions: 0, dueDate: today(), lastReviewed: null, createdAt: new Date().toISOString()
               }))]);
               UI.toast('success', chosen.length + ' flashcards added', 'They\u2019re ready to review in Study Studio.');
@@ -162,6 +171,8 @@
               classId = t.classId || null;
               source = sourceForTask(t);
             }
+            classId = classId || body.querySelector('#fcClass').value || null;
+            const desc = body.querySelector('#fcDesc').value.trim();
             const result = body.querySelector('#fcResult');
             result.innerHTML = '<div class="muted">🧠 Thinking…</div>';
             const finishWith = (pairs, how) => {
@@ -171,7 +182,7 @@
               const genBtn = [...backdrop.querySelectorAll('.modal-foot .btn')].find(b => b.textContent === 'Generate');
               if (genBtn) genBtn.textContent = '✅ Add ' + pairs.length + ' cards to my library';
             };
-            groqFlashcards(source, count)
+            groqFlashcards(source, count, desc)
               .then(pairs => finishWith(pairs, 'with Groq AI'))
               .catch(() => {
                 const local = (global.AI ? AI.flashcardsFromText(source, count) : []);
@@ -185,56 +196,140 @@
     });
   }
 
+  /* ---------- Edit a library card ---------- */
+  function openCardEditor(card, host) {
+    const state = Store.get();
+    const body = document.createElement('div');
+    body.innerHTML = `
+      <div class="field-row">
+        <div class="field"><label for="ceClass">Subject</label><select class="select" id="ceClass"><option value="">No subject</option>${state.classes.map(c => `<option value="${H(c.id)}" ${card.classId === c.id ? 'selected' : ''}>${H(c.icon)} ${H(c.name)}</option>`).join('')}</select></div>
+        <div class="field"><label for="ceTopic">Topic</label><input class="input" id="ceTopic" value="${H(card.topic)}" maxlength="120"></div>
+      </div>
+      <div class="field"><label for="ceQuestion">Question or prompt</label><textarea class="input" id="ceQuestion" rows="2" required>${H(card.question)}</textarea></div>
+      <div class="field"><label for="ceAnswer">Answer or explanation</label><textarea class="input" id="ceAnswer" rows="3" required>${H(card.answer)}</textarea></div>`;
+    UI.openModal({
+      title: '✏️ Edit card',
+      body,
+      buttons: [
+        { label: 'Cancel', class: 'btn-ghost', onClick: () => UI.closeModal() },
+        { label: 'Save changes', class: 'btn-primary', onClick: () => {
+          const q = body.querySelector('#ceQuestion').value.trim();
+          const a = body.querySelector('#ceAnswer').value.trim();
+          if (!q || !a) { UI.toast('info', 'Both fields are needed', 'Write the question and the answer.'); return false; }
+          saveCards(cards().map(c => c.id === card.id ? {
+            ...c,
+            classId: body.querySelector('#ceClass').value || null,
+            topic: body.querySelector('#ceTopic').value.trim() || 'General',
+            question: q, answer: a
+          } : c));
+          UI.toast('success', 'Card updated', '');
+          UI.closeModal();
+          render(host);
+          return false;
+        } }
+      ]
+    });
+  }
+
   /* ---------- Quick quiz (multiple choice from your library) ---------- */
   function openQuiz(host) {
     const pool = cards().slice();
     if (pool.length < 3) { UI.toast('info', 'Add a few more cards first', 'The quiz needs at least 3 cards.'); return; }
-    const qs = pool.slice().sort(() => Math.random() - 0.5).slice(0, 6).map(card => {
-      const wrong = pool.filter(c => c.id !== card.id).map(c => c.answer).filter(a => a !== card.answer);
-      const choices = [card.answer];
-      wrong.sort(() => Math.random() - 0.5).forEach(a => { if (choices.length < 4 && a.length < 200) choices.push(a); });
-      while (choices.length < 4 && wrong.length) choices.push(wrong[0]);
-      const shuffled = choices.slice().sort(() => Math.random() - 0.5);
-      return { q: card.question, choices: shuffled.slice(0, 4), answer: card.answer };
-    }).filter(x => x.choices.length >= 3);
-    if (!qs.length) { UI.toast('info', 'Not enough variety yet', 'Add cards with shorter answers for quiz mode.'); return; }
+
+    /* Build playable questions: distinct wrong answers from the rest of the
+       library, due cards first so the quiz matches what review would ask. */
+    const ordered = pool.slice().sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''));
+    const qs = [];
+    let skipped = 0;
+    for (const card of ordered) {
+      if (qs.length >= 8) break;
+      const wrongSet = new Set();
+      pool.forEach(c => { if (c.id !== card.id && c.answer && c.answer !== card.answer) wrongSet.add(c.answer); });
+      const wrong = [...wrongSet];
+      if (wrong.length < 2) { skipped += 1; continue; }
+      for (let i = wrong.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [wrong[i], wrong[j]] = [wrong[j], wrong[i]]; }
+      const choices = [card.answer, wrong[0], wrong[1], wrong[2]].slice(0, 4);
+      for (let i = choices.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [choices[i], choices[j]] = [choices[j], choices[i]]; }
+      qs.push({ q: card.question, topic: card.topic || 'General', choices, answer: card.answer });
+    }
+    if (qs.length < 3) {
+      UI.toast('info', 'Not enough variety yet', skipped
+        ? 'Your cards need shorter, different answers so the quiz can build choices. Try a quick practice round instead.'
+        : 'Add cards with shorter answers for quiz mode.');
+      return;
+    }
 
     let idx = 0, correct = 0;
+    const missed = [];
+    const firstTry = { right: 0, total: qs.length };
     const body = document.createElement('div');
-    body.innerHTML = `<div class="small muted" id="quizProg"></div><div style="font-size:19px;font-weight:700;margin:10px 0" id="quizQ"></div><div class="stack" id="quizChoices" style="gap:8px"></div><div id="quizFeedback" class="small" style="margin-top:10px"></div>`;
+    body.innerHTML = `<div class="small muted" id="quizProg" aria-live="polite"></div><div style="font-size:19px;font-weight:700;margin:10px 0" id="quizQ"></div><div class="stack" id="quizChoices" style="gap:8px" role="group" aria-label="Answer choices"></div><div id="quizFeedback" class="small" style="margin-top:10px" aria-live="polite"></div>`;
 
     function draw() {
       if (idx >= qs.length) {
         body.querySelector('#quizProg').textContent = 'Done!';
         body.querySelector('#quizQ').textContent = `You got ${correct} of ${qs.length} right! 🎉`;
         body.querySelector('#quizChoices').innerHTML = '';
-        body.querySelector('#quizFeedback').innerHTML = correct === qs.length ? 'Perfect score — you know this cold. ✨' : 'Review the ones you missed and try again.';
+        const again = missed.length
+          ? `<button class="btn btn-primary" type="button" id="quizRetry">\u21bb Try the ${missed.length} you missed</button> `
+          : '';
+        body.querySelector('#quizFeedback').innerHTML = (correct === qs.length
+          ? 'Perfect score \u2014 you know this cold. \u2728'
+          : 'Review the ones you missed and try again.') + `<div class="row-wrap" style="margin-top:10px">${again}<button class="btn" type="button" id="quizDone">Close</button></div>`;
+        const retry = body.querySelector('#quizRetry');
+        if (retry) retry.addEventListener('click', () => {
+          qs.length = 0; qs.push(...missed.splice(0));
+          idx = 0; correct = 0;
+          firstTry.right = 0; firstTry.total = qs.length;
+          draw();
+        });
+        body.querySelector('#quizDone').addEventListener('click', () => { UI.closeModal(); render(host); });
         return;
       }
       const cur = qs[idx];
-      body.querySelector('#quizProg').textContent = `Question ${idx + 1} of ${qs.length} · ${correct} correct`;
+      body.querySelector('#quizProg').textContent = `Question ${idx + 1} of ${qs.length} \u00b7 ${correct} correct`;
       body.querySelector('#quizQ').textContent = cur.q;
       body.querySelector('#quizFeedback').textContent = '';
       const host2 = body.querySelector('#quizChoices');
       host2.innerHTML = '';
-      cur.choices.forEach(choice => {
+      cur.choices.forEach((choice, n) => {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'btn quiz-choice';
-        b.textContent = choice.length > 90 ? choice.slice(0, 90) + '…' : choice;
-        b.addEventListener('click', () => {
-          const right = choice === cur.answer;
-          if (right) correct++;
-          b.style.borderColor = right ? 'var(--green)' : 'var(--red)';
-          body.querySelector('#quizFeedback').textContent = right ? '✅ Correct!' : '❌ It was: ' + cur.answer;
-          host2.querySelectorAll('button').forEach(x => { x.disabled = true; });
-          setTimeout(() => { idx++; draw(); }, right ? 700 : 1600);
-        });
+        b.textContent = choice.length > 110 ? choice.slice(0, 110) + '…' : choice;
+        b.title = choice;
+        b.setAttribute('aria-label', 'Choice ' + (n + 1) + ': ' + choice.slice(0, 120));
+        b.addEventListener('click', () => answer(choice, b));
         host2.appendChild(b);
       });
+      host2.querySelector('button').focus();
     }
+
+    function answer(choice, btn) {
+      const cur = qs[idx];
+      const right = choice === cur.answer;
+      if (idx < firstTry.total) {
+        if (right) firstTry.right += 1; else missed.push(cur);
+      }
+      if (right) correct++; else if (!missed.includes(cur)) missed.push(cur);
+      if (btn) btn.style.borderColor = right ? 'var(--green)' : 'var(--red)';
+      body.querySelector('#quizFeedback').textContent = right ? '\u2705 Correct!' : '\u274c It was: ' + cur.answer;
+      body.querySelectorAll('#quizChoices button').forEach(x => { x.disabled = true; });
+      setTimeout(() => { idx++; draw(); }, right ? 700 : 1600);
+    }
+
+    function onKey(e) {
+      if (!document.getElementById('quizChoices')) { document.removeEventListener('keydown', onKey); return; }
+      const n = Number(e.key);
+      if (n >= 1 && n <= 4) {
+        const b = document.querySelectorAll('#quizChoices button')[n - 1];
+        if (b && !b.disabled) b.click();
+      }
+    }
+    document.addEventListener('keydown', onKey);
+
     draw();
-    UI.openModal({ title: '🎯 Quick quiz', large: true, body, buttons: [{ label: 'Close', class: 'btn-primary', onClick: () => { UI.closeModal(); render(host); } }] });
+    UI.openModal({ title: '🎯 Quick quiz', large: true, body, buttons: [{ label: 'Close', class: 'btn-primary', onClick: () => { document.removeEventListener('keydown', onKey); UI.closeModal(); render(host); } }] });
   }
 
   function renderReview() {
@@ -243,15 +338,15 @@
     const card = cards().find(c => c.id === id);
     if (!card) { reviewState = null; return ''; }
     const cls = Store.get().classes.find(c => c.id === card.classId);
-    return `<section class="card" id="reviewCard" style="margin-bottom:16px;border:2px solid var(--accent)">
+    return `<section class="card" id="reviewCard" style="margin-bottom:16px;border:2px solid var(--accent)" aria-label="Recall practice card ${reviewState.index + 1} of ${reviewState.total}">
       <div class="card-title"><span>🧠 Recall practice</span><span class="small muted">${reviewState.index + 1} of ${reviewState.total}</span></div>
       <div class="small muted">${cls ? `${H(cls.icon)} ${H(cls.name)} · ` : ''}${H(card.topic)}</div>
-      <div style="font-size:22px;font-weight:700;line-height:1.4;margin:20px 0">${H(card.question)}</div>
-      ${reviewState.revealed ? `<div class="review-sect" style="font-size:17px;line-height:1.55;white-space:pre-wrap">${H(card.answer)}</div>
+      <div style="font-size:22px;font-weight:700;line-height:1.4;margin:20px 0" role="heading" aria-level="3">${H(card.question)}</div>
+      ${reviewState.revealed ? `<div class="review-sect" id="reviewAnswer" tabindex="-1" style="font-size:17px;line-height:1.55;white-space:pre-wrap" aria-live="polite">${H(card.answer)}</div>
         <p class="muted small">How did that feel to remember?</p>
-        <div class="row-wrap"><button class="btn" type="button" data-rate="again">I forgot</button><button class="btn" type="button" data-rate="hard">A little tricky</button><button class="btn btn-primary" type="button" data-rate="good">Got it</button><button class="btn" type="button" data-rate="easy">Easy!</button></div>
-        <div class="small muted" style="margin-top:8px">Your answer helps choose when to show this card again.</div>`
-      : `<button class="btn btn-primary" id="showAnswer">Show answer</button>`}
+        <div class="row-wrap" role="group" aria-label="Rate how well you remembered"><button class="btn" type="button" data-rate="again">I forgot</button><button class="btn" type="button" data-rate="hard">A little tricky</button><button class="btn btn-primary" type="button" data-rate="good">Got it</button><button class="btn" type="button" data-rate="easy">Easy!</button></div>
+        <div class="small muted" style="margin-top:8px">Your answer helps choose when to show this card again. Tip: press 1–4 to rate.</div>`
+      : `<button class="btn btn-primary" id="showAnswer" aria-describedby="reviewHint">Show answer</button><span id="reviewHint" class="small muted" style="margin-left:10px">Try to remember first, then check.</span>`}
       <button class="btn btn-ghost btn-sm" id="stopReview" style="float:right">End practice</button>
     </section>`;
   }
@@ -359,11 +454,27 @@
       if (global.Music) Music.toggle();
     });
     const show = host.querySelector('#showAnswer');
-    if (show) show.addEventListener('click', () => { reviewState.revealed = true; if (global.Music) Music.sfx('tap'); render(host); });
+    if (show) show.addEventListener('click', () => { reviewState.revealed = true; if (global.Music) Music.sfx('tap'); render(host); const ans = host.querySelector('#reviewAnswer'); if (ans) ans.focus(); const firstRate = host.querySelector('[data-rate]'); if (firstRate) firstRate.focus(); });
     host.querySelectorAll('[data-rate]').forEach(btn => btn.addEventListener('click', () => {
       if (global.Music) Music.sfx(['good', 'easy'].includes(btn.dataset.rate) ? 'card-good' : 'card-try');
       rateCard(btn.dataset.rate);
     }));
+    if (reviewState && reviewState.revealed) {
+      const firstRate = host.querySelector('[data-rate]');
+      if (firstRate && document.activeElement !== firstRate && !host.contains(document.activeElement)) firstRate.focus();
+    }
+    if (reviewKeys) { document.removeEventListener('keydown', reviewKeys); reviewKeys = null; }
+    if (reviewState) {
+      reviewKeys = (e) => {
+        const order = { 1: 'again', 2: 'hard', 3: 'good', 4: 'easy' };
+        const rate = order[e.key];
+        if (rate && reviewState && reviewState.revealed && document.getElementById('reviewCard')) {
+          if (global.Music) Music.sfx(['good', 'easy'].includes(rate) ? 'card-good' : 'card-try');
+          rateCard(rate);
+        }
+      };
+      document.addEventListener('keydown', reviewKeys);
+    }
     const stop = host.querySelector('#stopReview');
     if (stop) stop.addEventListener('click', () => { reviewState = null; render(host); });
 
@@ -439,7 +550,8 @@
     else allCards.slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate)).forEach(card => {
       const cls = subjects.find(c => c.id === card.classId);
       const row = document.createElement('div'); row.className = 'task-item';
-      row.innerHTML = `<div class="task-main"><div class="task-title">${H(card.question)}</div><div class="task-meta"><span class="meta-txt">${cls ? `${H(cls.icon)} ${H(cls.name)} · ` : ''}${H(card.topic)}</span><span class="meta-txt">${card.dueDate <= today() ? 'Due now' : `Next review ${H(Utils.fmtDateSmart(card.dueDate))}`}</span></div></div><div class="task-actions"><button class="icon-btn" data-delete title="Delete card">🗑</button></div>`;
+      row.innerHTML = `<div class="task-main"><div class="task-title">${H(card.question)}</div><div class="task-meta"><span class="meta-txt">${cls ? `${H(cls.icon)} ${H(cls.name)} · ` : ''}${H(card.topic)}</span><span class="meta-txt">${card.dueDate <= today() ? 'Due now' : `Next review ${H(Utils.fmtDateSmart(card.dueDate))}`}</span></div></div><div class="task-actions"><button class="icon-btn" data-edit title="Edit card" aria-label="Edit card ${H(card.question.slice(0, 60))}">✏️</button><button class="icon-btn" data-delete title="Delete card" aria-label="Delete card ${H(card.question.slice(0, 60))}">🗑</button></div>`;
+      row.querySelector('[data-edit]').addEventListener('click', () => openCardEditor(card, host));
       row.querySelector('[data-delete]').addEventListener('click', () => { saveCards(cards().filter(c => c.id !== card.id)); UI.toast('info', 'Card removed', ''); });
       lib.appendChild(row);
     });

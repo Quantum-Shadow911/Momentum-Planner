@@ -1,6 +1,10 @@
 const SITE_ORIGIN = 'https://momentum-planner-neon.vercel.app';
 const SYSTEM_PROMPT = 'You are Velocity, a kind, practical study coach for a middle-school student. Explain ideas clearly in age-appropriate language, help the student learn instead of doing graded work for them, and keep replies focused. Do not ask for passwords, addresses, or other private information. You cannot see or change the student’s planner unless the student includes details in their message. Never claim you saved or changed a planner item.';
 const PAGES_ORIGIN = 'https://quantum-shadow911.github.io';
+/* v2.16.0: screenshot mode - a Google Classroom screenshot is sent alongside
+   the prompt and read by a vision model, which replies with a JSON list of
+   assignments for the student to check before saving. */
+const VISION_SYSTEM_PROMPT = 'You read screenshots of Google Classroom or a similar school app. Extract every visible assignment that is not already turned in. Reply with ONLY a JSON array, no other text, each item exactly like {"title":"assignment title","className":"course name or empty","due":"YYYY-MM-DD or null","missing":true or false}. Resolve relative dates using the dates mentioned in the message. Never invent assignments that are not visible in the screenshot.';
 const ALLOWED_ORIGINS = new Set([SITE_ORIGIN, PAGES_ORIGIN]);
 
 function applyCors(req, res) {
@@ -34,6 +38,13 @@ function rateLimited(ip, now) {
 function shortHint(text) {
   const flat = String(text || '').replace(/\s+/g, ' ').trim();
   return flat ? flat.slice(0, 160) : '';
+}
+
+function cleanImage(value) {
+  if (typeof value !== 'string') return null;
+  if (!/^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(value)) return null;
+  if (value.length > 900_000) return null;
+  return value;
 }
 
 function cleanMessages(value) {
@@ -87,12 +98,19 @@ export default async function handler(req, res) {
   if (typeof body === 'string') {
     try { body = JSON.parse(body); } catch { body = null; }
   }
-  if (!body || JSON.stringify(body).length > 12_000) {
+  const rawImage = body && body.image != null ? body.image : null;
+  const bodyCap = rawImage != null ? 1_500_000 : 12_000;
+  if (!body || JSON.stringify(body).length > bodyCap) {
     return res.status(413).json({ error: 'That message is too long. Please shorten it and try again.' });
   }
 
   const messages = cleanMessages(body.messages);
   if (!messages) return res.status(400).json({ error: 'Please send a short chat message and try again.' });
+
+  const image = typeof rawImage === 'string' ? cleanImage(rawImage) : null;
+  if (rawImage != null && !image) {
+    return res.status(400).json({ error: 'That image could not be read. Use a PNG or JPEG screenshot and try again.' });
+  }
 
   /* v2.15.2: the study features ask for a whole JSON array (quiz questions or
      flashcards) in one reply. 600 tokens truncated that mid-array, which made
@@ -112,7 +130,7 @@ export default async function handler(req, res) {
     candidates.push({
       url: 'https://api.groq.com/openai/v1/chat/completions',
       key: groqKey,
-      model: process.env.GROQ_MODEL || 'openai/gpt-oss-20b',
+      model: image ? (process.env.GROQ_VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct') : (process.env.GROQ_MODEL || 'openai/gpt-oss-20b'),
       name: 'Groq'
     });
   }
@@ -126,6 +144,22 @@ export default async function handler(req, res) {
   }
   if (!candidates.length) {
     return res.status(503).json({ error: 'The AI helper is not connected yet. Add GROQ_API_KEY or OPENAI_API_KEY in Vercel and redeploy.' });
+  }
+
+  const requestMessages = [
+    { role: 'system', content: image ? VISION_SYSTEM_PROMPT : SYSTEM_PROMPT },
+    ...messages
+  ];
+  if (image) {
+    let userIdx = -1;
+    for (let i = requestMessages.length - 1; i >= 0; i--) {
+      if (requestMessages[i].role === 'user') { userIdx = i; break; }
+    }
+    const target = requestMessages[userIdx >= 0 ? userIdx : requestMessages.length - 1];
+    target.content = [
+      { type: 'text', text: typeof target.content === 'string' ? target.content : '' },
+      { type: 'image_url', image_url: { url: image } }
+    ];
   }
 
   const controller = new AbortController();
@@ -154,10 +188,7 @@ export default async function handler(req, res) {
             },
             body: JSON.stringify({
               model: provider.model,
-              messages: [
-                { role: 'system', content: SYSTEM_PROMPT },
-                ...messages
-              ],
+              messages: requestMessages,
               max_tokens: budget,
               temperature: 0.4,
               ...extra

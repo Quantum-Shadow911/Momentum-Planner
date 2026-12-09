@@ -21,8 +21,9 @@
     /* v2.15.2: structured study requests (quiz/flashcards) need a bigger reply
        budget than the server default, or the JSON gets cut off mid-array. */
     if (opts && Number.isFinite(opts.maxTokens)) payload.maxTokens = Math.min(Math.max(Math.round(opts.maxTokens), 200), 2500);
+    if (opts && typeof opts.image === 'string') payload.image = opts.image;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 25000);
+    const timeout = setTimeout(() => controller.abort(), opts && opts.image ? 45000 : 25000);
     try {
       const response = await fetch(CHAT_API, {
         method: 'POST',
@@ -261,6 +262,158 @@
     return `A good place to start is “${next.title}.”${deadline} Try a 20-minute focus block, then ask me to break it into steps if it feels big.`;
   }
 
+  /* ================= v2.16.0: assignments from a screenshot ================= */
+
+  function parseScreenshotReply(text) {
+    if (typeof text !== 'string') return [];
+    const start = text.indexOf('[');
+    const end = text.lastIndexOf(']');
+    if (start === -1 || end <= start) return [];
+    let arr;
+    try { arr = JSON.parse(text.slice(start, end + 1)); } catch (_) { return []; }
+    if (!Array.isArray(arr)) return [];
+    const out = [];
+    arr.forEach(item => {
+      if (!item || typeof item !== 'object') return;
+      const title = String(item.title || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      if (!title) return;
+      const due = /^\d{4}-\d{2}-\d{2}$/.test(String(item.due || '')) ? String(item.due) : null;
+      out.push({
+        title,
+        className: String(item.className || '').trim().slice(0, 80),
+        dueDate: due,
+        missing: item.missing === true
+      });
+    });
+    return out.slice(0, 12);
+  }
+
+  function matchClass(state, name) {
+    const clean = String(name || '').trim().toLowerCase();
+    if (!clean || !state.classes.length) return null;
+    return state.classes.find(c => c.name.toLowerCase() === clean)
+      || state.classes.find(c => c.name.toLowerCase().includes(clean) || clean.includes(c.name.toLowerCase()))
+      || null;
+  }
+
+  function shrinkImage(dataUrl, maxEdge) {
+    return new Promise(resolve => {
+      try {
+        const img = new window.Image();
+        const giveUp = setTimeout(() => resolve(dataUrl), 1500);
+        img.onload = () => {
+          clearTimeout(giveUp);
+          try {
+            const scale = Math.min(1, maxEdge / Math.max(img.width || 1, img.height || 1));
+            if (scale >= 1) { resolve(dataUrl); return; }
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext('2d');
+            if (!ctx) { resolve(dataUrl); return; }
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const out = canvas.toDataURL('image/jpeg', 0.8);
+            resolve(out && out.indexOf('data:image') === 0 ? out : dataUrl);
+          } catch (_) { resolve(dataUrl); }
+        };
+        img.onerror = () => { clearTimeout(giveUp); resolve(dataUrl); };
+        img.src = dataUrl;
+      } catch (_) { resolve(dataUrl); }
+    });
+  }
+
+  function readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      try {
+        const reader = new window.FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error('The file could not be read.'));
+        reader.readAsDataURL(file);
+      } catch (error) { reject(error); }
+    });
+  }
+
+  function openScreenshotPreview(items) {
+    const state = Store.get();
+    const body = document.createElement('div');
+    body.innerHTML = `<p class="muted small" style="margin-top:0">Read from your screenshot. Untick anything that is wrong, fix dates or classes if needed, then add the rest.</p>`
+      + items.map((d, i) => {
+        const cls = matchClass(state, d.className);
+        return `<div class="settings-row" style="align-items:flex-start">
+          <input type="checkbox" class="shot-check" data-i="${i}" checked style="margin-top:8px" aria-label="Add ${H(d.title)}">
+          <div class="grow">
+            <input class="input" data-shot-title="${i}" value="${H(d.title)}" maxlength="200" aria-label="Assignment title">
+            <div class="row" style="margin-top:6px">
+              <input class="input" type="date" data-shot-date="${i}" value="${H(d.dueDate || '')}" aria-label="Due date" style="max-width:170px">
+              <select class="input" data-shot-class="${i}" aria-label="Class" style="max-width:190px">
+                <option value="">No class</option>
+                ${state.classes.map(c => `<option value="${H(c.id)}"${cls && cls.id === c.id ? ' selected' : ''}>${H(c.icon)} ${H(c.name)}</option>`).join('')}
+              </select>
+              ${d.missing ? '<span class="badge badge-overdue">missing in Classroom</span>' : ''}
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    UI.openModal({
+      title: '\ud83d\udcf7 Assignments from your screenshot',
+      body,
+      buttons: [
+        { label: 'Cancel', class: 'btn-ghost', onClick: () => UI.closeModal() },
+        { label: 'Add to my list', class: 'btn-primary', onClick: () => {
+            let n = 0;
+            items.forEach((d, i) => {
+              const check = body.querySelector('.shot-check[data-i="' + i + '"]');
+              if (!check || !check.checked) return;
+              const title = body.querySelector('[data-shot-title="' + i + '"]').value.trim();
+              if (!title) return;
+              Store.saveTask({
+                title,
+                dueDate: body.querySelector('[data-shot-date="' + i + '"]').value || null,
+                classId: body.querySelector('[data-shot-class="' + i + '"]').value || null,
+                assignmentType: 'homework',
+                status: 'not-started'
+              });
+              n++;
+            });
+            UI.closeModal();
+            UI.toast('success', 'Added from screenshot', n + ' task' + (n === 1 ? '' : 's') + ' added to your to-do list.');
+          } }
+      ]
+    });
+  }
+
+  async function handleScreenshot(file) {
+    if (!file) return;
+    messages.push({ role: 'user', text: '\ud83d\udcf7 ' + (file.name || 'screenshot') });
+    const busy = { role: 'assistant', text: 'Reading your screenshot\u2026', busy: true };
+    messages.push(busy);
+    renderTranscript();
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      const shrunk = await shrinkImage(dataUrl, 1400);
+      const state = Store.get();
+      const classNames = state.classes.map(c => c.name).slice(0, 10).join(', ');
+      const prompt = 'This is a screenshot of my Google Classroom. Today is ' + Utils.todayStr() + '. List every assignment visible that is not already turned in. Reply with ONLY a JSON array, no other text, each item exactly like {"title":"assignment title","className":"class name or empty","due":"YYYY-MM-DD or null","missing":true or false}. Resolve relative dates using today\u2019s date.'
+        + (classNames ? ' My classes are: ' + classNames + '.' : '');
+      const reply = await callGroq([{ role: 'user', content: prompt }], { image: shrunk, maxTokens: 1500 });
+      const found = parseScreenshotReply(reply);
+      const fresh = found.filter(d => !state.tasks.some(t => t.title.toLowerCase() === d.title.toLowerCase() && (t.dueDate || null) === d.dueDate));
+      busy.busy = false;
+      if (!fresh.length) {
+        busy.text = found.length
+          ? 'Everything in that screenshot is already in your planner.'
+          : 'I couldn\u2019t find any assignments in that screenshot. Try a clearer screenshot, or type the work in instead.';
+      } else {
+        busy.text = 'I found ' + fresh.length + ' assignment' + (fresh.length === 1 ? '' : 's') + ' in your screenshot. Check the list, then add them.';
+        openScreenshotPreview(fresh);
+      }
+    } catch (error) {
+      busy.busy = false;
+      busy.text = aiErrorText(error);
+    }
+    renderTranscript();
+  }
+
   function respond(text) {
     const clean = text.trim();
     const lower = clean.toLowerCase();
@@ -449,13 +602,15 @@
         <button type="button" class="btn btn-sm" data-assistant-prompt="What’s due this week?">What’s due?</button>
         <button type="button" class="btn btn-sm" data-assistant-prompt="Add a task: ">Add a task</button>
         <button type="button" class="btn btn-sm" data-assistant-prompt="Create a class: ">Add a class</button>
+        <button type="button" class="btn btn-sm" id="assistantScreenshot">\ud83d\udcf7 From a screenshot</button>
       </div>
       <div id="assistantTranscript" class="assistant-transcript" role="log" aria-live="polite"></div>
       <form id="assistantForm" class="assistant-composer">
         <textarea class="textarea" id="assistantInput" rows="2" maxlength="500" aria-label="Ask Velocity" placeholder="Try: Add a task: read chapter 4 for science due Friday"></textarea>
         <button class="btn btn-primary" type="submit">Send</button>
       </form>
-      <div class="muted small assistant-private-note">Quick task and class shortcuts stay on this device. Open-ended questions go to Velocity\u2019s AI service for a reply.</div>`;
+      <input type="file" id="assistantShotFile" accept="image/*" style="display:none">
+      <div class="muted small assistant-private-note">Quick task and class shortcuts stay on this device. Open-ended questions go to Velocity\u2019s AI service for a reply. A screenshot you pick is sent to the AI service only to read the assignments on it.</div>`;
     let coachName = 'Velocity', coachAvatar = '⚡';
     try {
       const v = (typeof Store !== 'undefined' && Store.get ? Store.get().settings.velocity : null) || {};
@@ -475,10 +630,20 @@
       input.value = button.dataset.assistantPrompt;
       input.focus();
     }));
+    const shotBtn = body.querySelector('#assistantScreenshot');
+    const shotFile = body.querySelector('#assistantShotFile');
+    if (shotBtn && shotFile) {
+      shotBtn.addEventListener('click', () => shotFile.click());
+      shotFile.addEventListener('change', () => {
+        const file = shotFile.files && shotFile.files[0];
+        shotFile.value = '';
+        handleScreenshot(file);
+      });
+    }
     if (!messages.length) messages.push({ role: 'assistant', text: 'Hi! Ask me a study question, or ask me to help plan your schoolwork.' });
     renderTranscript();
     if (prefill) { input.value = prefill; setTimeout(() => submit(input), 0); }
   }
 
-  global.Assistant = { open, dayInfo, raw: callGroq, aiErrorText };
+  global.Assistant = { open, dayInfo, raw: callGroq, aiErrorText, parseScreenshotReply, matchClass };
 })(typeof window !== 'undefined' ? window : globalThis);

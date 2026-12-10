@@ -4,7 +4,7 @@
    ============================================================ */
 
 /* ---------- Typography ----------
-   Inter Variable for all interface text, Manrope Variable for headings.
+   Inter Variable for all interface text, Plus Jakarta Sans Variable for headings.
    Both are self-hosted (assets/fonts) so the app works fully offline; each
    ships latin + latin-ext and falls back to system fonts if loading fails. */
 @font-face {
@@ -24,16 +24,16 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: 'Manrope Variable';
-  src: url('../assets/fonts/manrope-latin-wght-normal.woff2') format('woff2-variations');
+  font-family: 'Plus Jakarta Sans Variable';
+  src: url('../assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2-variations');
   font-weight: 200 800;
   font-style: normal;
   font-display: swap;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'Manrope Variable';
-  src: url('../assets/fonts/manrope-latin-ext-wght-normal.woff2') format('woff2-variations');
+  font-family: 'Plus Jakarta Sans Variable';
+  src: url('../assets/fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2') format('woff2-variations');
   font-weight: 200 800;
   font-style: normal;
   font-display: swap;
@@ -43,7 +43,7 @@
 /* ---------- Theme tokens ---------- */
 :root {
   --font: "Inter Variable", "Inter", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
-  --font-heading: "Manrope Variable", "Manrope", "Inter Variable", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-heading: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", "Inter Variable", "Inter", "Segoe UI", system-ui, sans-serif;
   --radius: 14px;
   --radius-sm: 9px;
   --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 4px 16px rgba(16, 24, 40, .06);

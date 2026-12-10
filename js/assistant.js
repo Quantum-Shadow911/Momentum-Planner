@@ -631,6 +631,7 @@
         <button class="btn btn-primary" type="submit">Send</button>
       </form>
       <input type="file" id="assistantShotFile" accept="image/*" multiple style="display:none">
+      <div class="muted small" id="assistantDropHint">\ud83d\udcf7 You can also drag screenshots onto this window, or paste one with Ctrl+V.</div>
       <div class="muted small assistant-private-note">Quick task and class shortcuts stay on this device. Open-ended questions go to Velocity\u2019s AI service for a reply. A screenshot you pick is sent to the AI service only to read the assignments on it.</div>`;
     let coachName = 'Velocity', coachAvatar = '⚡';
     try {
@@ -653,6 +654,24 @@
     }));
     const shotBtn = body.querySelector('#assistantScreenshot');
     const shotFile = body.querySelector('#assistantShotFile');
+    const imageFiles = fileList => Array.from(fileList || []).filter(f => f && f.type && f.type.indexOf('image/') === 0).slice(0, 5);
+    body.addEventListener('dragover', event => {
+      event.preventDefault();
+      body.classList.add('assistant-drag');
+    });
+    body.addEventListener('dragleave', () => body.classList.remove('assistant-drag'));
+    body.addEventListener('drop', event => {
+      event.preventDefault();
+      body.classList.remove('assistant-drag');
+      handleScreenshots(imageFiles(event.dataTransfer && event.dataTransfer.files));
+    });
+    input.addEventListener('paste', event => {
+      const images = imageFiles(event.clipboardData && event.clipboardData.files);
+      if (images.length) {
+        event.preventDefault();
+        handleScreenshots(images);
+      }
+    });
     if (shotBtn && shotFile) {
       shotBtn.addEventListener('click', () => shotFile.click());
       shotFile.addEventListener('change', () => {

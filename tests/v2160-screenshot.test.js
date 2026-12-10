@@ -207,4 +207,35 @@ describe('v2.16.0 screenshot parsing and preview', () => {
     expect(modal.querySelectorAll('.shot-check')).toHaveLength(1);
     expect(modal.querySelector('[data-shot-title="0"]').value).toBe('Checklist quiz');
   });
+  it('reads a screenshot dropped onto the chat window', async () => {
+    global.fetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ reply: '[{"title":"Dropped quiz","className":"","due":null,"missing":false}]' }) }));
+    Assistant.open();
+    await sleep(30);
+    const dialog = document.querySelector('.assistant-dialog');
+    expect(dialog, 'chat body is the drop target').toBeTruthy();
+    expect(document.getElementById('assistantDropHint').textContent).toContain('drag');
+    const file = new w.File(['PNG'], 'dropped.png', { type: 'image/png' });
+    const drop = new w.Event('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(drop, 'dataTransfer', { value: { files: [file] } });
+    dialog.dispatchEvent(drop);
+    await sleep(2400);
+    const modal = document.getElementById('modalRoot');
+    expect(modal.querySelectorAll('.shot-check')).toHaveLength(1);
+    expect(modal.querySelector('[data-shot-title="0"]').value).toBe('Dropped quiz');
+  });
+
+  it('reads a screenshot pasted into the message box', async () => {
+    global.fetch = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ reply: '[{"title":"Pasted quiz","className":"","due":null,"missing":false}]' }) }));
+    Assistant.open();
+    await sleep(30);
+    const input = document.getElementById('assistantInput');
+    const file = new w.File(['PNG'], 'pasted.png', { type: 'image/png' });
+    const paste = new w.Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(paste, 'clipboardData', { value: { files: [file] } });
+    input.dispatchEvent(paste);
+    await sleep(2400);
+    const modal = document.getElementById('modalRoot');
+    expect(modal.querySelectorAll('.shot-check')).toHaveLength(1);
+    expect(modal.querySelector('[data-shot-title="0"]').value).toBe('Pasted quiz');
+  });
 });

@@ -1209,6 +1209,7 @@ body { font-size: 15px; line-height: 1.55; }
 .assistant-composer { display: flex; align-items: flex-end; gap: 8px; }
 .assistant-composer .textarea { min-height: 46px; max-height: 120px; resize: vertical; }
 .assistant-private-note { margin-top: -4px; }
+.assistant-dialog.assistant-drag { outline: 2px dashed var(--accent); outline-offset: -8px; border-radius: 12px; }
 .study-welcome { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 24px; margin-bottom: 17px; border-radius: 22px; background: linear-gradient(120deg, var(--accent-soft), var(--surface)); border: 1px solid var(--border); }
 .study-welcome-copy { display: flex; align-items: center; gap: 15px; }
 .study-welcome-mark { display: grid; place-items: center; width: 60px; height: 60px; flex: 0 0 auto; border-radius: 19px; background: var(--surface); box-shadow: var(--shadow); font-size: 30px; }

@@ -11,7 +11,7 @@ npm start          # serves at http://localhost:4173 (zero-dep Node server)
 …or open `index.html` directly in a browser, or host the folder statically (works on GitHub Pages).
 
 ```bash
-npm test           # run the 373-test suite (Vitest + jsdom)
+npm test           # run the 383-test suite (Vitest + jsdom)
 npm run test:watch
 ```
 
@@ -54,6 +54,7 @@ npm run test:watch
 | **To-do list** | One place for schoolwork, home tasks and everything else, with filters for dates, classes and progress |
 | **Data reliability** | Autosave to localStorage on every change, schema validation on load, 5 rolling automatic snapshots with one-click restore, JSON export/import, trash with restore for every item type, "delete all" behind confirmation |
 | **AI privacy controls** | Settings → AI privacy states plainly what can be sent to the external AI provider (chat text, task and class details, document text, study content, screenshots, voice transcripts) and lets the student require a confirmation before a screenshot or a document is uploaded — both default to "always ask" |
+| **Typography** | A consistent type system across every page: self-hosted **Inter Variable** for all interface text (buttons, navigation, forms, tables, cards) and **Manrope Variable** for page titles, headings and section labels — both variable-weight, loaded from the app itself so nothing depends on an external font service, with system-font fallbacks. Dates, times, countdowns and statistics use tabular numerals so numbers line up in columns, and nothing renders below 11px |
 | **Encrypted backups** | JSON export/import and transfer codes can be locked with a passphrase: AES-GCM 256 encryption (Web Crypto, PBKDF2 key derivation), detected automatically on import and decrypted only with the right passphrase — so a lost backup file or shared transfer code reveals nothing without the password |
 
 ## Keyboard shortcuts

@@ -51,12 +51,17 @@
     return 'I couldn\u2019t reach the AI just now. Check that Vercel says Ready, then try again.';
   }
 
+  let spokenNextAI = false;
+
   async function answerWithGroq(text) {
     const last = { role: 'assistant', text: '', busy: true };
     messages.push(last);
     renderTranscript();
     try {
-      const turn = { role: 'user', content: text };
+      const spoken = spokenNextAI;
+      spokenNextAI = false;
+      const spokenSuffix = spoken ? '\n\n(This reply will be read aloud to a student. Answer in at most two short sentences and under 40 words, in plain spoken language. No emojis, no symbols, no lists, no markdown.)' : '';
+      const turn = { role: 'user', content: text + spokenSuffix };
       const reply = await callGroq([...remoteHistory.slice(-10), turn]);
       remoteHistory.push(turn, { role: 'assistant', content: reply });
       last.text = reply;
@@ -691,7 +696,8 @@
     if (prefill) { input.value = prefill; setTimeout(() => submit(input), 0); }
   }
 
-  function command(text) {
+  function command(text, opts) {
+    spokenNextAI = !!(opts && opts.voice);
     const clean = String(text || '').trim();
     if (!clean) return;
     messages.push({ role: 'user', text: clean });

@@ -1,12 +1,16 @@
-/* Momentum — v2.16.4: the voice coach. Talk to Velocity hands-free: it listens
-   with the browser's speech recognition, thinks with the same AI as the chat,
-   speaks its reply back, and shows the same check-before-saving draft cards so
-   it can really add tasks, events and classes - not just chat. Lives behind a
-   🎤 button in Study Studio. */
+/* Momentum — v2.16.5: the voice coach, quality pass. Picks the most
+   human-sounding installed voice (natural/neural voices first), never records
+   over its own speech (the mic is force-stopped before the AI speaks and
+   cannot restart until speech is truly done), keeps spoken replies under 12
+   seconds (185-char sentence-boundary trim + a hard 12s cancel timer), and
+   strips emojis, symbols and markdown so it never reads "full stop" or 📌
+   aloud. Lives behind a 🎤 button in Study Studio. */
 (function (global) {
   'use strict';
 
-  const H = value => Utils.escapeHtml(String(value == null ? '' : value));
+  const SPEAK_CHAR_LIMIT = 185;
+  const SPEAK_HARD_STOP_MS = 12000;
+
   let active = false;
   let handsFree = false;
   let listening = false;
@@ -15,14 +19,18 @@
   let rec = null;
   let lastSeenText = null;
   let autoTimer = null;
+  let hardStop = null;
+  let chosenVoice = null;
+
+  function win() { return global.window || global; }
 
   function recognitionSupported() {
-    const w = global.window || global;
+    const w = win();
     return !!(w.SpeechRecognition || w.webkitSpeechRecognition);
   }
 
   function synthesisSupported() {
-    const w = global.window || global;
+    const w = win();
     return typeof w.speechSynthesis !== 'undefined' && typeof w.SpeechSynthesisUtterance !== 'undefined';
   }
 
@@ -34,7 +42,83 @@
   }
 
   function stopSpeaking() {
-    try { if (synthesisSupported()) (global.window || global).speechSynthesis.cancel(); } catch (_) { /* not speaking */ }
+    try { if (synthesisSupported()) win().speechSynthesis.cancel(); } catch (_) { /* not speaking */ }
+    if (hardStop) { clearTimeout(hardStop); hardStop = null; }
+  }
+
+  function speakingNow() {
+    if (!synthesisSupported()) return false;
+    try { return !!(win().speechSynthesis.speaking || win().speechSynthesis.pending); } catch (_) { return false; }
+  }
+
+  function scoreVoice(voice) {
+    const name = String(voice.name || '');
+    let score = 0;
+    if (/natural|neural|enhanced|premium/i.test(name)) score += 6;
+    if (/google us english|google uk english/i.test(name)) score += 5;
+    if (/samantha|aria|jenny|guy|ava|allison|susan|serena|karen|moira|tessa|daniel|fiona|zira|libby|sonia|amelie|joanna|salli|kendra/i.test(name)) score += 4;
+    if (/siri|apple/i.test(name)) score += 3;
+    if (/google/i.test(name)) score += 2;
+    if (voice.localService) score += 1;
+    return score;
+  }
+
+  function pickVoice(force) {
+    if (!synthesisSupported()) return null;
+    try {
+      const voices = win().speechSynthesis.getVoices() || [];
+      if (!voices.length) return null;
+      if (!force && chosenVoice && voices.some(v => v.voiceURI === chosenVoice.voiceURI)) return chosenVoice;
+      const english = voices.filter(v => /^en/i.test(String(v.lang || '')));
+      const pool = english.length ? english : voices;
+      let best = null;
+      let bestScore = -1;
+      for (const voice of pool) {
+        const s = scoreVoice(voice);
+        if (s > bestScore) { best = voice; bestScore = s; }
+      }
+      chosenVoice = best;
+      return best;
+    } catch (_) { return null; }
+  }
+
+  function cleanSpeech(text) {
+    let out = String(text == null ? '' : text);
+    out = out.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{2190}-\u{21FF}\u{FE0F}\u{200D}\u{20E3}\u{2705}\u{274C}\u{2757}]/gu, ' ');
+    out = out.replace(/[*_#`>|~]/g, ' ');
+    out = out.replace(/\.\.\./g, ', ');
+    out = out.replace(/[·—–]/g, ', ');
+    out = out.replace(/\s+/g, ' ');
+    return out.trim();
+  }
+
+  function trimForSpeech(text, limit) {
+    const clean = String(text == null ? '' : text).trim();
+    if (clean.length <= limit) return clean;
+    const sentences = clean.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [clean];
+    let out = '';
+    for (const sentence of sentences) {
+      if (out && (out + sentence).length > limit) break;
+      if (!out && sentence.length > limit) break;
+      out += sentence;
+    }
+    if (!out) {
+      const words = clean.split(' ');
+      for (const word of words) {
+        if (out && (out + ' ' + word).length > limit) break;
+        out = out ? out + ' ' + word : word;
+      }
+    }
+    return out.trim();
+  }
+
+  function speechText(text) {
+    return trimForSpeech(cleanSpeech(text), SPEAK_CHAR_LIMIT);
+  }
+
+  function stopListeningHard() {
+    listening = false;
+    try { if (rec) rec.abort(); } catch (_) { /* already stopped */ }
   }
 
   function maybeAutoListen(delay) {
@@ -42,27 +126,46 @@
     if (!active || !handsFree || micBroken || listening) return;
     autoTimer = setTimeout(() => {
       autoTimer = null;
-      if (active && handsFree && !listening) startRec();
+      if (!active || !handsFree || micBroken || listening) return;
+      if (speakingNow()) { maybeAutoListen(600); return; }
+      startRec();
     }, delay || 800);
   }
 
   function speak(text) {
-    if (muted || !synthesisSupported()) { maybeAutoListen(500); return; }
+    stopListeningHard();
+    if (hardStop) { clearTimeout(hardStop); hardStop = null; }
+    const spoken = speechText(text);
+    if (muted || !synthesisSupported() || !spoken) { maybeAutoListen(500); return; }
     stopSpeaking();
     try {
-      const w = global.window || global;
-      const utterance = new w.SpeechSynthesisUtterance(String(text).slice(0, 600));
-      utterance.rate = 1.02;
+      const w = win();
+      const voice = pickVoice();
+      const utterance = new w.SpeechSynthesisUtterance(spoken);
+      utterance.rate = 1.05;
       utterance.pitch = 1;
-      utterance.onend = () => maybeAutoListen(400);
-      utterance.onerror = () => maybeAutoListen(400);
+      if (voice) utterance.voice = voice;
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        if (hardStop) { clearTimeout(hardStop); hardStop = null; }
+        maybeAutoListen(450);
+      };
+      utterance.onend = finish;
+      utterance.onerror = finish;
+      hardStop = setTimeout(() => {
+        try { w.speechSynthesis.cancel(); } catch (_) { /* done */ }
+        finish();
+      }, SPEAK_HARD_STOP_MS);
       w.speechSynthesis.speak(utterance);
     } catch (_) { maybeAutoListen(500); }
   }
 
   function startRec() {
     if (listening || micBroken || !recognitionSupported()) return false;
-    const w = global.window || global;
+    if (speakingNow()) { maybeAutoListen(600); return false; }
+    const w = win();
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
     try {
       rec = new SR();
@@ -80,7 +183,7 @@
         if (interim.trim()) setStatus('🎤 ' + interim.trim());
         const done = finalText.trim();
         if (done) {
-          listening = false;
+          stopListeningHard();
           send(done);
         }
       };
@@ -112,9 +215,11 @@
   function send(text) {
     const clean = String(text || '').trim();
     if (!clean || !active) return;
+    stopListeningHard();
+    stopSpeaking();
     setStatus('💭 Thinking…');
     refresh();
-    if (typeof Assistant !== 'undefined' && Assistant.command) Assistant.command(clean);
+    if (typeof Assistant !== 'undefined' && Assistant.command) Assistant.command(clean, { voice: true });
   }
 
   function micLabel() {
@@ -178,6 +283,7 @@
     handsFree = false;
     micBroken = false;
     muted = false;
+    chosenVoice = null;
     lastSeenText = null;
     const last = (typeof Assistant !== 'undefined' && Assistant.lastReply) ? Assistant.lastReply() : null;
     if (last && !last.busy) lastSeenText = last.text;
@@ -216,9 +322,15 @@
       micBroken = true;
       setStatus('This browser cannot listen yet. Chrome or Safari work best - or just type below.');
     }
+    if (synthesisSupported()) {
+      try {
+        win().speechSynthesis.onvoiceschanged = () => pickVoice(true);
+        pickVoice(true);
+      } catch (_) { /* voice picking optional */ }
+    }
     refresh();
     if (typeof Assistant !== 'undefined') {
-      if (!Assistant.lastReply()) Assistant.command('help');
+      if (!Assistant.lastReply()) Assistant.command('help', { voice: true });
     }
     pollTimerStart();
   }
@@ -236,6 +348,7 @@
     stopListening();
     stopSpeaking();
     if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
+    if (hardStop) { clearTimeout(hardStop); hardStop = null; }
     if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
   }
 
@@ -245,6 +358,7 @@
     recognitionSupported,
     synthesisSupported,
     send,
+    speechText,
     state: () => ({ active, handsFree, listening, muted, micBroken })
   };
 })(typeof window !== 'undefined' ? window : globalThis);

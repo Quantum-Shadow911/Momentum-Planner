@@ -50,6 +50,7 @@ export async function bootApp() {
   await import('../../js/reminders.js');
   await import('../../js/ui.js');
   await import('../../js/assistant.js');
+  await import('../../js/voice.js');
   await import('../../js/views/dashboard.js');
   await import('../../js/views/classes.js');
   await import('../../js/views/activities.js');
@@ -67,7 +68,7 @@ export async function bootApp() {
   await import('../../js/views/settings.js');
   /* Keep tests offline and deterministic: the AI helper must never hit the network. */
   if (dom.window.Assistant) dom.window.Assistant.raw = () => Promise.reject(new Error('offline (test)'));
-  for (const k of ['Utils', 'H', 'Storage', 'AttStore', 'Store', 'Priority', 'Planner', 'AI', 'Timer', 'Charts', 'Reminders', 'UI', 'Assistant', 'Views', 'Music', 'Practice', 'PracticeUI']) {
+  for (const k of ['Utils', 'H', 'Storage', 'AttStore', 'Store', 'Priority', 'Planner', 'AI', 'Timer', 'Charts', 'Reminders', 'UI', 'Assistant', 'Voice', 'Views', 'Music', 'Practice', 'PracticeUI']) {
     globalThis[k] = dom.window[k];
   }
   await import('../../js/app.js');

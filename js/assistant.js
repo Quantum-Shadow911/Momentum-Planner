@@ -545,7 +545,9 @@
   }
 
   function renderTranscript() {
-    const transcript = document.getElementById('assistantTranscript');
+    /* v2.16.4: the voice coach shows the same conversation in its own modal,
+       so render into whichever transcript is on screen. */
+    const transcript = document.getElementById('assistantTranscript') || document.getElementById('voiceTranscript');
     if (!transcript) return;
     transcript.replaceChildren();
     messages.slice(-18).forEach((message, offset) => {
@@ -689,5 +691,18 @@
     if (prefill) { input.value = prefill; setTimeout(() => submit(input), 0); }
   }
 
-  global.Assistant = { open, dayInfo, raw: callGroq, aiErrorText, parseScreenshotReply, matchClass };
+  function command(text) {
+    const clean = String(text || '').trim();
+    if (!clean) return;
+    messages.push({ role: 'user', text: clean });
+    respond(clean);
+    renderTranscript();
+  }
+
+  function lastReply() {
+    const m = messages[messages.length - 1];
+    return m ? { text: m.text, busy: !!m.busy } : null;
+  }
+
+  global.Assistant = { open, dayInfo, raw: callGroq, aiErrorText, parseScreenshotReply, matchClass, command, lastReply };
 })(typeof window !== 'undefined' ? window : globalThis);

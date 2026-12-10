@@ -465,6 +465,7 @@
           </div>
         </div>
         <div class="study-welcome-actions">
+          <button class="btn btn-ghost" id="studyVoice" type="button">🎤 Talk to Velocity</button>
           <button class="btn btn-ghost" id="studyAskAI" type="button">⚡ Ask Velocity what to study</button>
           <button class="btn btn-ghost" id="studyMusicToggle" data-music-label type="button">Play study music</button>
           <span class="small muted">Soft sounds, only when you choose.</span>
@@ -533,6 +534,7 @@
     if (practiceAll) practiceAll.addEventListener('click', () => startReview(true));
     const musicToggle = host.querySelector('#studyMusicToggle');
     host.querySelector('#studyAskAI').addEventListener('click', () => { if (global.Assistant) Assistant.open('Help me choose a study topic'); });
+    host.querySelector('#studyVoice').addEventListener('click', () => { if (global.Voice) Voice.open(); });
     if (musicToggle) musicToggle.addEventListener('click', () => {
       if (global.Music) Music.toggle();
     });

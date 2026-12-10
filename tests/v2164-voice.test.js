@@ -28,7 +28,7 @@ describe('v2.16.4 voice coach', () => {
     expect(document.getElementById('voiceTranscript'), 'own transcript exists').toBeTruthy();
     expect(document.getElementById('voiceInput'), 'typing fallback exists').toBeTruthy();
     if (!Voice.recognitionSupported()) {
-      expect(document.getElementById('voiceMic').disabled).toBe(true);
+      expect(document.getElementById('voiceMic').textContent).toContain('Try mic again');
       expect(document.getElementById('voiceStatus').textContent).toContain('cannot listen');
     }
     await sleep(120);

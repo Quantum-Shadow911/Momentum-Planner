@@ -1,10 +1,13 @@
-/* Momentum — v2.16.5: the voice coach, quality pass. Picks the most
+/* Momentum — v2.16.6: the voice coach, listening pass. Picks the most
    human-sounding installed voice (natural/neural voices first), never records
-   over its own speech (the mic is force-stopped before the AI speaks and
-   cannot restart until speech is truly done), keeps spoken replies under 12
-   seconds (185-char sentence-boundary trim + a hard 12s cancel timer), and
-   strips emojis, symbols and markdown so it never reads "full stop" or 📌
-   aloud. Lives behind a 🎤 button in Study Studio. */
+   over its own speech, keeps spoken replies under 12 seconds (185-char
+   sentence-boundary trim + a hard 12s cancel timer), and strips emojis,
+   symbols and markdown so it never reads "full stop" or 📌 aloud. The mic now
+   survives its own aborts and hiccups: only real permission/hardware errors
+   disable it, the button retries, half-second noise and echo bleed is
+   discarded instead of sent, and the mic waits a full second after the AI
+   stops talking so it never cuts you off. Lives behind a 🎤 button in Study
+   Studio. */
 (function (global) {
   'use strict';
 
@@ -21,6 +24,7 @@
   let autoTimer = null;
   let hardStop = null;
   let chosenVoice = null;
+  let recStartedAt = 0;
 
   function win() { return global.window || global; }
 
@@ -150,7 +154,7 @@
         if (finished) return;
         finished = true;
         if (hardStop) { clearTimeout(hardStop); hardStop = null; }
-        maybeAutoListen(450);
+        maybeAutoListen(1000);
       };
       utterance.onend = finish;
       utterance.onerror = finish;
@@ -183,20 +187,34 @@
         if (interim.trim()) setStatus('🎤 ' + interim.trim());
         const done = finalText.trim();
         if (done) {
-          stopListeningHard();
-          send(done);
+          const elapsed = Date.now() - recStartedAt;
+          const words = done.split(/\s+/).filter(Boolean).length;
+          if (speakingNow() || done.length < 2 || (elapsed < 700 && words < 2)) {
+            listening = false;
+            maybeAutoListen(300);
+          } else {
+            stopListeningHard();
+            send(done);
+          }
         }
       };
-      rec.onerror = () => {
-        micBroken = true;
+      rec.onerror = event => {
+        const code = event && event.error ? String(event.error) : '';
         listening = false;
-        setStatus('The mic did not work. Check permission, or type below instead.');
+        if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
+          micBroken = true;
+          setStatus('The mic did not work. Check permission, or type below instead.');
+        } else {
+          setStatus(code === 'no-speech' ? 'I didn\u2019t catch that - try again.' : 'The mic hiccupped. Trying again\u2026');
+          maybeAutoListen(700);
+        }
         refresh();
       };
       rec.onend = () => {
         if (listening) { listening = false; refresh(); }
       };
       rec.start();
+      recStartedAt = Date.now();
       listening = true;
       setStatus('🎤 Listening… (tap the mic to stop hands-free)');
       refresh();
@@ -223,22 +241,27 @@
   }
 
   function micLabel() {
-    if (micBroken) return '🎤 Mic unavailable';
+    if (micBroken) return '🎤 Try mic again';
     return handsFree ? '⏹ Stop hands-free' : '🎤 Start talking';
   }
 
   function refresh() {
     const mic = el('voiceMic');
-    if (mic) {
-      mic.textContent = micLabel();
-      mic.disabled = micBroken;
-    }
+    if (mic) mic.textContent = micLabel();
     const mute = el('voiceMute');
     if (mute) mute.textContent = muted ? '🔇 Voice off' : '🔊 Voice on';
   }
 
   function toggleMic() {
-    if (micBroken) return;
+    if (micBroken) {
+      micBroken = false;
+      if (!startRec()) {
+        micBroken = true;
+        setStatus('The mic still did not work. Check the permission, or type below instead.');
+        refresh();
+      }
+      return;
+    }
     if (handsFree) {
       handsFree = false;
       stopListening();

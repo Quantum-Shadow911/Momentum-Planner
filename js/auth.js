@@ -1,5 +1,9 @@
 /* Momentum — auth: local per-person profiles + lock screen.
-   Data never leaves this browser; each profile gets its own storage key. */
+   Profiles are LOCAL ONLY — they live in this browser's storage and are not
+   online accounts; nothing is synced or uploaded. Passwords are verified with
+   standard Web Crypto PBKDF2-SHA256 (v2.17.0); profiles created before that
+   use a salted iterated hash and are transparently upgraded on their next
+   successful sign-in. Each profile gets its own storage key. */
 (function (global) {
   'use strict';
 
@@ -8,11 +12,16 @@
   const LAST_KEY = 'momentum.lastLogin.v1';
   const DATA_BASE = 'momentum.data.v1';
   /* v2.11.0: hashing was raised from 250 to 50,000 rounds. Old profiles are
-     transparently upgraded the next time they sign in successfully. */
+     transparently upgraded the next time they sign in successfully.
+     v2.17.0: new profiles use standard Web Crypto PBKDF2-SHA256 instead of
+     the homemade iterated hash; the old code stays only to verify and
+     upgrade profiles that were created before this change. */
   const HASH_ROUNDS = 50000;
+  const PBKDF2_ITERATIONS = 150000;
+  const KDF = 'pbkdf2-sha256';
   const BACKUP_BASE = 'momentum.backups.v1';
 
-  /* Salted iterated hash — casual lock-screen protection, not bank-grade security. */
+  /* Salted iterated hash — legacy verification only, never used for new profiles. */
   function hash(pw, salt) {
     let h1 = 0xdeadbeef ^ salt.length;
     let h2 = 0x41c6ce57 ^ String(pw).length;
@@ -28,6 +37,33 @@
       h2 = t;
     }
     return (h1 >>> 0).toString(36) + '.' + (h2 >>> 0).toString(36);
+  }
+
+  /* CryptoUtil lives on the window/global object; resolve it lazily so this
+     module also works under test harnesses with split globals. */
+  function CU() {
+    return global.CryptoUtil || (typeof CryptoUtil !== 'undefined' ? CryptoUtil : null);
+  }
+
+  /* Standard Web Crypto verification hash (PBKDF2-SHA256, 150k iterations). */
+  async function strongHash(value, salt) {
+    return CU().deriveBitsHex(String(value), String(salt), PBKDF2_ITERATIONS);
+  }
+
+  /* Verify `value` against a profile/field that may use either hash format. */
+  async function verifySecret(record, value, saltField, hashField) {
+    const stored = record[hashField];
+    if (!stored) return true;
+    const plain = String(value || '');
+    if (record.kdf === KDF) return CU().constantTimeEqual(await strongHash(plain, record[saltField]), stored);
+    return hash(plain, record[saltField] || '') === stored;
+  }
+
+  async function upgradeSecret(record, value, saltField, hashField) {
+    record[saltField] = Utils.uid('s');
+    record.kdf = KDF;
+    record.iterations = PBKDF2_ITERATIONS;
+    record[hashField] = await strongHash(value, record[saltField]);
   }
 
   function loadProfiles() {
@@ -74,36 +110,42 @@
     return { value: e };
   }
 
-  function createProfile(fields) {
+  async function createProfile(fields) {
     fields = fields || {};
     const clean = String(fields.name || '').trim().slice(0, 40);
     if (!clean) return { error: 'Please enter your name.' };
     const list = loadProfiles();
     const u = validateUsername(fields.username, list);
     if (u.error) return u;
-    const e = validateEmail(fields.email, list);
-    if (e.error) return e;
+    /* v2.17.0: email is optional — it is only used for password recovery and
+       is never sent anywhere. No other personal information is collected. */
+    let email = '';
+    if (String(fields.email || '').trim()) {
+      const e = validateEmail(fields.email, list);
+      if (e.error) return e;
+      email = e.value;
+    }
     const password = fields.password;
     if (!password || String(password).length < 8) return { error: 'Password must be at least 8 characters.' };
-    const salt = Utils.uid('s');
     const p = {
       id: Utils.uid('prof'),
       name: clean,
       username: u.value,
-      email: e.value,
+      email,
       icon: fields.icon || '🙂',
-      salt,
-      passHash: hash(String(password), salt),
-      rounds: HASH_ROUNDS,
+      kdf: KDF,
+      iterations: PBKDF2_ITERATIONS,
+      salt: null,
+      passHash: null,
       fresh: true,
       createdAt: new Date().toISOString()
     };
+    await upgradeSecret(p, String(password), 'salt', 'passHash');
     const rq = String(fields.recoveryQ || '').trim().slice(0, 120);
     const ra = String(fields.recoveryA || '').trim().toLowerCase();
     if (rq && ra) {
       p.recoveryQ = rq;
-      p.recoverySalt = Utils.uid('s');
-      p.recoveryAHash = hash(ra, p.recoverySalt);
+      await upgradeSecret(p, ra, 'recoverySalt', 'recoveryAHash');
     }
     list.push(p);
     if (!saveProfiles(list)) return { error: 'Could not save the account — your browser is blocking storage.' };
@@ -120,18 +162,19 @@
       (p.name || '').toLowerCase() === q) || null;
   }
 
-  function login(idOr, password) {
+  async function login(idOr, password) {
     const p = findAccount(idOr);
     if (!p) return false;
-    if (p.passHash && hash(String(password || ''), p.salt) !== p.passHash) return false;
-    /* Legacy profile (old 250-round hash): silently upgrade it now that we
+    if (p.passHash && !(await verifySecret(p, password, 'salt', 'passHash'))) return false;
+    /* Legacy profile (pre-PBKDF2 hash): transparently upgrade it now that we
        know the password is correct. */
-    if (p.passHash && (!p.rounds || p.rounds < HASH_ROUNDS)) {
-      p.rounds = HASH_ROUNDS;
-      p.passHash = hash(String(password || ''), p.salt);
+    if (p.passHash && p.kdf !== KDF) {
       const list = loadProfiles();
       const lp = list.find(x => x.id === p.id);
-      if (lp) { lp.rounds = p.rounds; lp.passHash = p.passHash; saveProfiles(list); }
+      if (lp) {
+        await upgradeSecret(lp, String(password || ''), 'salt', 'passHash');
+        saveProfiles(list);
+      }
     }
     try {
       global.localStorage.setItem(SESSION_KEY, JSON.stringify({ profileId: p.id, at: Date.now() }));
@@ -154,10 +197,12 @@
     if (!p) return { error: 'Account not found.' };
     const u = validateUsername(username, list, id);
     if (u.error) return u;
-    const e = validateEmail(email, list, id);
-    if (e.error) return e;
+    if (String(email || '').trim()) {
+      const e = validateEmail(email, list, id);
+      if (e.error) return e;
+      p.email = e.value;
+    }
     p.username = u.value;
-    p.email = e.value;
     if (!saveProfiles(list)) return { error: 'Could not save — your browser is blocking storage.' };
     return { ok: true };
   }
@@ -166,18 +211,18 @@
     try { global.localStorage.removeItem(SESSION_KEY); } catch (e) { /* ignore */ }
   }
 
-  function setPassword(id, currentPw, newPw) {
+  async function setPassword(id, currentPw, newPw) {
     const list = loadProfiles();
     const p = list.find(x => x.id === id);
     if (!p) return { error: 'Profile not found.' };
-    if (p.passHash && hash(String(currentPw || ''), p.salt) !== p.passHash) return { error: 'Current password is incorrect.' };
+    if (p.passHash && !(await verifySecret(p, currentPw, 'salt', 'passHash'))) return { error: 'Current password is incorrect.' };
     if (newPw && String(newPw).length < 8) return { error: 'New password must be at least 8 characters — or leave empty for no password.' };
     if (newPw) {
-      p.salt = Utils.uid('s');
-      p.passHash = hash(String(newPw), p.salt);
-      p.rounds = HASH_ROUNDS;
+      await upgradeSecret(p, String(newPw), 'salt', 'passHash');
     } else {
       p.rounds = null;
+      p.kdf = null;
+      p.iterations = null;
       p.salt = null;
       p.passHash = null;
     }
@@ -205,7 +250,7 @@
     };
   }
 
-  function resetPassword(idOr, answer, newPw, emailConfirm) {
+  async function resetPassword(idOr, answer, newPw, emailConfirm) {
     const list = loadProfiles();
     const byId = list.find(x => x.id === idOr);
     const found = byId || findAccount(idOr);
@@ -215,27 +260,24 @@
     if (!p.recoveryAHash) {
       const typed = String(emailConfirm || '').trim().toLowerCase();
       if (!typed || typed !== (p.email || '').toLowerCase()) return { error: 'That email does not match this account.' };
-    } else if (hash(normAnswer(answer), p.recoverySalt) !== p.recoveryAHash) {
+    } else if (!(await verifySecret(p, normAnswer(answer), 'recoverySalt', 'recoveryAHash'))) {
       return { error: 'That answer is not correct — try again.' };
     }
     if (!newPw || String(newPw).length < 8) return { error: 'New password must be at least 8 characters.' };
-    p.salt = Utils.uid('s');
-    p.passHash = hash(String(newPw), p.salt);
-    p.rounds = HASH_ROUNDS;
+    await upgradeSecret(p, String(newPw), 'salt', 'passHash');
     if (!saveProfiles(list)) return { error: 'Could not save — your browser is blocking storage.' };
     return { ok: true, username: p.username };
   }
 
-  function setRecovery(id, question, answer) {
+  async function setRecovery(id, question, answer) {
     const list = loadProfiles();
     const p = list.find(x => x.id === id);
     if (!p) return { error: 'Profile not found.' };
     const q = String(question || '').trim().slice(0, 120);
     const a = normAnswer(answer);
     if (!q || !a) return { error: 'Pick a question and enter an answer.' };
-    if (!p.recoverySalt) p.recoverySalt = Utils.uid('s');
+    await upgradeSecret(p, a, 'recoverySalt', 'recoveryAHash');
     p.recoveryQ = q;
-    p.recoveryAHash = hash(a, p.recoverySalt);
     if (!saveProfiles(list)) return { error: 'Could not save — your browser is blocking storage.' };
     return { ok: true };
   }

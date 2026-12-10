@@ -125,7 +125,12 @@ describe('v2.13.0 transfer code (move planner between devices)', () => {
     expect(box && exportBtn && importBtn).toBeTruthy();
 
     exportBtn.click();
-    await tick(50); /* export now collects IndexedDB attachment files first */
+    await tick(50);
+    /* the optional passphrase prompt appears first; confirm with an empty passphrase */
+    const codeOk = [...document.querySelectorAll('.modal-foot .btn')].find(b => b.textContent.includes('Create code'));
+    expect(codeOk, 'passphrase prompt appears').toBeTruthy();
+    codeOk.click();
+    await tick(50);
     const code = box.value;
     expect(code.startsWith('MOMENTUM1.')).toBe(true);
 
@@ -149,26 +154,27 @@ describe('v2.13.0 transfer code (move planner between devices)', () => {
 });
 
 describe('v2.13.0 stronger passwords', () => {
-  it('new passwords must be at least 8 characters (sign-up, change, reset)', () => {
-    expect(Auth.createProfile({ name: 'Shorty', username: 'shorty1', email: 'shorty1@example.com', password: 'short12' }).error).toContain('at least 8');
-    expect(Auth.createProfile({ name: 'Oksize', username: 'oksize1', email: 'oksize1@example.com', password: 'longenough1' }).profile).toBeTruthy();
+  it('new passwords must be at least 8 characters (sign-up, change, reset)', async () => {
+    expect((await Auth.createProfile({ name: 'Shorty', username: 'shorty1', email: 'shorty1@example.com', password: 'short12' })).error).toContain('at least 8');
+    expect((await Auth.createProfile({ name: 'Oksize', username: 'oksize1', email: 'oksize1@example.com', password: 'longenough1' })).profile).toBeTruthy();
   });
 
-  it('existing (legacy) accounts still work and are upgraded to 50,000 rounds on sign-in', () => {
-    const res = Auth.createProfile({ name: 'Legacy Person', username: 'legacypw', email: 'legacy@example.com', password: 'legacy123' });
+  it('existing (pre-PBKDF2) accounts still work and are upgraded to Web Crypto PBKDF2 on sign-in', async () => {
+    const res = await Auth.createProfile({ name: 'Legacy Person', username: 'legacypw', email: 'legacy@example.com', password: 'legacy123' });
     expect(res.profile).toBeTruthy();
-    /* simulate an old profile: 250-round hash and no rounds field */
+    /* simulate an old profile: homemade iterated hash, no kdf field */
     const key = 'momentum.profiles.v1';
     const list = JSON.parse(dom.window.localStorage.getItem(key));
     const prof = list.find(p => p.id === res.profile.id);
-    prof.rounds = undefined;
+    prof.kdf = undefined;
+    prof.iterations = undefined;
     prof.passHash = Auth.hash('legacy123', prof.salt);
     dom.window.localStorage.setItem(key, JSON.stringify(list));
 
-    expect(Auth.login('legacypw', 'wrongpass')).toBe(false);
-    expect(Auth.login('legacypw', 'legacy123')).toBe(true);
+    expect(await Auth.login('legacypw', 'wrongpass')).toBe(false);
+    expect(await Auth.login('legacypw', 'legacy123')).toBe(true);
     const upgraded = Auth.profiles().find(p => p.id === res.profile.id);
-    expect(upgraded.rounds).toBe(Auth.HASH_ROUNDS);
-    expect(upgraded.passHash).toBe(Auth.hash('legacy123', upgraded.salt));
+    expect(upgraded.kdf).toBe('pbkdf2-sha256');
+    expect(upgraded.passHash).not.toBe(Auth.hash('legacy123', upgraded.salt));
   });
 });

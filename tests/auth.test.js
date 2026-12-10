@@ -1,4 +1,6 @@
-/* Auth: local accounts (name + username + email + password), lock screen, per-account data isolation. */
+/* Auth: local accounts (name + username + optional email + password), lock screen, per-account data isolation.
+   v2.17.0: password verification is standard Web Crypto PBKDF2-SHA256 (async);
+   legacy hashed profiles are transparently upgraded on sign-in; email is optional. */
 import { describe, it, expect } from 'vitest';
 import { JSDOM } from 'jsdom';
 
@@ -28,6 +30,7 @@ dom.window.scrollTo = noop;
 await import('../js/utils.js');
 globalThis.Utils = dom.window.Utils;
 globalThis.H = dom.window.H;
+await import('../js/cryptoutil.js');
 await import('../js/auth.js');
 globalThis.Auth = dom.window.Auth;
 await import('../js/storage.js');
@@ -58,26 +61,32 @@ const Auth = dom.window.Auth;
 const Storage = dom.window.Storage;
 const Store = dom.window.Store;
 
+const settle = (ms = 150) => new Promise(r => setTimeout(r, ms));
+
 const acct = (over) => Object.assign({ name: 'Alex', username: 'alex', email: 'alex@example.com', icon: '🙂', password: 'password1' }, over);
 
 describe('account data layer', () => {
-  it('hash is stable and salt-dependent', () => {
+  it('legacy hash is stable and salt-dependent; new profiles use PBKDF2', async () => {
     expect(Auth.hash('abc', 'salt1')).toBe(Auth.hash('abc', 'salt1'));
     expect(Auth.hash('abc', 'salt1')).not.toBe(Auth.hash('abc', 'salt2'));
     expect(Auth.hash('abc', 'salt1')).not.toBe(Auth.hash('abd', 'salt1'));
+    const res = await Auth.createProfile(acct({ name: 'Kdf Person', username: 'kdfcheck', email: 'kdfcheck@example.com' }));
+    expect(res.profile.kdf).toBe('pbkdf2-sha256');
+    expect(res.profile.iterations).toBeGreaterThanOrEqual(100000);
+    expect(JSON.stringify(res.profile)).not.toContain('password1');
   });
 
-  it('validates every sign-up field', () => {
-    expect(Auth.createProfile(acct({ name: '' })).error).toContain('name');
-    expect(Auth.createProfile(acct({ username: 'ab' })).error).toContain('Usernames');
-    expect(Auth.createProfile(acct({ username: 'bad name!' })).error).toContain('Usernames');
-    expect(Auth.createProfile(acct({ email: 'not-an-email' })).error).toContain('email');
-    expect(Auth.createProfile(acct({ email: '' })).error).toContain('email');
-    expect(Auth.createProfile(acct({ password: 'abc' })).error).toContain('at least 8');
+  it('validates every sign-up field (email optional since v2.17.0)', async () => {
+    expect((await Auth.createProfile(acct({ name: '', username: 'v0', email: '' }))).error).toContain('name');
+    expect((await Auth.createProfile(acct({ username: 'ab', email: '' }))).error).toContain('Usernames');
+    expect((await Auth.createProfile(acct({ username: 'bad name!', email: '' }))).error).toContain('Usernames');
+    expect((await Auth.createProfile(acct({ name: 'Val One', username: 'val1', email: 'not-an-email' }))).error).toContain('email');
+    expect((await Auth.createProfile(acct({ name: 'Val Two', username: 'val2', email: '' }))).error).toBeUndefined();
+    expect((await Auth.createProfile(acct({ name: 'Val Three', username: 'val3', email: '', password: 'abc' }))).error).toContain('at least 8');
   });
 
-  it('creates an account and rejects duplicate usernames and emails', () => {
-    const res = Auth.createProfile(acct());
+  it('creates an account and rejects duplicate usernames and emails', async () => {
+    const res = await Auth.createProfile(acct());
     expect(res.profile).toBeTruthy();
     expect(res.profile.username).toBe('alex');
     expect(res.profile.email).toBe('alex@example.com');
@@ -86,26 +95,43 @@ describe('account data layer', () => {
     delete list.find(p => p.id === res.profile.id).fresh;
     list.find(p => p.id === res.profile.id).keepSample = true;
     dom.window.localStorage.setItem(Auth.PROFILES_KEY, JSON.stringify(list));
-    expect(Auth.createProfile(acct({ name: 'Other', email: 'other@example.com' })).error).toContain('taken');
-    expect(Auth.createProfile(acct({ name: 'Other', username: 'alex2' })).error).toContain('already used');
-    expect(Auth.createProfile(acct({ name: 'Other', username: 'ALEX', email: 'o2@example.com' })).error).toContain('taken');
+    expect((await Auth.createProfile(acct({ name: 'Other', email: 'other@example.com' }))).error).toContain('taken');
+    expect((await Auth.createProfile(acct({ name: 'Other', username: 'alex2' }))).error).toContain('already used');
+    expect((await Auth.createProfile(acct({ name: 'Other', username: 'ALEX', email: 'o2@example.com' }))).error).toContain('taken');
   });
 
-  it('signs in with username, email or legacy display name; rejects wrong passwords', () => {
-    expect(Auth.login('alex', 'wrong')).toBe(false);
+  it('signs in with username, email or legacy display name; rejects wrong passwords', async () => {
+    expect(await Auth.login('alex', 'wrong')).toBe(false);
     expect(Auth.sessionProfile()).toBeNull();
-    expect(Auth.login('alex', 'password1')).toBe(true);
+    expect(await Auth.login('alex', 'password1')).toBe(true);
     expect(Auth.sessionProfile().username).toBe('alex');
     Auth.logout();
-    expect(Auth.login('alex@example.com', 'password1')).toBe(true);
+    expect(await Auth.login('alex@example.com', 'password1')).toBe(true);
     Auth.logout();
-    expect(Auth.login('Alex', 'password1')).toBe(true);
+    expect(await Auth.login('Alex', 'password1')).toBe(true);
     Auth.logout();
-    expect(Auth.login('ghost', 'password1')).toBe(false);
+    expect(await Auth.login('ghost', 'password1')).toBe(false);
   });
 
-  it('completes or edits account details with validation', () => {
-    expect(Auth.login('alex', 'password1')).toBe(true);
+  it('upgrades a pre-PBKDF2 profile to Web Crypto PBKDF2 on successful sign-in', async () => {
+    const res = await Auth.createProfile(acct({ name: 'Upgrader', username: 'upgrader', email: 'up@example.com', password: 'oldstyle1' }));
+    const key = 'momentum.profiles.v1';
+    const list = JSON.parse(dom.window.localStorage.getItem(key));
+    const prof = list.find(p => p.id === res.profile.id);
+    prof.kdf = undefined;
+    prof.iterations = undefined;
+    prof.passHash = Auth.hash('oldstyle1', prof.salt);
+    dom.window.localStorage.setItem(key, JSON.stringify(list));
+    expect(await Auth.login('upgrader', 'wrongpass')).toBe(false);
+    expect(await Auth.login('upgrader', 'oldstyle1')).toBe(true);
+    const upgraded = Auth.profiles().find(p => p.id === res.profile.id);
+    expect(upgraded.kdf).toBe('pbkdf2-sha256');
+    expect(upgraded.passHash).not.toBe(Auth.hash('oldstyle1', upgraded.salt));
+    Auth.logout();
+  });
+
+  it('completes or edits account details with validation', async () => {
+    expect(await Auth.login('alex', 'password1')).toBe(true);
     const prof = Auth.sessionProfile();
     expect(Auth.completeProfile(prof.id, 'x', 'x@y.com').error).toContain('Usernames');
     expect(Auth.completeProfile(prof.id, 'alex.new', 'bad').error).toContain('email');
@@ -114,18 +140,18 @@ describe('account data layer', () => {
     expect(Auth.completeProfile(prof.id, 'alex', 'alex@example.com').ok).toBe(true);
   });
 
-  it('setPassword verifies the current password', () => {
-    expect(Auth.login('alex', 'password1')).toBe(true);
+  it('setPassword verifies the current password', async () => {
+    expect(await Auth.login('alex', 'password1')).toBe(true);
     const prof = Auth.sessionProfile();
-    expect(Auth.setPassword(prof.id, 'nope', 'newpass99').error).toContain('incorrect');
-    expect(Auth.setPassword(prof.id, 'password1', 'ab').error).toContain('at least 8');
-    expect(Auth.setPassword(prof.id, 'password1', 'newpass99').ok).toBe(true);
-    expect(Auth.login('alex', 'password1')).toBe(false);
-    expect(Auth.login('alex', 'newpass99')).toBe(true);
+    expect((await Auth.setPassword(prof.id, 'nope', 'newpass99')).error).toContain('incorrect');
+    expect((await Auth.setPassword(prof.id, 'password1', 'ab')).error).toContain('at least 8');
+    expect((await Auth.setPassword(prof.id, 'password1', 'newpass99')).ok).toBe(true);
+    expect(await Auth.login('alex', 'password1')).toBe(false);
+    expect(await Auth.login('alex', 'newpass99')).toBe(true);
   });
 
-  it('deleteAccount requires typing the name and removes account data', () => {
-    const prof = Auth.createProfile(acct({ name: 'Temp Person', username: 'temp', email: 'temp@example.com' })).profile;
+  it('deleteAccount requires typing the name and removes account data', async () => {
+    const prof = (await Auth.createProfile(acct({ name: 'Temp Person', username: 'temp', email: 'temp@example.com' }))).profile;
     Storage.setProfile(prof.id);
     Storage.save(Storage.emptyState());
     expect(Auth.deleteProfile(prof.id, 'wrong').error).toBeTruthy();
@@ -134,8 +160,8 @@ describe('account data layer', () => {
     expect(dom.window.localStorage.getItem('momentum.data.v1.' + prof.id)).toBeNull();
   });
 
-  it('only accounts explicitly marked as the owner keep the sample classes', () => {
-    const prof = Auth.createProfile(acct({ name: 'Advait Anand', username: 'advait', email: 'advait@example.com' })).profile;
+  it('only accounts explicitly marked as the owner keep the sample classes', async () => {
+    const prof = (await Auth.createProfile(acct({ name: 'Advait Anand', username: 'advait', email: 'advait@example.com' }))).profile;
     Auth.markKeepSample(prof.id);
     Storage.setProfile(prof.id);
     App.startApp(prof.id);
@@ -145,8 +171,8 @@ describe('account data layer', () => {
     App.boot();
   });
 
-  it('the name alone never grants sample data, even for the owner\'s name', () => {
-    const prof = Auth.createProfile(acct({ name: 'Advait Anand', username: 'advait2', email: 'advait2@example.com' })).profile;
+  it('the name alone never grants sample data, even for the owner\'s name', async () => {
+    const prof = (await Auth.createProfile(acct({ name: 'Advait Anand', username: 'advait2', email: 'advait2@example.com' }))).profile;
     Storage.setProfile(prof.id);
     App.startApp(prof.id);
     expect(Store.get().classes.length).toBe(0);
@@ -155,8 +181,8 @@ describe('account data layer', () => {
     App.boot();
   });
 
-  it('other accounts start completely fresh and sample data never comes back', () => {
-    const prof = Auth.createProfile(acct({ name: 'Other Kid', username: 'otherkid', email: 'ok@example.com' })).profile;
+  it('other accounts start completely fresh and sample data never comes back', async () => {
+    const prof = (await Auth.createProfile(acct({ name: 'Other Kid', username: 'otherkid', email: 'ok@example.com' }))).profile;
     Storage.setProfile(prof.id);
     App.startApp(prof.id);
     expect(Store.get().classes.length).toBe(0);
@@ -168,8 +194,8 @@ describe('account data layer', () => {
     App.boot();
   });
 
-  it('accounts created before fresh-mode lose the untouched sample data on login', () => {
-    const prof = Auth.createProfile(acct({ name: 'Older Account', username: 'older', email: 'older@example.com' })).profile;
+  it('accounts created before fresh-mode lose the untouched sample data on login', async () => {
+    const prof = (await Auth.createProfile(acct({ name: 'Older Account', username: 'older', email: 'older@example.com' }))).profile;
     const list = JSON.parse(dom.window.localStorage.getItem(Auth.PROFILES_KEY));
     delete list.find(p => p.id === prof.id).fresh;
     dom.window.localStorage.setItem(Auth.PROFILES_KEY, JSON.stringify(list));
@@ -184,8 +210,8 @@ describe('account data layer', () => {
     App.boot();
   });
 
-  it('new accounts start completely fresh (no sample classes or tasks)', () => {
-    const prof = Auth.createProfile(acct({ name: 'Fresh Person', username: 'fresh', email: 'fresh@example.com' })).profile;
+  it('new accounts start completely fresh (no sample classes or tasks)', async () => {
+    const prof = (await Auth.createProfile(acct({ name: 'Fresh Person', username: 'fresh', email: 'fresh@example.com' }))).profile;
     expect(prof.fresh).toBe(true);
     Storage.setProfile(prof.id);
     App.startApp(prof.id);
@@ -197,10 +223,10 @@ describe('account data layer', () => {
     App.boot();
   });
 
-  it('migrateLegacy moves pre-login data into the first account created', () => {
+  it('migrateLegacy moves pre-login data into the first account created', async () => {
     dom.window.localStorage.setItem('momentum.data.v1', JSON.stringify({ tasks: [{ id: 't1', title: 'Old task' }] }));
     expect(Auth.hasLegacy()).toBe(true);
-    const prof = Auth.createProfile(acct({ name: 'Migree', username: 'migree', email: 'm@example.com' })).profile;
+    const prof = (await Auth.createProfile(acct({ name: 'Migree', username: 'migree', email: 'm@example.com' }))).profile;
     expect(Auth.migrateLegacy(prof.id)).toBe(true);
     expect(Auth.hasLegacy()).toBe(false);
     expect(JSON.parse(dom.window.localStorage.getItem('momentum.data.v1.' + prof.id)).tasks[0].title).toBe('Old task');
@@ -217,13 +243,15 @@ describe('lock screen and app start', () => {
     expect(document.getElementById('toSignUp')).toBeTruthy();
   });
 
-  it('rejects bad credentials inline, then signs in through the form', () => {
+  it('rejects bad credentials inline, then signs in through the form', async () => {
     document.getElementById('liUser').value = 'alex';
     document.getElementById('liPw').value = 'wrong';
     document.getElementById('liGo').click();
+    await settle();
     expect(document.getElementById('loginErr').textContent).toContain('Wrong');
     document.getElementById('liPw').value = 'newpass99';
     document.getElementById('liGo').click();
+    await settle();
     expect(document.getElementById('loginRoot')).toBeNull();
     expect(document.getElementById('app').style.display).toBe('');
     expect(Storage.key()).toBe('momentum.data.v1.' + Auth.sessionProfile().id);
@@ -232,7 +260,7 @@ describe('lock screen and app start', () => {
     expect(document.getElementById('lockBtn').style.display).toBe('');
   });
 
-  it('creates an account through the sign-up form and isolates per-account data', () => {
+  it('creates an account through the sign-up form and isolates per-account data', async () => {
     Store.saveTask({ title: 'Alex private task', dueDate: Utils.todayStr() });
     document.getElementById('lockBtn').click();
     expect(document.getElementById('loginRoot')).toBeTruthy();
@@ -243,32 +271,34 @@ describe('lock screen and app start', () => {
     document.getElementById('suPw').value = '99991234';
     document.getElementById('suPw2').value = '99991234';
     document.getElementById('suGo').click();
+    await settle();
     expect(document.getElementById('loginRoot')).toBeNull();
     expect(Storage.key()).toBe('momentum.data.v1.' + Auth.sessionProfile().id);
     expect(Store.get().tasks.some(t => t.title === 'Alex private task')).toBe(false);
 
     Auth.logout();
-    Auth.login('alex', 'newpass99');
+    expect(await Auth.login('alex', 'newpass99')).toBe(true);
     App.startApp(Auth.sessionProfile().id);
     expect(Store.get().tasks.some(t => t.title === 'Alex private task')).toBe(true);
     Store.deleteTask(Store.get().tasks.find(t => t.title === 'Alex private task').id);
   });
 
-  it('signing in with no accounts on the device explains how to create one', () => {
+  it('signing in with no accounts on the device explains how to create one', async () => {
     dom.window.localStorage.removeItem('momentum.profiles.v1');
     dom.window.localStorage.removeItem('momentum.session.v1');
     App.boot();
     document.getElementById('liUser').value = 'advait';
     document.getElementById('liPw').value = 'password1';
     document.getElementById('liGo').click();
+    await settle();
     expect(document.getElementById('loginErr').textContent).toContain('No account exists in this browser yet');
     expect(document.getElementById('toSignUp')).toBeTruthy();
   });
 });
 
 describe('password recovery (forgot password)', () => {
-  it('stores the recovery question with a hashed answer at sign-up', () => {
-    const res = Auth.createProfile(acct({ name: 'Recy', username: 'recy', email: 'recy@example.com', password: 'pass12345', recoveryQ: "What is your pet's name?", recoveryA: '  Rex  ' }));
+  it('stores the recovery question with a hashed answer at sign-up', async () => {
+    const res = await Auth.createProfile(acct({ name: 'Recy', username: 'recy', email: 'recy@example.com', password: 'pass12345', recoveryQ: "What is your pet's name?", recoveryA: '  Rex  ' }));
     expect(res.error).toBeUndefined();
     const p = Auth.profiles().find(x => x.username === 'recy');
     expect(p.recoveryQ).toBe("What is your pet's name?");
@@ -286,49 +316,51 @@ describe('password recovery (forgot password)', () => {
     expect(Auth.recoveryInfo('nobody-here').found).toBe(false);
   });
 
-  it('resetPassword: wrong answer rejected, right answer (any case/spacing) resets and logs in', () => {
-    expect(Auth.resetPassword('recy', 'cat', 'newpassword').error).toContain('not correct');
-    expect(Auth.resetPassword('recy', '   REX  ', 'newpassword').ok).toBe(true);
-    expect(Auth.login('recy', 'newpassword')).toBe(true);
-    expect(Auth.login('recy', 'pass12345')).toBe(false);
+  it('resetPassword: wrong answer rejected, right answer (any case/spacing) resets and logs in', async () => {
+    expect((await Auth.resetPassword('recy', 'cat', 'newpassword')).error).toContain('not correct');
+    expect((await Auth.resetPassword('recy', '   REX  ', 'newpassword')).ok).toBe(true);
+    expect(await Auth.login('recy', 'newpassword')).toBe(true);
+    expect(await Auth.login('recy', 'pass12345')).toBe(false);
     Auth.logout();
   });
 
-  it('recovery still works after the password was reset (independent salt)', () => {
-    expect(Auth.resetPassword('recy', 'rex', 'newpass2').ok).toBe(true);
-    expect(Auth.login('recy', 'newpass2')).toBe(true);
+  it('recovery still works after the password was reset (independent salt)', async () => {
+    expect((await Auth.resetPassword('recy', 'rex', 'newpass2')).ok).toBe(true);
+    expect(await Auth.login('recy', 'newpass2')).toBe(true);
     Auth.logout();
   });
 
-  it('email-confirmation fallback works for accounts without a question', () => {
-    const res = Auth.createProfile(acct({ name: 'Norec', username: 'norec', email: 'norec@example.com', password: 'pass12345' }));
+  it('email-confirmation fallback works for accounts without a question', async () => {
+    const res = await Auth.createProfile(acct({ name: 'Norec', username: 'norec', email: 'norec@example.com', password: 'pass12345' }));
     expect(res.error).toBeUndefined();
     expect(Auth.recoveryInfo('norec').hasQuestion).toBe(false);
-    expect(Auth.resetPassword('norec', '', 'brandnew', 'wrong@example.com').error).toContain('email');
-    expect(Auth.resetPassword('norec', '', 'brandnew', ' NOREC@example.com ').ok).toBe(true);
-    expect(Auth.login('norec', 'brandnew')).toBe(true);
+    expect((await Auth.resetPassword('norec', '', 'brandnew', 'wrong@example.com')).error).toContain('email');
+    expect((await Auth.resetPassword('norec', '', 'brandnew', ' NOREC@example.com ')).ok).toBe(true);
+    expect(await Auth.login('norec', 'brandnew')).toBe(true);
     Auth.logout();
   });
 
-  it('setRecovery adds or updates a question (used by Settings)', () => {
+  it('setRecovery adds or updates a question (used by Settings)', async () => {
     const p = Auth.profiles().find(x => x.username === 'norec');
-    expect(Auth.setRecovery(p.id, 'What is my locker number?', '  4 2  ').ok).toBe(true);
+    expect((await Auth.setRecovery(p.id, 'What is my locker number?', '  4 2  ')).ok).toBe(true);
     expect(Auth.recoveryInfo('norec').question).toBe('What is my locker number?');
-    expect(Auth.resetPassword('norec', '4 2', 'another1').ok).toBe(true);
-    expect(Auth.login('norec', 'another1')).toBe(true);
+    expect((await Auth.resetPassword('norec', '4 2', 'another1')).ok).toBe(true);
+    expect(await Auth.login('norec', 'another1')).toBe(true);
     Auth.logout();
   });
 
-  it('forgot-password UI flow: unknown account error, then question, then reset signs you in', () => {
+  it('forgot-password UI flow: unknown account error, then question, then reset signs you in', async () => {
     Auth.logout();
     App.boot();
     expect(document.getElementById('toRecovery')).toBeTruthy();
     document.getElementById('toRecovery').click();
     document.getElementById('rcId').value = 'ghost';
     document.getElementById('rcGo').click();
+    await settle(60);
     expect(document.getElementById('rcErr').textContent).toContain('No account found');
     document.getElementById('rcId').value = 'recy';
     document.getElementById('rcGo').click();
+    await settle(60);
     expect(document.getElementById('rcAns')).toBeTruthy();
     expect(document.getElementById('rcNew')).toBeTruthy();
     expect(document.getElementById('rcReset').textContent).toContain('Reset password');
@@ -336,6 +368,7 @@ describe('password recovery (forgot password)', () => {
     document.getElementById('rcNew').value = 'final123';
     document.getElementById('rcNew2').value = 'final123';
     document.getElementById('rcReset').click();
+    await settle();
     expect(document.getElementById('loginRoot')).toBeNull();
     expect(document.getElementById('app').style.display).not.toBe('none');
     Auth.logout();
@@ -346,17 +379,17 @@ describe('password recovery (forgot password)', () => {
 });
 
 describe('remembered login and account chips (v2.5.3)', () => {
-  it('lastLogin() records the identifier of the most recent successful sign-in', () => {
-    const res = Auth.createProfile(acct({ name: 'Remy', username: 'remy', email: 'remy@example.com', password: 'seven777' }));
+  it('lastLogin() records the identifier of the most recent successful sign-in', async () => {
+    const res = await Auth.createProfile(acct({ name: 'Remy', username: 'remy', email: 'remy@example.com', password: 'seven777' }));
     expect(res.error).toBeUndefined();
-    expect(Auth.login('remy', 'seven777')).toBe(true);
+    expect(await Auth.login('remy', 'seven777')).toBe(true);
     expect(Auth.lastLogin()).toBe('remy');
-    Auth.login('remy@example.com', 'seven777');
+    await Auth.login('remy@example.com', 'seven777');
     expect(Auth.lastLogin()).toBe('remy');
     expect(Auth.lastLogin()).not.toContain('seven777');
   });
 
-  it('sign-in screen lists accounts on this device as chips and a chip fills the identifier field', () => {
+  it('sign-in screen lists accounts on this device as chips and a chip fills the identifier field', async () => {
     Auth.logout();
     App.boot();
     const chips = Array.from(document.querySelectorAll('#loginRoot .acct-chip'));
@@ -369,26 +402,28 @@ describe('remembered login and account chips (v2.5.3)', () => {
     expect(document.getElementById('liUser').value).toBe('remy');
   });
 
-  it('after signing out, the identifier field is prefilled with the last login', () => {
-    Auth.login('remy', 'seven777');
+  it('after signing out, the identifier field is prefilled with the last login', async () => {
+    expect(await Auth.login('remy', 'seven777')).toBe(true);
     App.startApp(Auth.sessionProfile().id);
     document.getElementById('lockBtn').click();
     expect(document.getElementById('loginRoot')).toBeTruthy();
     expect(document.getElementById('liUser').value).toBe('remy');
   });
 
-  it('wrong password for a known account explains that passwords can only be reset', () => {
+  it('wrong password for a known account explains that passwords can only be reset', async () => {
     document.getElementById('liUser').value = 'remy';
     document.getElementById('liPw').value = 'nope';
     document.getElementById('liGo').click();
+    await settle();
     expect(document.getElementById('loginErr').textContent).toContain('Wrong password for');
     expect(document.getElementById('loginErr').textContent).toContain('never stored readable');
   });
 
-  it('unknown identifier says the account is not on this device', () => {
+  it('unknown identifier says the account is not on this device', async () => {
     document.getElementById('liUser').value = 'ghost';
     document.getElementById('liPw').value = 'nope';
     document.getElementById('liGo').click();
+    await settle();
     expect(document.getElementById('loginErr').textContent).toContain('No account with that username or email on this device');
   });
 

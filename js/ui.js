@@ -72,6 +72,10 @@
         btn.addEventListener('click', () => {
           if (b.onClick) {
             const result = b.onClick(backdrop);
+            if (result && typeof result.then === 'function') {
+              result.then(r => { if (r === false) { /* handler keeps the modal open */ } });
+              return;
+            }
             if (result === false) return;
           } else closeModal();
         });
@@ -125,6 +129,34 @@
         ],
         onCloseForce: () => resolve(false)
       });
+    });
+  }
+
+  /* v2.17.0: a small promise-based input dialog (optionally password-type).
+     Resolves with the typed string, or null when cancelled/dismissed. */
+  function promptDialog(opts) {
+    return new Promise(resolve => {
+      openModal({
+        title: opts.title || 'Enter a value',
+        body: `<p style="margin:0 0 10px;color:var(--text-2)">${H(opts.message || '')}</p>` +
+          `<div class="field"><label for="promptInput">${H(opts.label || '')}</label>` +
+          `<input class="input" id="promptInput" type="${opts.password ? 'password' : 'text'}" placeholder="${H(opts.placeholder || '')}" autocomplete="${opts.password ? 'new-password' : 'off'}" spellcheck="false"></div>`,
+        buttons: [
+          { label: opts.cancelLabel || 'Cancel', class: 'btn-ghost', onClick: () => { closeModal(); resolve(null); } },
+          { label: opts.confirmLabel || 'OK', class: 'btn-primary', onClick: () => {
+            const inp = document.getElementById('promptInput');
+            const value = inp ? inp.value : '';
+            if (opts.required && !value.trim()) {
+              if (inp) inp.style.borderColor = 'var(--red)';
+              return false;
+            }
+            closeModal();
+            resolve(value);
+          } }
+        ],
+        onCloseForce: () => resolve(null)
+      });
+      setTimeout(() => { const i = document.getElementById('promptInput'); if (i) i.focus(); }, 60);
     });
   }
 
@@ -1193,7 +1225,7 @@
   }
 
   const UI = {
-    toast, openModal, closeModal, modalIsOpen, confirmDialog, onModalClosed,
+    toast, openModal, closeModal, modalIsOpen, confirmDialog, promptDialog, onModalClosed,
     prioBadge, dueBadge, catBadge, tagBadges, statusBadge, catOf,
     classOf, classBadge, typeBadge, submissionBadge, TYPE_LABELS, SUBMISSION_LABELS,
     taskItem, openTaskViewer, openTaskEditor, quickAdd, openCategoryEditor,

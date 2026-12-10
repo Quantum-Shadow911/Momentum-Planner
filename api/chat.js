@@ -20,18 +20,45 @@ function applyCors(req, res) {
 }
 const WINDOW_MS = 60_000;
 /* v2.12.0: raised from 8 to 20 - Velocity speaking mode makes one small
-   request per spoken answer, which can legitimately exceed 8/min. */
-const MAX_REQUESTS_PER_WINDOW = 20;
+   request per spoken answer, which can legitimately exceed 8/min.
+   v2.17.0: the fixed-window counter was replaced with a true sliding window
+   (a burst at the end of one minute no longer doubles into the next), plus a
+   per-IP daily quota to stop runaway scripts. Both caps are tuned with env
+   vars on the server; keys and quotas are never sent to the client. */
+const MAX_REQUESTS_PER_WINDOW = Math.max(5, Math.min(120, Number(process.env.AI_RATE_LIMIT_PER_MIN) || 20));
+const MAX_REQUESTS_PER_DAY = Math.max(20, Math.min(10_000, Number(process.env.AI_DAILY_LIMIT) || 400));
 const recentRequests = new Map();
+const dailyRequests = new Map();
+let lastSweep = 0;
+
+function sweep(now) {
+  if (now - lastSweep < WINDOW_MS) return;
+  lastSweep = now;
+  const today = new Date(now).toISOString().slice(0, 10);
+  for (const [ip, entry] of recentRequests) {
+    entry.times = (entry.times || []).filter(ts => now - ts < WINDOW_MS);
+    if (!entry.times.length) recentRequests.delete(ip);
+  }
+  for (const [ip, entry] of dailyRequests) {
+    if (entry.day !== today) dailyRequests.delete(ip);
+  }
+}
 
 function rateLimited(ip, now) {
-  const entry = recentRequests.get(ip);
-  if (!entry || now - entry.startedAt >= WINDOW_MS) {
-    recentRequests.set(ip, { startedAt: now, count: 1 });
-    return false;
+  sweep(now);
+  const today = new Date(now).toISOString().slice(0, 10);
+  const dayEntry = dailyRequests.get(ip);
+  if (!dayEntry || dayEntry.day !== today) {
+    dailyRequests.set(ip, { day: today, count: 1 });
+  } else {
+    dayEntry.count += 1;
+    if (dayEntry.count > MAX_REQUESTS_PER_DAY) return 'daily';
   }
-  entry.count += 1;
-  return entry.count > MAX_REQUESTS_PER_WINDOW;
+  const entry = recentRequests.get(ip) || { times: [] };
+  entry.times.push(now);
+  recentRequests.set(ip, entry);
+  if (entry.times.length > MAX_REQUESTS_PER_WINDOW) return 'minute';
+  return null;
 }
 
 /* v2.15.3: the provider's own error text (rate-limit detail, unknown model,
@@ -92,8 +119,12 @@ export default async function handler(req, res) {
 
   const forwardedFor = String(req.headers['x-forwarded-for'] || 'unknown');
   const ip = forwardedFor.split(',')[0].trim().slice(0, 80) || 'unknown';
-  if (rateLimited(ip, Date.now())) {
+  const limitHit = rateLimited(ip, Date.now());
+  if (limitHit === 'minute') {
     return res.status(429).json({ error: 'Please wait a minute before asking more questions.' });
+  }
+  if (limitHit === 'daily') {
+    return res.status(429).json({ error: 'You have used your AI questions for today. Come back tomorrow, or ask your teacher to raise the limit.' });
   }
 
   let body = req.body;

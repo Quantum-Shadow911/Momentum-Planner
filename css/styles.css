@@ -12,7 +12,7 @@
   --shadow-lg: 0 8px 40px rgba(16, 24, 40, .16);
   --transition: 160ms cubic-bezier(.4, 0, .2, 1);
 
-  --accent: #6366f1;
+  --accent: #5a5ee8;
   --accent-strong: #4f46e5;
   --accent-soft: rgba(99, 102, 241, .12);
   --green: #10b981;
@@ -47,7 +47,7 @@ html[data-theme="light"] {
   --border-strong: #d3d8e6;
   --text: #1a2033;
   --text-2: #4b5468;
-  --text-3: #8a92a6;
+  --text-3: #5f6779;
   --sidebar-bg: #ffffff;
   --topbar-bg: rgba(255, 255, 255, .82);
   --kanban-bg: rgba(0, 0, 0, .025);
@@ -64,7 +64,7 @@ html[data-theme="dark"] {
   --border-strong: #3a4160;
   --text: #eaecf5;
   --text-2: #aab1c7;
-  --text-3: #6f7893;
+  --text-3: #99a1b8;
   --sidebar-bg: #14172a;
   --topbar-bg: rgba(19, 22, 40, .85);
   --kanban-bg: rgba(255, 255, 255, .025);
@@ -223,8 +223,9 @@ html[data-accent] body::after {
 }
 
 /* Futuristic touches: glowing actions and active nav in dark mode */
-html[data-theme="dark"] .btn-primary { box-shadow: 0 4px 18px var(--accent-soft), inset 0 0 0 1px var(--accent-soft); }
-html[data-theme="dark"] .nav-item.active { color: var(--accent-strong); box-shadow: inset 2px 0 0 var(--accent); }
+html[data-theme="dark"] .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--bg); box-shadow: 0 4px 18px var(--accent-soft), inset 0 0 0 1px var(--accent-soft); }
+html[data-theme="dark"] .btn-primary:hover { background: #98a2fb; border-color: #98a2fb; }
+html[data-theme="dark"] .nav-item.active { color: var(--accent); box-shadow: inset 2px 0 0 var(--accent); }
 .nav-item .nav-icon { width: 20px; text-align: center; font-size: 15px; }
 .nav-item .nav-badge {
   margin-left: auto; font-size: 11px; font-weight: 700;
@@ -271,7 +272,7 @@ html[data-theme="dark"] .nav-item.active { color: var(--accent-strong); box-shad
 }
 .btn-primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
 .btn-danger { color: var(--red); border-color: transparent; background: var(--red-soft); }
-.btn-danger:hover { background: var(--red); color: #fff; border-color: var(--red); }
+.btn-danger:hover { background: #dc2626; color: #fff; border-color: #dc2626; }
 .btn-ghost { border-color: transparent; background: transparent; color: var(--text-2); }
 .btn-ghost:hover { background: var(--surface-3); color: var(--text); }
 .btn-sm { padding: 5px 10px; font-size: 12.5px; border-radius: 8px; }

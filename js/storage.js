@@ -63,6 +63,8 @@
         practiceSets: [],
         velocity: { name: 'Velocity', avatar: '\u26a1' },
         cursorGlow: true,
+        aiConfirmScreenshots: true,
+        aiConfirmDocuments: true,
         seeded: false
       }
     };
@@ -410,6 +412,10 @@
     else if (oldStyle) out.musicStyle = oldStyle;
     out.musicVolume = Utils.clamp(num(s.musicVolume, out.musicVolume == null ? 0.35 : out.musicVolume), 0, 1);
     out.soundEffects = bool(s.soundEffects, out.soundEffects !== false);
+    /* v2.17.0: AI privacy confirmations default ON - the user is always
+       asked before a screenshot or a document goes to the AI provider. */
+    out.aiConfirmScreenshots = s.aiConfirmScreenshots === undefined ? true : bool(s.aiConfirmScreenshots);
+    out.aiConfirmDocuments = s.aiConfirmDocuments === undefined ? true : bool(s.aiConfirmDocuments);
     out.seeded = bool(s.seeded);
     if (Array.isArray(s.studyCards)) {
       const seenCards = new Set();

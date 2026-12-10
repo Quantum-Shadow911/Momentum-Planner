@@ -279,9 +279,19 @@
       }
       scheduleSave();
     });
-    body.querySelector('#docGrade').addEventListener('click', () => {
+    body.querySelector('#docGrade').addEventListener('click', async () => {
       doSave(true);
-      openGrader(body.querySelector('#docTitle').value, htmlToText(editor().innerHTML), noteId);
+      const text = htmlToText(editor().innerHTML);
+      /* v2.17.0: explicit confirmation before the document text leaves the device. */
+      if (Store.get().settings.aiConfirmDocuments !== false) {
+        const ok = await UI.confirmDialog({
+          title: 'Grade this document with the AI?',
+          message: 'The text of "' + (body.querySelector('#docTitle').value || 'Untitled') + '" will be sent to Velocity\u2019s external AI provider for feedback (Glows & Grows). Nothing is saved anywhere but this device. This can be turned off in Settings → AI privacy.',
+          confirmLabel: 'Send for grading', danger: false
+        });
+        if (!ok) return;
+      }
+      openGrader(body.querySelector('#docTitle').value, text, noteId);
     });
     body.querySelector('#docPageBreak').addEventListener('click', () => {
       const PB = '<div class="doc-pagebreak" contenteditable="false"><span>Page break</span></div>';

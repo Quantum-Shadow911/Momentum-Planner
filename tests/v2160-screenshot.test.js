@@ -15,6 +15,11 @@ const Assistant = w.Assistant;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/* v2.17.0 adds an "ask before sending a screenshot" confirmation (default ON);
+   these tests exercise the pipeline itself and turn the prompt off. The
+   confirmation behavior has its own tests in v2170-privacy.test.js. */
+Store.updateSettings({ aiConfirmScreenshots: false });
+
 function fakeRes() {
   const out = { headers: {}, status: 0, body: null };
   return {

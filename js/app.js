@@ -4,7 +4,7 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.16.6';
+  const APP_VERSION = '2.17.0';
 
   const NAV = [
     { section: 'Overview' },
@@ -683,7 +683,7 @@
         <div class="login-form-title">Finish setting up your account</div>
         <div class="login-sub-left">Choose a username and enter your email for <strong>${H(profile.name)}</strong>.</div>
         <div class="field"><label>Username *</label><input class="input" id="suUser" maxlength="20" placeholder="e.g. alex" value="${H(profile.username || '')}"></div>
-        <div class="field"><label>Email *</label><input class="input" id="suEmail" maxlength="120" placeholder="you@example.com" value="${H(profile.email || '')}"></div>
+        <div class="field"><label>Email (optional &mdash; only for password recovery)</label><input class="input" id="suEmail" maxlength="120" placeholder="you@example.com" value="${H(profile.email || '')}"></div>
         <div class="form-error" id="loginErr"></div>
         <button class="btn btn-primary btn-block" id="suGo">Save & continue</button>`);
       root.querySelector('#suGo').addEventListener('click', () => {
@@ -743,11 +743,11 @@
           root.querySelector('#liPw').focus();
         });
       });
-      const go = () => {
+      const go = async () => {
         const id = root.querySelector('#liUser').value;
         const pw = root.querySelector('#liPw').value;
         if (!id.trim()) { root.querySelector('#loginErr').textContent = 'Enter your username or email.'; return; }
-        if (Auth.login(id, pw)) { finishLogin(Auth.sessionProfile()); return; }
+        if (await Auth.login(id, pw)) { finishLogin(Auth.sessionProfile()); return; }
         if (!Auth.profiles().length) {
           root.querySelector('#loginErr').textContent = 'No account exists in this browser yet \u2014 use \u201cCreate an account\u201d below. If you signed in before, it was in a different browser or app; accounts don\u2019t transfer.';
           return;
@@ -804,15 +804,15 @@
         <button class="btn btn-primary btn-block" id="rcReset">Reset password & sign in</button>
         <div class="login-alt"><button class="link-btn" id="toSignIn">Back to sign in</button></div>`);
       root.querySelector('#toSignIn').addEventListener('click', renderSignIn);
-      root.querySelector('#rcReset').addEventListener('click', () => {
+      root.querySelector('#rcReset').addEventListener('click', async () => {
         const err = root.querySelector('#rcErr');
         const newPw = root.querySelector('#rcNew').value;
         if (newPw !== root.querySelector('#rcNew2').value) { err.textContent = 'The two new passwords don’t match.'; return; }
         const answer = byQuestion ? root.querySelector('#rcAns').value : '';
         const emailConfirm = byQuestion ? '' : (root.querySelector('#rcEmail') ? root.querySelector('#rcEmail').value : '');
-        const res = Auth.resetPassword(info.id, answer, newPw, emailConfirm);
+        const res = await Auth.resetPassword(info.id, answer, newPw, emailConfirm);
         if (res.error) { err.textContent = res.error; return; }
-        Auth.login(res.username, newPw);
+        await Auth.login(res.username, newPw);
         finishLogin(Auth.sessionProfile());
       });
       (root.querySelector(byQuestion ? '#rcAns' : (root.querySelector('#rcEmail') ? '#rcEmail' : '#rcNew')) || root.querySelector('#rcNew')).focus();
@@ -830,7 +830,7 @@
           <div class="field"><label>Username *</label><input class="input" id="suUser" maxlength="20" placeholder="e.g. alex" autocomplete="username" value="${H(presetUser)}"></div>
           <div class="field"><label>Avatar</label><select class="select" id="suIcon">${AVATAR_CHOICES.map(i => `<option ${i === AVATAR_CHOICES[0] ? 'selected' : ''}>${i}</option>`).join('')}</select></div>
         </div>
-        <div class="field"><label>Email *</label><input class="input" id="suEmail" maxlength="120" placeholder="you@example.com" autocomplete="email" value="${H(presetEmail)}"></div>
+        <div class="field"><label>Email (optional &mdash; only for password recovery)</label><input class="input" id="suEmail" maxlength="120" placeholder="you@example.com" autocomplete="email" value="${H(presetEmail)}"></div>
         <div class="field-row">
           <div class="field"><label>Password *</label><input class="input" type="password" id="suPw" placeholder="At least 4 characters" autocomplete="new-password"></div>
           <div class="field"><label>Repeat password *</label><input class="input" type="password" id="suPw2" autocomplete="new-password"></div>
@@ -855,11 +855,11 @@
       root.querySelector('#suRecQ').addEventListener('change', e => {
         root.querySelector('#suRecQCustomWrap').style.display = e.target.value === '__custom' ? 'block' : 'none';
       });
-      root.querySelector('#suGo').addEventListener('click', () => {
+      root.querySelector('#suGo').addEventListener('click', async () => {
         const err = root.querySelector('#loginErr');
         const pw = root.querySelector('#suPw').value;
         if (pw !== root.querySelector('#suPw2').value) { err.textContent = 'The two passwords don\u2019t match.'; return; }
-        const res = Auth.createProfile({
+        const res = await Auth.createProfile({
           name: root.querySelector('#suName').value,
           username: root.querySelector('#suUser').value,
           email: root.querySelector('#suEmail').value,
@@ -870,7 +870,7 @@
         });
         if (res.error) { err.textContent = res.error; return; }
         if (Auth.profiles().length === 1 && Auth.hasLegacy()) Auth.migrateLegacy(res.profile.id);
-        Auth.login(res.profile.username, pw);
+        await Auth.login(res.profile.username, pw);
         finishLogin(res.profile);
       });
       root.querySelector('#suName').focus();

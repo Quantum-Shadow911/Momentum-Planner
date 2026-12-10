@@ -11,7 +11,7 @@ npm start          # serves at http://localhost:4173 (zero-dep Node server)
 …or open `index.html` directly in a browser, or host the folder statically (works on GitHub Pages).
 
 ```bash
-npm test           # run the 346-test suite (Vitest + jsdom)
+npm test           # run the 373-test suite (Vitest + jsdom)
 npm run test:watch
 ```
 
@@ -45,7 +45,7 @@ npm run test:watch
 | **Storage meter** | Settings shows how much of the ~5 MB browser storage is in use and counts attachments, warning near the limit |
 | **Real Mac app (.app)** | A genuine macOS application is built automatically by GitHub Actions (Electron, universal Apple Silicon + Intel) and published to [Releases](../../releases) as a .dmg/.zip. Drag to Applications; first open needs a one-time right-click → Open (unsigned free app). The app loads the live planner, so content updates itself automatically |
 | **Installable app (PWA)** | Install Momentum from the live site with its own icon and window: Mac Safari → Share → **Add to Dock**; Chrome/Edge → install icon in the address bar; iPhone/iPad → Share → **Add to Home Screen**. Works offline once installed (service worker with network-first updates). Instructions are also in Settings → Install as an app |
-| **Login / accounts** | Built-in per-person accounts (no third-party logins): sign up with a name, username, email + password (min 8 characters), then sign in with your username **or** email + password. New accounts start completely fresh (no sample data — only the owner account keeps the built-in class schedule; sample data removed from other accounts on login, and "Load sample data" in the Danger zone keeps samples if you want them). Profiles created in earlier versions get a one-time "Finish setting up your account" prompt to pick a username + email (they can still sign in with their display name until then). Each account has fully separate data, and a 🔒 Lock button / Settings → Account details & change password controls access. Accounts can be deleted in Settings → Danger zone → Delete account (requires typing the name). Note: accounts are stored only in this browser — there's no server, no password reset, and no cross-device sync; it's a lock, not bank-grade security |
+| **Login / accounts** | Built-in per-person accounts (no third-party logins): sign up with a name, username and password (min 8 characters; email optional — collected only for password recovery and never sent anywhere), then sign in with your username **or** email + password. New accounts start completely fresh (no sample data — only the owner account keeps the built-in class schedule; sample data removed from other accounts on login, and "Load sample data" in the Danger zone keeps samples if you want them). Profiles created in earlier versions get a one-time "Finish setting up your account" prompt to pick a username + email (they can still sign in with their display name until then). Each account has fully separate data, and a 🔒 Lock button / Settings → Account details & change password controls access. Accounts can be deleted in Settings → Danger zone → Delete account (requires typing the name). Passwords are verified with standard Web Crypto PBKDF2-SHA256 (150,000 iterations, unique salt per profile); older profiles are upgraded to it automatically on their next sign-in. Note: profiles are local to this browser — they are not online accounts, there's no server, no cross-device sync; it's a lock, not bank-grade security |
 | **Save health** | Boot-time storage probe: a red banner explains how to fix blocked storage (private mode / cookies), a file:// banner points to the live site, and a "Saved HH:MM" indicator in the sidebar proves saving works |
 | **Categories** | 9 seeded categories; full CRUD with icon + color picker |
 | **Smart prioritization** | Weighted scoring: deadline proximity, overdue boost, assigned priority, in-progress momentum, quick-win bonus, long-task drag for far-out work, dependency blocking (blocked tasks are never recommended) |
@@ -53,6 +53,8 @@ npm run test:watch
 | **Reminders** | Per-task reminder times + app-wide default; in-app toasts always; real device notifications only after explicit browser permission (status shown honestly in Settings) |
 | **To-do list** | One place for schoolwork, home tasks and everything else, with filters for dates, classes and progress |
 | **Data reliability** | Autosave to localStorage on every change, schema validation on load, 5 rolling automatic snapshots with one-click restore, JSON export/import, trash with restore for every item type, "delete all" behind confirmation |
+| **AI privacy controls** | Settings → AI privacy states plainly what can be sent to the external AI provider (chat text, task and class details, document text, study content, screenshots, voice transcripts) and lets the student require a confirmation before a screenshot or a document is uploaded — both default to "always ask" |
+| **Encrypted backups** | JSON export/import and transfer codes can be locked with a passphrase: AES-GCM 256 encryption (Web Crypto, PBKDF2 key derivation), detected automatically on import and decrypted only with the right passphrase — so a lost backup file or shared transfer code reveals nothing without the password |
 
 ## Keyboard shortcuts
 

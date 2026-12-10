@@ -57,7 +57,7 @@
       body: `
         <div class="field"><label>Your name</label><input class="input" id="adName" maxlength="40" value="${H(prof.name)}" placeholder="e.g. Alex"></div>
         <div class="field"><label>Username</label><input class="input" id="adUser" maxlength="20" value="${H(prof.username || '')}" placeholder="e.g. alex"></div>
-        <div class="field"><label>Email</label><input class="input" id="adEmail" maxlength="120" value="${H(prof.email || '')}" placeholder="you@example.com"></div>
+        <div class="field"><label>Email (optional — only for password recovery, never sent anywhere)</label><input class="input" id="adEmail" maxlength="120" value="${H(prof.email || '')}" placeholder="you@example.com"></div>
         <div class="form-error" id="adErr"></div>`,
       buttons: [
         { label: 'Cancel', class: 'btn-ghost', onClick: () => UI.closeModal() },
@@ -97,11 +97,11 @@
         { label: 'Cancel', class: 'btn-ghost', onClick: () => UI.closeModal() },
         {
           label: 'Save password', class: 'btn-primary',
-          onClick: () => {
+          onClick: async () => {
             const err = document.getElementById('cpErr');
             const nw = document.getElementById('cpNew').value;
             if (nw !== document.getElementById('cpNew2').value) { err.textContent = 'The two new passwords don\u2019t match.'; return false; }
-            const res = Auth.setPassword(prof.id, hasPw ? document.getElementById('cpCur').value : '', nw);
+            const res = await Auth.setPassword(prof.id, hasPw ? document.getElementById('cpCur').value : '', nw);
             if (res.error) { err.textContent = res.error; return false; }
             UI.toast('success', 'Password saved', nw ? 'You\u2019ll need it next time you unlock.' : 'Password removed.');
             UI.closeModal();
@@ -141,10 +141,10 @@
         { label: 'Cancel', class: 'btn-ghost', onClick: () => UI.closeModal() },
         {
           label: 'Save question', class: 'btn-primary',
-          onClick: () => {
+          onClick: async () => {
             const sel = document.getElementById('rqSel');
             const q = sel.value === '__custom' ? document.getElementById('rqCustom').value : sel.value;
-            const res = Auth.setRecovery(prof.id, q, document.getElementById('rqAns').value);
+            const res = await Auth.setRecovery(prof.id, q, document.getElementById('rqAns').value);
             if (res.error) { document.getElementById('rqErr').textContent = res.error; return false; }
             UI.toast('success', 'Recovery question saved', 'You can now use Forgot password on the sign-in screen.');
             UI.closeModal();
@@ -207,13 +207,13 @@
           <div class="field"><label>Your name (used in the dashboard greeting)</label>
             <input class="input" id="setName" maxlength="60" value="${H(s.userName)}" placeholder="e.g. Alex"></div>
           <div class="settings-row">
-            <div><div class="s-label">Account</div><div class="s-desc">${prof ? H(prof.icon + ' ' + prof.name) + (prof.username ? ' · @' + H(prof.username) : '') + (prof.email ? ' · ' + H(prof.email) : '') + (prof.passHash ? ' · password protected' : ' · no password') : 'No account'}</div></div>
+            <div><div class="s-label">Account</div><div class="s-desc">${prof ? H(prof.icon + ' ' + prof.name) + (prof.username ? ' · @' + H(prof.username) : '') + (prof.email ? ' · ' + H(prof.email) : '') + (prof.passHash ? ' · password protected' : ' · no password') : 'No account'}${prof ? ' · <strong>local profile</strong> — stored only in this browser, not an online account' : ''}</div></div>
             <div class="row">
               <button class="btn" id="editAccount">👤 Account details</button>
               <button class="btn" id="changePw">🔑 ${prof && prof.passHash ? 'Change password' : 'Add password'}</button>
             </div>
           </div>
-          <div class="settings-row"><div><div class="s-label">Password recovery</div><div class="s-desc">${prof && prof.recoveryQ ? H(prof.recoveryQ) : 'Not set — without a question, a forgotten password can only be reset by confirming this account’s email on the sign-in screen.'}</div></div>
+          <div class="settings-row"><div><div class="s-label">Password recovery</div><div class="s-desc">${prof && prof.recoveryQ ? H(prof.recoveryQ) : 'Not set — without a question, a forgotten password can only be reset by confirming this profile’s email on the sign-in screen (add an email in Account details to use this).'}</div></div>
             <div class="row"><button class="btn btn-sm" id="recQ">${prof && prof.recoveryQ ? 'Change question' : 'Set up'}</button></div></div>
           <div class="settings-row">
             <div><div class="s-label">Version</div><div class="s-desc">Momentum v${H(App.version)} — school-first edition with classes, study sessions, workload balancing, exams, templates, timer, attachments and breaks.</div></div>
@@ -315,6 +315,19 @@
         </div>
 
         <div class="card">
+          <div class="card-title"><span>🛡️ AI privacy</span></div>
+          <p class="muted small" style="margin-top:0">Velocity&rsquo;s answers come from an external AI provider (Groq or OpenAI, reached through Momentum&rsquo;s own server). When you use AI features, these things can be sent to that provider: <strong>what you type in a chat, task and class details related to your question, study content you ask about, the text of a document you get graded, screenshots you attach, and your voice transcripts</strong>. Your planner data itself stays in this browser and is never uploaded on its own.</p>
+          <div class="settings-row">
+            <div><div class="s-label">Ask before sending a screenshot</div><div class="s-desc">Show a confirmation before a screenshot is uploaded to the AI provider.</div></div>
+            <div class="row"><select class="select" id="aiConfirmScreenshots" style="max-width:190px"><option value="on">Always ask first</option><option value="off">Send without asking</option></select></div>
+          </div>
+          <div class="settings-row" style="margin-bottom:0">
+            <div><div class="s-label">Ask before grading a document</div><div class="s-desc">Show a confirmation before the text of a note is sent for AI grading.</div></div>
+            <div class="row"><select class="select" id="aiConfirmDocuments" style="max-width:190px"><option value="on">Always ask first</option><option value="off">Send without asking</option></select></div>
+          </div>
+        </div>
+
+        <div class="card">
           <div class="card-title"><span>💾 Data — backup & restore</span></div>
           <p class="muted small" style="margin-top:0">Everything is stored locally in your browser (localStorage) and saved automatically after every change. Rolling snapshots of your last ${5} saves are kept for recovery.</p>
           <div class="row-wrap">
@@ -326,12 +339,6 @@
             <h4>Storage usage</h4>
             <div id="storageMeter"></div>
           </div>
-          <div class="detail-section">
-            <h4>Automatic snapshots</h4>
-            <div id="backupList"></div>
-          </div>
-        </div>
-
           <div class="detail-section">
             <h4>Automatic snapshots</h4>
             <div id="backupList"></div>
@@ -385,6 +392,16 @@
 
     /* profile & appearance */
     host.querySelector('#setName').addEventListener('change', e => Store.updateSettings({ userName: e.target.value.trim() }));
+    const aiShotSel = host.querySelector('#aiConfirmScreenshots');
+    if (aiShotSel) {
+      aiShotSel.value = s.aiConfirmScreenshots === false ? 'off' : 'on';
+      aiShotSel.addEventListener('change', () => Store.updateSettings({ aiConfirmScreenshots: aiShotSel.value === 'on' }));
+    }
+    const aiDocSel = host.querySelector('#aiConfirmDocuments');
+    if (aiDocSel) {
+      aiDocSel.value = s.aiConfirmDocuments === false ? 'off' : 'on';
+      aiDocSel.addEventListener('change', () => Store.updateSettings({ aiConfirmDocuments: aiDocSel.value === 'on' }));
+    }
     host.querySelector('#setThemeMode').addEventListener('change', e => App.setTheme(e.target.value));
     host.querySelector('#setAccent').addEventListener('change', e => {
       Store.updateSettings({ accent: e.target.value });
@@ -461,14 +478,29 @@
 
     /* export / import */
     host.querySelector('#exportBtn').addEventListener('click', async () => {
-      const files = (typeof AttStore !== 'undefined') ? await AttStore.exportAll() : null;
-      const blob = new Blob([Storage.exportJson(Store.get(), files)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `momentum-backup-${Utils.todayStr()}.json`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-      UI.toast('success', 'Backup exported', 'Keep the JSON file somewhere safe.');
+      let passphrase = '';
+      if (typeof CryptoUtil !== 'undefined' && CryptoUtil.available()) {
+        passphrase = await UI.promptDialog({
+          title: 'Protect this backup file?',
+          message: 'Optional: encrypt the backup with a passphrase (AES-GCM via Web Crypto). Anyone with the file and the passphrase can read it \u2014 leave empty to export a plain JSON file instead.',
+          label: 'Passphrase (optional)', password: true, confirmLabel: 'Export backup'
+        });
+        if (passphrase === null) return;
+      }
+      try {
+        const files = (typeof AttStore !== 'undefined') ? await AttStore.exportAll() : null;
+        let text = Storage.exportJson(Store.get(), files);
+        if (passphrase) text = await CryptoUtil.encryptString(passphrase, text);
+        const blob = new Blob([text], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `momentum-backup-${Utils.todayStr()}.json`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+        UI.toast('success', passphrase ? 'Encrypted backup exported' : 'Backup exported', passphrase ? 'The file is encrypted \u2014 you will need the same passphrase to import it.' : 'Keep the JSON file somewhere safe.');
+      } catch (err) {
+        UI.toast('danger', 'Export failed', String((err && err.message) || err));
+      }
     });
     const fileInput = host.querySelector('#importFile');
     host.querySelector('#importBtn').addEventListener('click', () => fileInput.click());
@@ -476,8 +508,19 @@
       const file = fileInput.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
-        const res = Storage.importJson(reader.result);
+      reader.onload = async () => {
+        let text = reader.result;
+        if (typeof CryptoUtil !== 'undefined' && CryptoUtil.isEncrypted(text)) {
+          const passphrase = await UI.promptDialog({
+            title: 'Encrypted backup',
+            message: 'This backup is protected with a passphrase. Enter it to unlock the file.',
+            label: 'Passphrase', password: true, required: true, confirmLabel: 'Unlock'
+          });
+          if (passphrase === null) return;
+          try { text = await CryptoUtil.decryptString(passphrase, text); }
+          catch (err) { UI.toast('danger', 'Import failed', String((err && err.message) || err)); return; }
+        }
+        const res = Storage.importJson(text);
         if (res.error) { UI.toast('danger', 'Import failed', res.error); return; }
         const importFiles = res.attachmentFiles || null;
         UI.openModal({
@@ -508,9 +551,19 @@
     const transferBox = host.querySelector('#transferCode');
     host.querySelector('#transferExport').addEventListener('click', async () => {
       try {
+        let passphrase = '';
+        if (typeof CryptoUtil !== 'undefined' && CryptoUtil.available()) {
+          passphrase = await UI.promptDialog({
+            title: 'Protect this transfer code?',
+            message: 'Optional: encrypt the code with a passphrase (AES-GCM). You will need the same passphrase on the other device. Leave empty for an unencrypted code.',
+            label: 'Passphrase (optional)', password: true, confirmLabel: 'Create code'
+          });
+          if (passphrase === null) return;
+        }
         const files = (typeof AttStore !== 'undefined') ? await AttStore.exportAll() : null;
         const payload = files && Object.keys(files).length ? Object.assign({}, Store.get(), { attachmentFiles: files }) : Store.get();
-        const code = Utils.encodeTransferCode(payload);
+        let code = Utils.encodeTransferCode(payload);
+        if (passphrase) code = await CryptoUtil.encryptString(passphrase, code);
         transferBox.value = code;
         transferBox.focus();
         transferBox.select();
@@ -521,10 +574,20 @@
       }
     });
     host.querySelector('#transferImport').addEventListener('click', async () => {
-      const code = (transferBox.value || '').trim();
+      let code = (transferBox.value || '').trim();
+      if (typeof CryptoUtil !== 'undefined' && CryptoUtil.isEncrypted(code)) {
+        const passphrase = await UI.promptDialog({
+          title: 'Encrypted transfer code',
+          message: 'This code was protected with a passphrase on your other device. Enter it to unlock the code.',
+          label: 'Passphrase', password: true, required: true, confirmLabel: 'Unlock'
+        });
+        if (passphrase === null) return;
+        try { code = await CryptoUtil.decryptString(passphrase, code); }
+        catch (err) { UI.toast('danger', 'Import failed', String((err && err.message) || err)); return; }
+      }
       const data = Utils.decodeTransferCode(code);
       if (!data) {
-        UI.toast('danger', 'That code is not valid', 'Paste the complete code from your other device. It starts with MOMENTUM1.');
+        UI.toast('danger', 'That code is not valid', 'Paste the complete code from your other device. Plain codes start with MOMENTUM1; encrypted ones start with MOMENTUMENC1.');
         return;
       }
       const ok = await UI.confirmDialog({

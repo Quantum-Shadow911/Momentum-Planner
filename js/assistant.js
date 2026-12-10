@@ -390,6 +390,18 @@
   async function handleScreenshots(files) {
     const list = Array.from(files || []).slice(0, 5);
     if (!list.length) return;
+    /* v2.17.0: explicit confirmation before a screenshot leaves the device. */
+    if (typeof UI !== 'undefined' && UI.confirmDialog) {
+      const conf = Store.get().settings.aiConfirmScreenshots;
+      if (conf !== false) {
+        const ok = await UI.confirmDialog({
+          title: 'Send this screenshot to the AI?',
+          message: 'The screenshot (and your request) will be uploaded to Velocity\u2019s external AI provider so it can read the assignments on it. This can be turned off in Settings \u2192 AI privacy.',
+          confirmLabel: 'Send screenshot', danger: false
+        });
+        if (!ok) return;
+      }
+    }
     const many = list.length > 1;
     messages.push({ role: 'user', text: '\ud83d\udcf7 ' + (many ? list.length + ' screenshots' : (list[0].name || 'screenshot')) });
     const busy = { role: 'assistant', text: many ? 'Reading ' + list.length + ' screenshots\u2026' : 'Reading your screenshot\u2026', busy: true };
@@ -639,7 +651,7 @@
       </form>
       <input type="file" id="assistantShotFile" accept="image/*" multiple style="display:none">
       <div class="muted small" id="assistantDropHint">\ud83d\udcf7 You can also drag screenshots onto this window, or paste one with Ctrl+V.</div>
-      <div class="muted small assistant-private-note">Quick task and class shortcuts stay on this device. Open-ended questions go to Velocity\u2019s AI service for a reply. A screenshot you pick is sent to the AI service only to read the assignments on it.</div>`;
+      <div class="muted small assistant-private-note">Quick task and class shortcuts stay on this device. Open-ended questions \u2014 plus task and class details needed to answer them \u2014 are sent to Velocity\u2019s external AI provider for a reply. A screenshot you attach is uploaded to that provider so it can read the assignments on it; you\u2019ll be asked first. Turn confirmations on or off in Settings \u2192 AI privacy.</div>`;
     let coachName = 'Velocity', coachAvatar = '⚡';
     try {
       const v = (typeof Store !== 'undefined' && Store.get ? Store.get().settings.velocity : null) || {};

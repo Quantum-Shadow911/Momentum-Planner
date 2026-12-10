@@ -325,7 +325,7 @@
         <textarea class="textarea" id="voiceInput" rows="1" maxlength="500" aria-label="Type to Velocity" placeholder="Or type here instead…"></textarea>
         <button class="btn btn-primary" type="submit">Send</button>
       </form>
-      <div class="muted small assistant-private-note">Speech recognition runs in your browser; your words are sent to the AI service only as text, same as typing.</div>`;
+      <div class="muted small assistant-private-note">Speech recognition runs in your browser, but your voice transcripts are sent as text to Velocity\u2019s external AI provider for a reply — the same as typing in the chat. Nothing is recorded to a server; see Settings → AI privacy.</div>`;
     UI.openModal({
       title: '🎤 Talk to Velocity', body, large: true,
       buttons: [{ label: 'Close', class: 'btn-ghost', onClick: () => close() }]

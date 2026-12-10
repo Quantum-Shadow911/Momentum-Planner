@@ -33,6 +33,7 @@ export async function bootApp() {
   dom.window.scrollTo = noop;
 
   await import('../../js/utils.js');
+  await import('../../js/cryptoutil.js');
   await import('../../js/auth.js');
   globalThis.Utils = dom.window.Utils;
   globalThis.Auth = dom.window.Auth;
@@ -68,10 +69,12 @@ export async function bootApp() {
   await import('../../js/views/settings.js');
   /* Keep tests offline and deterministic: the AI helper must never hit the network. */
   if (dom.window.Assistant) dom.window.Assistant.raw = () => Promise.reject(new Error('offline (test)'));
-  for (const k of ['Utils', 'H', 'Storage', 'AttStore', 'Store', 'Priority', 'Planner', 'AI', 'Timer', 'Charts', 'Reminders', 'UI', 'Assistant', 'Voice', 'Views', 'Music', 'Practice', 'PracticeUI']) {
+  for (const k of ['Utils', 'H', 'Storage', 'AttStore', 'Store', 'Priority', 'Planner', 'AI', 'Timer', 'Charts', 'Reminders', 'UI', 'Assistant', 'Voice', 'Views', 'Music', 'Practice', 'PracticeUI', 'CryptoUtil']) {
     globalThis[k] = dom.window[k];
   }
   await import('../../js/app.js');
+  /* settings.js renders App.version, so the app object must be reachable as a bare global too. */
+  if (dom.window.App) globalThis.App = dom.window.App;
 
   const w = dom.window;
   return {

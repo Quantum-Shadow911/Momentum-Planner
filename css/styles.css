@@ -1558,3 +1558,17 @@ html[data-cursor-glow="off"] body::after { display: none; }
 .wn-pct{font-size:11px;color:var(--text-3);text-align:right;font-variant-numeric:tabular-nums}
 .wn-legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--text-3);align-items:center}
 .wn-swatch{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+/* ── v2.19.2: compact one-screen homepage — less chrome, more information ── */
+.dash-welcome{padding:16px 22px;margin-bottom:12px;border-radius:18px}
+.dash-welcome h1{font-size:clamp(21px,2.4vw,27px)}
+.dash-welcome .date-line{margin-top:4px;font-size:13.5px}
+.dash-welcome-art{width:64px;height:64px;font-size:32px;border-radius:18px}
+.dash-welcome::after{width:140px;height:140px;right:30px;top:-80px}
+.dash-quick-links{margin-top:10px;gap:6px}
+.quick-capture{margin-bottom:12px}
+.dashboard-stats{margin-bottom:12px}
+.dashboard-day-summary{margin-bottom:12px}
+.dash-grid{gap:12px;margin-bottom:12px}
+.dash-grid .card{padding:14px 16px}
+.streak-chip{margin-bottom:12px}

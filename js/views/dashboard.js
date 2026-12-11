@@ -87,7 +87,6 @@
 
 
       <div id="nownextCard" aria-live="polite"></div>
-      <div id="dashCarryover" aria-live="polite"><div id="carryoverSection"></div></div>
 
       <div class="grid grid-4 dashboard-stats">
         <div class="stat"><span class="stat-label">Today</span><span class="stat-value tone-amber">${todays.length}</span><span class="stat-sub">${todays.filter(t => t.status === 'completed').length} of ${todays.length} done${todays.length ? ' (' + Math.round(todays.filter(t => t.status === 'completed').length / todays.length * 100) + '%)' : ''}</span></div>
@@ -95,16 +94,6 @@
         <div class="stat"><span class="stat-label">Cards to review</span><span class="stat-value tone-accent">${reviewDue}</span><span class="stat-sub">${reviewDue ? 'ready in Study Studio' : 'you’re all caught up'}</span></div>
         <div class="stat"><span class="stat-label">Needs a new date</span><span class="stat-value ${st.overdue ? 'tone-red' : 'tone-green'}">${st.overdue}</span><span class="stat-sub">${st.overdue ? 'you can reschedule these' : 'nothing overdue'}</span></div>
       </div>
-
-      <section class="card" id="dashTimelineCard" aria-labelledby="dashTlTitle">
-        <div class="card-title"><span id="dashTlTitle">\u23F1 Today \u2014 plan vs actual</span><span class="small muted">updates live as you work</span></div>
-        <div id="dashTimelineInline"></div>
-      </section>
-
-      <section class="card" id="dashWeekCard" aria-labelledby="dashWnTitle">
-        <div class="card-title"><span id="dashWnTitle">\uD83D\uDCCA Your week in numbers</span><button class="link-btn" id="dashWnTimeline">See any day's timeline \u2192</button></div>
-        <div id="dashWeekNumbers"></div>
-      </section>
 
       <section class="card dashboard-day-summary" aria-labelledby="daySummaryTitle">
         <div class="dashboard-summary-icon" aria-hidden="true">✨</div>
@@ -135,6 +124,7 @@
 
       <div class="dash-grid">
         <div class="dash-main stack">
+          <div id="dashCarryover" aria-live="polite"><div id="carryoverSection"></div></div>
           <div class="card">
             <div class="card-title"><span>✅ Today’s to-do list</span><button class="link-btn" data-go="daily">Open my day →</button></div>
             <div class="today-col" id="dashToday"></div>
@@ -155,6 +145,14 @@
           </div>
         </div>
         <div class="dash-side stack">
+          <div class="card" id="dashWeekCard">
+            <div class="card-title"><span id="dashWnTitle">\uD83D\uDCCA Week in numbers</span></div>
+            <div id="dashWeekNumbers"></div>
+          </div>
+          <div class="card" id="dashTimelineCard">
+            <div class="card-title"><span id="dashTlTitle">\u23F1 Today \u2014 plan vs actual</span></div>
+            <div id="dashTimelineInline"></div>
+          </div>
           <div class="card">
             <div class="card-title"><span>📊 Homework load — next 7 days</span></div>
             <div id="dashWorkload"></div>
@@ -314,11 +312,9 @@
     host.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => App.go(b.dataset.go)));
     host.querySelector('#dashAskAI').addEventListener('click', () => { if (global.Assistant) Assistant.open('Help me plan today'); });
     host.querySelector('#dashTimeline').addEventListener('click', () => { if (global.Timeline) Timeline.open(Utils.todayStr()); });
-    const wnTl = host.querySelector('#dashWnTimeline');
-    if (wnTl) wnTl.addEventListener('click', () => { if (global.Timeline) Timeline.open(Utils.todayStr()); });
     if (global.Timeline) Timeline.renderInline(host.querySelector('#dashTimelineInline'), today);
     if (global.Timeline) weekNumbers(host.querySelector('#dashWeekNumbers'), state);
-    if (global.Carryover) Carryover.render(host.querySelector('#dashCarryover'), today);
+    if (global.Carryover) Carryover.render(host.querySelector('#dashCarryover'), today, { hideEmpty: true });
     if (global.NowNext) { NowNext.render(host); NowNext.ensureTicker(); }
   }
 

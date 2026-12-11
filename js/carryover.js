@@ -136,7 +136,7 @@
       '</div></div>';
   }
 
-  function render(host, todayArg) {
+  function render(host, todayArg, opts) {
     let box = host && host.querySelector ? host.querySelector('#carryoverSection') : null;
     if (!box && typeof document !== 'undefined') box = document.getElementById('carryoverSection');
     if (!box) return;
@@ -144,6 +144,8 @@
     if (today !== Utils.todayStr()) { box.innerHTML = ''; return; }
     const entries = list(Store.get(), today);
     if (!entries.length) {
+      /* Compact hosts (e.g. the dashboard) stay quiet when there is nothing to carry over. */
+      if (opts && opts.hideEmpty) { box.innerHTML = ''; return; }
       box.innerHTML = '<div class="card co-card"><div class="co-empty muted small">\u2705 Nothing carried over \u2014 yesterday\u2019s plan was finished or already sorted.</div></div>';
       return;
     }

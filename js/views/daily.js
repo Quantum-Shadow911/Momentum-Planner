@@ -28,6 +28,7 @@
       <div class="page-head">
         <div><h2>My day</h2><div class="sub">See what you have planned. Drag a task to move it to another time.</div></div>
         <div class="row">
+          <button class="btn" id="dTimeline" title="See what was planned next to what actually happened">⏱ Planned vs actual</button>
           <button class="btn" id="dBalance" title="Move study sessions off overloaded days">⚖ Balance workload</button>
           <button class="btn" id="dSuggest" title="Suggest study sessions for upcoming deadlines, placed after your last class on lighter days">✨ Suggest sessions</button>
           <button class="btn" id="dToday">Today</button>
@@ -53,6 +54,8 @@
       ${Planner.breakOn(state, currentDate) ? `<div class="card" style="padding:10px 18px;margin-bottom:14px;border-left:4px solid var(--purple)">
         <strong>🏖 ${H(Planner.breakOn(state, currentDate).name)}</strong> <span class="muted small">— school break; planners skip this day when balancing workload.</span>
       </div>` : ''}
+      <div id="nownextCard" aria-live="polite" style="margin-bottom:14px"></div>
+      <div id="carryoverSection" aria-live="polite" style="margin-bottom:14px"></div>
       ${evts.length ? `<div class="card" style="padding:12px 18px;margin-bottom:14px;border-left:4px solid var(--green)">
         <div class="card-title" style="margin-bottom:8px"><span>⭐ Fixed commitments (${evts.length})</span>
           <button class="link-btn" data-go="activities">Manage events →</button></div>
@@ -104,6 +107,9 @@
         ]
       });
     });
+    host.querySelector('#dTimeline').addEventListener('click', () => { if (global.Timeline) Timeline.open(currentDate); });
+    if (global.NowNext) { NowNext.render(host); NowNext.ensureTicker(); }
+    if (global.Carryover) Carryover.render(host, currentDate);
     host.querySelector('#dBalance').addEventListener('click', () => {
       UI.openSuggestionModal({
         title: '⚖ Balance workload',

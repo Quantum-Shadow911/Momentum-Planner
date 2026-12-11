@@ -63,8 +63,21 @@
     return status();
   }
 
+  /* Record every real stretch of work into the day log so the planned-vs-actual
+     timeline shows what truly happened, not the estimate. Best-effort: the
+     timer itself must never fail because of logging. */
+  function recordSegment() {
+    if (!current || !current.running || !current.startedAt || !current.taskId) return;
+    try {
+      if (global.Store && Store.logFocusInterval) {
+        Store.logFocusInterval(current.taskId, new Date(current.startedAt).toISOString(), new Date(Date.now()).toISOString());
+      }
+    } catch (e) { /* ignore */ }
+  }
+
   function pause() {
     if (!current || !current.running) return status();
+    recordSegment();
     current.accumulatedMs = (current.accumulatedMs || 0) + (Date.now() - current.startedAt);
     current.running = false;
     current.startedAt = null;
@@ -98,6 +111,7 @@
   /* Commit tracked minutes to the task's actual time spent. */
   function finish() {
     if (!current) return null;
+    recordSegment();
     const mins = Math.max(1, Math.round(elapsedSec() / 60));
     const taskId = current.taskId;
     const title = current.title;

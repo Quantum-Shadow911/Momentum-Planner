@@ -69,6 +69,7 @@
             
             <button class="btn btn-ghost" id="dashReview">📋 Weekly check-in</button>
             <button class="btn btn-ghost" id="dashPlanWeek">🪄 Plan my whole week</button>
+            <button class="btn btn-ghost" id="dashTimeline">⏱ Planned vs actual</button>
           </div>
         </div>
         <div class="dash-welcome-art" aria-hidden="true">🌱</div>
@@ -84,6 +85,8 @@
         <button class="btn btn-ghost quick-help" id="dashDescribe" title="Describe it and get help turning it into steps">✨ Help me plan</button>
       </section>
 
+
+      <div id="nownextCard" aria-live="polite"></div>
 
       <div class="grid grid-4 dashboard-stats">
         <div class="stat"><span class="stat-label">Today</span><span class="stat-value tone-amber">${todays.length}</span><span class="stat-sub">${todays.filter(t => t.status === 'completed').length} of ${todays.length} done</span></div>
@@ -299,6 +302,8 @@
 
     host.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => App.go(b.dataset.go)));
     host.querySelector('#dashAskAI').addEventListener('click', () => { if (global.Assistant) Assistant.open('Help me plan today'); });
+    host.querySelector('#dashTimeline').addEventListener('click', () => { if (global.Timeline) Timeline.open(Utils.todayStr()); });
+    if (global.NowNext) { NowNext.render(host); NowNext.ensureTicker(); }
   }
 
   /* 'Up next' banner: live countdown to the current or next period */

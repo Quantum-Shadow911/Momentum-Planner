@@ -156,7 +156,10 @@
         ],
         onCloseForce: () => resolve(null)
       });
-      setTimeout(() => { const i = document.getElementById('promptInput'); if (i) i.focus(); }, 60);
+      setTimeout(() => {
+        const i = document.getElementById('promptInput');
+        if (i) { if (opts.value) i.value = opts.value; i.focus(); }
+      }, 60);
     });
   }
 

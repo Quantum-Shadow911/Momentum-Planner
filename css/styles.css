@@ -1496,3 +1496,49 @@ html[data-cursor-glow="off"] body::after { display: none; }
   color: var(--text-2, #888); font-size: 11px; letter-spacing: .12em;
   text-transform: uppercase; padding: 0 10px; position: relative; top: -10px;
 }
+
+/* ---------- Live Now / Next card ---------- */
+.nn-card { border-left: 4px solid var(--accent); padding: 14px 18px; margin-bottom: 14px; }
+.nn-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+.nn-when { margin-left: auto; }
+.nn-chip { font-size: 11px; font-weight: 800; letter-spacing: .08em; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+.nn-chip.nn-now { background: var(--green-soft); color: var(--green); }
+.nn-chip.nn-next { background: var(--accent-soft); color: var(--accent-strong); }
+.nn-chip.nn-upcoming { background: var(--accent-soft); color: var(--accent-strong); }
+.nn-chip.nn-overdue { background: var(--red-soft); color: var(--red); }
+.nn-chip.nn-anytime { background: var(--amber-soft); color: var(--amber); }
+.nn-title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.nn-meta { color: var(--text-2); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.nn-then { margin-top: 4px; }
+.nn-live { color: var(--red); font-weight: 700; font-size: 12px; font-variant-numeric: tabular-nums; }
+.nn-actions { margin-top: 10px; flex-wrap: wrap; gap: 8px; }
+#nownextCard:empty { display: none; }
+
+/* ---------- Carryover section ---------- */
+.co-card { border-left: 4px solid var(--amber); padding: 14px 18px; margin-bottom: 14px; }
+.co-empty { padding: 2px 0; }
+.co-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.co-actions { flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+
+/* ---------- Planned vs actual timeline ---------- */
+.tl-now { display: flex; align-items: center; gap: 8px; color: var(--accent-strong); font-weight: 700; font-size: 12.5px; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+.tl-now::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--red); }
+.tl-heads { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.tl-rows { display: flex; flex-direction: column; }
+.tl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.tl-row:last-child { border-bottom: none; }
+.tl-plan, .tl-actual { display: flex; gap: 10px; align-items: flex-start; }
+.tl-when { font-weight: 700; font-size: 12.5px; color: var(--text-2); min-width: 96px; font-variant-numeric: tabular-nums; white-space: nowrap; padding-top: 1px; }
+.tl-badge { white-space: nowrap; margin-left: 8px; }
+.tl-row.tl-completed .tl-badge { background: var(--green-soft); color: var(--green); }
+.tl-row.tl-missed .tl-badge { background: var(--red-soft); color: var(--red); }
+.tl-row.tl-delayed .tl-badge { background: var(--amber-soft); color: var(--amber); }
+.tl-row.tl-longer .tl-badge { background: var(--purple-soft); color: var(--purple); }
+.tl-row.tl-missed .tl-plan strong { color: var(--red); }
+.tl-row.tl-working .tl-plan strong { color: var(--green); }
+.tl-extra { border-top: 1px dashed var(--border); margin-top: 6px; }
+.tl-log { white-space: nowrap; }
+@media (max-width: 720px) {
+  .tl-heads { grid-template-columns: 1fr; }
+  .tl-row { grid-template-columns: 1fr; gap: 6px; }
+}

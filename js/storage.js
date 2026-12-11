@@ -42,6 +42,8 @@
       trash: [],
       breaks: [],
       activity: [],
+      dayLogs: {},
+      carryoverLog: [],
       settings: {
         theme: 'auto',
         accent: 'indigo',
@@ -169,7 +171,61 @@
       time: timeOrNull(s.time),
       durationMin: Utils.clamp(num(s.durationMin, 30), 5, 600),
       objective: str(s.objective).slice(0, 300),
-      done: bool(s.done)
+      done: bool(s.done),
+      actualStart: isoOrNull(s.actualStart),
+      actualEnd: isoOrNull(s.actualEnd)
+    };
+  }
+
+  function isoOrNull(v) {
+    return typeof v === 'string' && v.length >= 10 && !isNaN(Date.parse(v)) ? v : null;
+  }
+
+  /* One recorded stretch of actual work (from the focus timer or manual entry). */
+  function normalizeDayLog(l) {
+    if (!l || typeof l !== 'object') return null;
+    const start = isoOrNull(l.start);
+    const end = isoOrNull(l.end);
+    if (!start || !end || Date.parse(end) <= Date.parse(start)) return null;
+    return {
+      id: str(l.id) || Utils.uid('log'),
+      taskId: str(l.taskId) || null,
+      sessionId: str(l.sessionId) || null,
+      kind: l.kind === 'manual' ? 'manual' : 'focus',
+      start,
+      end,
+      note: str(l.note).slice(0, 300)
+    };
+  }
+
+  /* Actual-time history grouped by day. Keys must be real dates; the newest
+     400 days (300 entries each) are kept so old backups stay within quota. */
+  function normalizeDayLogs(dl) {
+    const out = {};
+    const keys = Object.keys(dl && typeof dl === 'object' ? dl : {})
+      .filter(k => dateOrNull(k)).sort();
+    for (const k of keys.slice(-400)) {
+      const list = arr(dl[k]).map(normalizeDayLog).filter(Boolean).slice(0, 300);
+      if (list.length) out[k] = list;
+    }
+    return out;
+  }
+
+  /* Record of what the student decided about yesterday's unfinished work. */
+  function normalizeCarryover(c) {
+    if (!c || typeof c !== 'object') return null;
+    const on = dateOrNull(c.on);
+    const forD = dateOrNull(c.for);
+    if (!on || !forD) return null;
+    return {
+      at: isoOrNull(c.at) || new Date().toISOString(),
+      on,
+      for: forD,
+      kind: c.kind === 'session' ? 'session' : 'task',
+      taskId: str(c.taskId) || null,
+      sessionId: str(c.sessionId) || null,
+      title: str(c.title).slice(0, 300),
+      action: str(c.action).slice(0, 30)
     };
   }
 
@@ -534,6 +590,8 @@
       grades: arr(data.grades).map(normalizeGrade).filter(Boolean).slice(0, 60),
       trash: arr(data.trash).slice(0, MAX_TRASH),
       activity: arr(data.activity).filter(a => a && typeof a === 'object' && a.ts).slice(-2000),
+      dayLogs: normalizeDayLogs(data.dayLogs),
+      carryoverLog: arr(data.carryoverLog).map(normalizeCarryover).filter(Boolean).slice(-400),
       settings: normalizeSettings(data.settings, prev && prev.settings)
     };
   }
@@ -685,7 +743,7 @@
   const Storage = {
     KEY, PRIORITIES, STATUSES, RECURRENCE_TYPES, ASSIGNMENT_TYPES, SUBMISSION_STATES, MAX_ATTACHMENT_BYTES,
     setProfile, key,
-    emptyState, normalize, normalizeTask, normalizeStudyKit, normalizeProject, normalizeGoal, normalizeNote, normalizeCategory, normalizeClass, normalizeEvent, normalizeSession, normalizeAttachment, normalizeBreak,
+    emptyState, normalize, normalizeTask, normalizeStudyKit, normalizeProject, normalizeGoal, normalizeNote, normalizeCategory, normalizeClass, normalizeEvent, normalizeSession, normalizeAttachment, normalizeBreak, normalizeDayLog, normalizeDayLogs, normalizeCarryover,
     load, save, lastSave, probe, snapshot, listBackups, restoreBackup, pushTrash, restoreFromTrash, exportJson, importJson, profileId,
     normalizePracticeSet, sanitizeDocHtml, VELOCITY_AVATARS
   };

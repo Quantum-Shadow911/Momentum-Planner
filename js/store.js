@@ -519,8 +519,107 @@
     update(s => s, { type: 'trash-emptied' });
   }
 
+  /* ================= Day log: actual (as-it-happened) time ================= */
+
+  function localDateStr(ms) {
+    const d = new Date(ms);
+    const p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  function sessionForInterval(t, dateStr, startMs, endMs) {
+    const open = (t.sessions || []).filter(x => x.date === dateStr && !x.done);
+    if (!open.length) return null;
+    const sStart = startMs, sEnd = endMs;
+    const overlapping = open.find(x => {
+      if (!x.time) return false;
+      const a = Utils.minutesOf(x.time) * 60000;
+      const b = a + (x.durationMin || 30) * 60000;
+      const dayStart = Utils.parseDate(dateStr).getTime();
+      return sStart < dayStart + b && dayStart + a < sEnd;
+    });
+    return (overlapping || open[0]).id;
+  }
+
+  /* Called by the focus timer for every real stretch of work, so the planned
+     vs actual timeline records what truly happened (not the estimate). */
+  function logFocusInterval(taskId, startISO, endISO) {
+    const t = getTask(taskId);
+    const startMs = Date.parse(startISO);
+    const endMs = Date.parse(endISO);
+    if (!t || !isFinite(startMs) || !isFinite(endMs) || endMs <= startMs) return null;
+    const dateStr = localDateStr(startMs);
+    const sessionId = sessionForInterval(t, dateStr, startMs, endMs);
+    const entry = { id: Utils.uid('log'), taskId, sessionId, kind: 'focus', start: startISO, end: endISO, note: '' };
+    update(st => {
+      st.dayLogs[dateStr] = st.dayLogs[dateStr] || [];
+      st.dayLogs[dateStr].push(entry);
+      if (st.dayLogs[dateStr].length > 300) st.dayLogs[dateStr].splice(0, st.dayLogs[dateStr].length - 300);
+      if (sessionId) {
+        const ses = (t.sessions || []).find(x => x.id === sessionId);
+        if (ses && !ses.done) {
+          if (!ses.actualStart) ses.actualStart = startISO;
+          ses.actualEnd = endISO;
+        }
+      }
+    }, { type: 'day-log', id: taskId });
+    return entry;
+  }
+
+  /* Manual / corrected actual time. Never invented from an estimate. */
+  function logManualTime(dateStr, fields) {
+    const f = fields || {};
+    const startMs = Date.parse(f.start);
+    const endMs = Date.parse(f.end);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr)) || !isFinite(startMs) || !isFinite(endMs) || endMs <= startMs) return null;
+    const entry = {
+      id: Utils.uid('log'),
+      taskId: f.taskId || null,
+      sessionId: f.sessionId || null,
+      kind: 'manual',
+      start: new Date(startMs).toISOString(),
+      end: new Date(endMs).toISOString(),
+      note: String(f.note || '').slice(0, 300)
+    };
+    update(st => {
+      st.dayLogs[dateStr] = st.dayLogs[dateStr] || [];
+      st.dayLogs[dateStr].push(entry);
+      if (st.dayLogs[dateStr].length > 300) st.dayLogs[dateStr].splice(0, st.dayLogs[dateStr].length - 300);
+      if (entry.taskId && entry.sessionId) {
+        const t = getTask(entry.taskId);
+        const ses = t && (t.sessions || []).find(x => x.id === entry.sessionId);
+        if (ses && !ses.done) {
+          if (!ses.actualStart || entry.start < ses.actualStart) ses.actualStart = entry.start;
+          if (!ses.actualEnd || entry.end > ses.actualEnd) ses.actualEnd = entry.end;
+        }
+      }
+    }, { type: 'day-log', id: entry.taskId });
+    return entry;
+  }
+
+  function removeDayLog(dateStr, logId) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr))) return;
+    update(st => {
+      if (!st.dayLogs[dateStr]) return;
+      st.dayLogs[dateStr] = st.dayLogs[dateStr].filter(l => l.id !== logId);
+      if (!st.dayLogs[dateStr].length) delete st.dayLogs[dateStr];
+    }, { type: 'day-log-removed' });
+  }
+
+  /* Carryover decisions are history, never silently applied. */
+  function logCarryover(entry) {
+    const clean = Storage.normalizeCarryover(entry);
+    if (!clean) return null;
+    update(st => {
+      st.carryoverLog.push(clean);
+      if (st.carryoverLog.length > 400) st.carryoverLog.splice(0, st.carryoverLog.length - 400);
+    }, { type: 'carryover-logged' });
+    return clean;
+  }
+
   const Store = {
     init, get, subscribe, update, persist, logActivity,
+    logFocusInterval, logManualTime, removeDayLog, logCarryover,
     saveTask, getTask, toggleTask, setTaskStatus, deleteTask, duplicateTask, toggleSubtask, saveGrade,
     saveCategory, deleteCategory,
     saveClass, getClass, deleteClass, classProgress,

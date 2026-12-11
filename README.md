@@ -11,7 +11,7 @@ npm start          # serves at http://localhost:4173 (zero-dep Node server)
 …or open `index.html` directly in a browser, or host the folder statically (works on GitHub Pages).
 
 ```bash
-npm test           # run the 422-test suite (Vitest + jsdom)
+npm test           # run the 437-test suite (Vitest + jsdom)
 npm run test:watch
 ```
 
@@ -19,6 +19,7 @@ npm run test:watch
 
 | Area | What's included |
 |---|---|
+| **Premium design system** | Centralized CSS design tokens (spacing, radii, shadows, z-index scale, focus rings), self-hosted variable fonts (Plus Jakarta Sans headings, Inter interface, tabular numerals for dates/timers), a Lucide-style inline SVG icon system that replaces interface emoji, a refined app shell with grouped & collapsible navigation and a compact icon-only sidebar, WCAG AA-verified light & dark themes, and CSS-only tooltips |
 | **Dashboard** | A calm home with a smart quick add box that understands natural language (type "math test friday !!" or "read ch 4 tomorrow at 5pm" and it fills in the date, time and priority), a daily rotating quote, a one-click "Today's game plan" AI briefing, an AI day summary, clear next step, due-today and upcoming counts, review cards, today’s checklist and study sessions, class schedule, important dates, clubs and events, and a small calendar. AI help, Settings and study music stay in the top bar on every screen |
 | **Move between devices** | A transfer code in Settings packs your entire planner into one text code: create it on your laptop, paste it into your phone (or any other browser/computer) and everything comes along — no account server needed |
 | **My Classes** | Subject workspaces with teacher, room, icon & color, recurring class schedule slots; per-class view of assignments, upcoming tests, completed work, related notes and auto-calculated progress |

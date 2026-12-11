@@ -4,28 +4,56 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.19.3';
+  const APP_VERSION = '2.20.0';
 
+  /* v2.20.0: navigation groups follow the approved design spec and use
+     Lucide icon names (rendered by js/icons.js) instead of emoji. */
   const NAV = [
     { section: 'Overview' },
-    { id: 'dashboard', icon: '🏠', label: 'Dashboard' },
-    { id: 'tasks', icon: '✅', label: 'To-do list' },
-    { section: 'School' },
-    { id: 'classes', icon: '📘', label: 'My classes' },
-    { id: 'exams', icon: '📄', label: 'Tests & projects' },
-    { id: 'study', icon: '🧠', label: 'Study Studio' },
+    { id: 'dashboard', icon: 'home', label: 'Dashboard' },
+    { id: 'daily', icon: 'calendar', label: 'My day' },
+    { id: 'tasks', icon: 'list-checks', label: 'To-do list' },
     { section: 'Plan' },
-    { id: 'daily', icon: '📅', label: 'My day' },
-    { id: 'board', icon: '🗂️', label: 'Assignment board' },
-    { id: 'dates', icon: '📌', label: 'Calendar & dates' },
-    { id: 'agenda', icon: '📋', label: 'Agenda' },
-    { id: 'notes', icon: '📓', label: 'Notes & docs' },
-    { section: 'Life' },
-    { id: 'activities', icon: '⭐', label: 'Clubs & events' },
-    { id: 'personal', icon: '🏡', label: 'Home & other tasks' },
-    { section: 'Progress' },
-    { id: 'analytics', icon: '📊', label: 'My progress' }
+    { id: 'board', icon: 'clipboard-list', label: 'Assignment board' },
+    { id: 'dates', icon: 'calendar-days', label: 'Calendar & dates' },
+    { id: 'agenda', icon: 'clipboard-check', label: 'Agenda' },
+    { id: 'personal', icon: 'home', label: 'Home & other tasks' },
+    { section: 'School' },
+    { id: 'classes', icon: 'book-open', label: 'My classes' },
+    { id: 'exams', icon: 'file-text', label: 'Tests & projects' },
+    { id: 'activities', icon: 'trophy', label: 'Clubs & events' },
+    { section: 'Study' },
+    { id: 'study', icon: 'graduation-cap', label: 'Study Studio' },
+    { id: 'notes', icon: 'file-text', label: 'Notes & docs' },
+    { section: 'Insights' },
+    { id: 'analytics', icon: 'bar-chart-3', label: 'My progress' }
   ];
+
+  const NAV_COLLAPSE_KEY = 'momentum.navCollapsed';
+  function collapsedSections() {
+    try { return JSON.parse(localStorage.getItem(NAV_COLLAPSE_KEY) || '{}'); } catch (_) { return {}; }
+  }
+  function saveCollapsedSections(map) {
+    try { localStorage.setItem(NAV_COLLAPSE_KEY, JSON.stringify(map)); } catch (_) {}
+  }
+  const COMPACT_KEY = 'momentum.compactSidebar';
+  function compactOn() {
+    try { return localStorage.getItem(COMPACT_KEY) === '1'; } catch (_) { return false; }
+  }
+  function applyCompact() {
+    document.body.classList.toggle('sidebar-compact', compactOn());
+    const btn = document.getElementById('compactToggle');
+    if (btn) {
+      btn.setAttribute('aria-pressed', compactOn() ? 'true' : 'false');
+      const ic = btn.querySelector('[data-icon]');
+      if (ic && global.Icon) {
+        ic.removeAttribute('data-icon-done');
+        ic.setAttribute('data-icon', compactOn() ? 'panel-left-open' : 'panel-left-close');
+        ic.innerHTML = global.Icon.svg(compactOn() ? 'panel-left-open' : 'panel-left-close', 16);
+        ic.dataset.iconDone = '1';
+      }
+    }
+  }
 
   let currentView = 'dashboard';
 
@@ -73,12 +101,32 @@
     const nav = document.getElementById('sideNav');
     const state = Store.get();
     const overdue = Priority.stats(state).overdue;
+    const collapsed = collapsedSections();
+    const compact = compactOn();
+    let openSection = null;
     nav.innerHTML = NAV.map(item => {
-      if (item.section) return `<div class="nav-section">${H(item.section)}</div>`;
+      if (item.section) {
+        openSection = item.section;
+        const isCollapsed = collapsed[item.section] === true;
+        return `<button type="button" class="nav-section ${isCollapsed ? 'collapsed' : ''}" data-section="${H(item.section)}"` +
+          ` aria-expanded="${isCollapsed ? 'false' : 'true'}" title="${H(item.section)}"><span class="nav-section-label">${H(item.section)}</span>` +
+          `<span class="nav-section-chevron" data-icon="${isCollapsed ? 'chevron-right' : 'chevron-down'}" data-size="13"></span></button>`;
+      }
+      const hide = compact || (openSection && collapsed[openSection] === true) ? ' hidden' : '';
       const badge = item.id === 'tasks' && overdue ? `<span class="nav-badge">${overdue}</span>` : '';
-      return `<button class="nav-item ${item.id === currentView ? 'active' : ''}" data-view="${item.id}" aria-label="${H(item.label)}" title="${H(item.label)}">
-        <span class="nav-icon">${item.icon}</span><span>${H(item.label)}</span>${badge}</button>`;
+      return `<button class="nav-item${hide} ${item.id === currentView ? 'active' : ''}" data-view="${item.id}" data-section="${H(openSection || '')}" aria-label="${H(item.label)}" title="${H(item.label)}">
+        <span class="nav-icon" data-icon="${item.icon}" data-size="17"></span><span class="nav-label">${H(item.label)}</span>${badge}</button>`;
     }).join('');
+    nav.querySelectorAll('.nav-section').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const map = collapsedSections();
+        const name = btn.dataset.section;
+        map[name] = map[name] === true ? false : true;
+        saveCollapsedSections(map);
+        buildNav();
+      });
+    });
+    if (global.Icon) global.Icon.hydrate(nav);
     nav.querySelectorAll('[data-view]').forEach(btn => {
       btn.type = 'button';
       if (btn.dataset.view === currentView) btn.setAttribute('aria-current', 'page');
@@ -132,19 +180,33 @@
   function effectiveTheme() {
     const t = Store.get().settings.theme || 'light';
     if (t !== 'auto') return t;
+    /* The OS preference wins when the device reports one; otherwise fall back
+       to the time-of-day heuristic (dark at night, light in the daytime). */
+    if (typeof window.matchMedia === 'function') {
+      try {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        if (mq && mq.media !== 'not all' && mq.matches) return 'dark';
+      } catch (_) {}
+    }
     const h = new Date().getHours();
     return (h >= NIGHT_START || h < NIGHT_END) ? 'dark' : 'light';
   }
 
   function updateThemeToggle() {
     const btn = document.getElementById('themeToggle');
+    if (!btn) return;
+    const iconEl = document.getElementById('themeToggleIcon');
+    const labelEl = document.getElementById('themeToggleLabel');
+    const dark = document.documentElement.dataset.theme === 'dark';
+    const iconName = dark ? 'sun' : 'moon';
+    let label = dark ? 'Light mode' : 'Dark mode';
     const mode = Store.get().settings.theme || 'light';
-    if (mode === 'auto') {
-      btn.innerHTML = document.documentElement.dataset.theme === 'dark'
-        ? '🌗 <span>Auto · night</span>'
-        : '🌗 <span>Auto · day</span>';
+    if (mode === 'auto') label = dark ? 'Auto \u00b7 night' : 'Auto \u00b7 day';
+    if (iconEl && global.Icon) iconEl.innerHTML = global.Icon.svg(iconName, 16);
+    if (labelEl) {
+      labelEl.textContent = label;
     } else {
-      btn.innerHTML = document.documentElement.dataset.theme === 'dark' ? '☀️ <span>Light mode</span>' : '🌙 <span>Dark mode</span>';
+      btn.innerHTML = (global.Icon ? global.Icon.svg(iconName, 16) : '') + ' <span>' + label + '</span>';
     }
   }
 
@@ -495,6 +557,7 @@
   }
 
   function wireApp() {
+    if (global.Icon) global.Icon.hydrate(document); /* static shell buttons */
     UI.onModalClosed(rerender); /* refresh the view behind any modal the moment it closes */
     document.getElementById('quickAddBtn').addEventListener('click', () => UI.quickAdd());
     document.getElementById('menuBtn').addEventListener('click', toggleSidebar);
@@ -507,7 +570,15 @@
     });
     const sidebarBackdrop = document.getElementById('sidebarBackdrop');
     if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', closeSidebar);
-    document.getElementById('settingsQuickBtn').addEventListener('click', () => go('settings'));
+    const compactBtn = document.getElementById('compactToggle');
+    if (compactBtn) {
+      compactBtn.addEventListener('click', () => {
+        try { localStorage.setItem(COMPACT_KEY, compactOn() ? '0' : '1'); } catch (_) {}
+        applyCompact();
+        buildNav();
+      });
+      applyCompact();
+    }
     document.getElementById('assistantBtn').addEventListener('click', () => { if (global.Assistant) Assistant.open(); });
     const settingsSidebarBtn = document.getElementById('settingsSidebarBtn');
     if (settingsSidebarBtn) settingsSidebarBtn.addEventListener('click', () => go('settings'));

@@ -33,7 +33,7 @@ function ratio(a, b) {
 const AA = 4.5;
 
 describe('v2.17.0 text contrast meets WCAG AA (light theme)', () => {
-  const surfaces = ['#f4f5fa', '#ffffff', '#f7f8fc', '#eef0f6'];
+  const surfaces = ['#f4f7fc', '#ffffff', '#f7f9fd', '#edf2fa'];
   for (const v of ['text', 'text-2', 'text-3']) {
     it(`${v} (${light[v]}) passes on every light surface`, () => {
       for (const s of surfaces) expect(ratio(light[v], s), `${light[v]} on ${s}`).toBeGreaterThanOrEqual(AA);
@@ -49,14 +49,14 @@ describe('v2.17.0 text contrast meets WCAG AA (light theme)', () => {
 });
 
 describe('v2.17.0 text contrast meets WCAG AA (dark theme)', () => {
-  const surfaces = ['#0f1220', '#191d31', '#1f2439', '#262c45', '#14172a'];
+  const surfaces = ['#111827', '#1b2433', '#202b3d', '#2a364b', '#151e2d'];
   for (const v of ['text', 'text-2', 'text-3']) {
     it(`${v} (${dark[v]}) passes on every dark surface`, () => {
       for (const s of surfaces) expect(ratio(dark[v], s), `${dark[v]} on ${s}`).toBeGreaterThanOrEqual(AA);
     });
   }
   it('accent text on dark surfaces passes', () => {
-    for (const s of ['#0f1220', '#191d31']) expect(ratio(dark.accent, s)).toBeGreaterThanOrEqual(AA);
+    for (const s of ['#111827', '#1b2433']) expect(ratio(dark.accent, s)).toBeGreaterThanOrEqual(AA);
   });
   it('dark primary button (bg-colored text on accent) and its hover pass', () => {
     expect(css).toMatch(/html\[data-theme="dark"\] \.btn-primary \{ background: var\(--accent\);/);

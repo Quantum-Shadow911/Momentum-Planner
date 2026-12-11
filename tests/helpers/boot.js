@@ -32,6 +32,7 @@ export async function bootApp() {
   dom.window.Element.prototype.scrollTo = noop;
   dom.window.scrollTo = noop;
 
+  await import('../../js/icons.js');
   await import('../../js/utils.js');
   await import('../../js/cryptoutil.js');
   await import('../../js/auth.js');
@@ -72,7 +73,7 @@ export async function bootApp() {
   await import('../../js/views/settings.js');
   /* Keep tests offline and deterministic: the AI helper must never hit the network. */
   if (dom.window.Assistant) dom.window.Assistant.raw = () => Promise.reject(new Error('offline (test)'));
-  for (const k of ['Utils', 'H', 'Storage', 'AttStore', 'Store', 'Priority', 'Planner', 'AI', 'Timer', 'Charts', 'Reminders', 'UI', 'Assistant', 'Voice', 'Views', 'Music', 'Practice', 'PracticeUI', 'CryptoUtil', 'NowNext', 'Carryover', 'Timeline']) {
+  for (const k of ['Icon', 'Utils', 'H', 'Storage', 'AttStore', 'Store', 'Priority', 'Planner', 'AI', 'Timer', 'Charts', 'Reminders', 'UI', 'Assistant', 'Voice', 'Views', 'Music', 'Practice', 'PracticeUI', 'CryptoUtil', 'NowNext', 'Carryover', 'Timeline']) {
     globalThis[k] = dom.window[k];
   }
   await import('../../js/app.js');

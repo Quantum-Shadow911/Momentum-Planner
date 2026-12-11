@@ -87,13 +87,24 @@
 
 
       <div id="nownextCard" aria-live="polite"></div>
+      <div id="dashCarryover" aria-live="polite"><div id="carryoverSection"></div></div>
 
       <div class="grid grid-4 dashboard-stats">
-        <div class="stat"><span class="stat-label">Today</span><span class="stat-value tone-amber">${todays.length}</span><span class="stat-sub">${todays.filter(t => t.status === 'completed').length} of ${todays.length} done</span></div>
+        <div class="stat"><span class="stat-label">Today</span><span class="stat-value tone-amber">${todays.length}</span><span class="stat-sub">${todays.filter(t => t.status === 'completed').length} of ${todays.length} done${todays.length ? ' (' + Math.round(todays.filter(t => t.status === 'completed').length / todays.length * 100) + '%)' : ''}</span></div>
         <div class="stat"><span class="stat-label">Coming up</span><span class="stat-value tone-accent">${sch.dueSoon}</span><span class="stat-sub">tasks due this week</span></div>
         <div class="stat"><span class="stat-label">Cards to review</span><span class="stat-value tone-accent">${reviewDue}</span><span class="stat-sub">${reviewDue ? 'ready in Study Studio' : 'you’re all caught up'}</span></div>
         <div class="stat"><span class="stat-label">Needs a new date</span><span class="stat-value ${st.overdue ? 'tone-red' : 'tone-green'}">${st.overdue}</span><span class="stat-sub">${st.overdue ? 'you can reschedule these' : 'nothing overdue'}</span></div>
       </div>
+
+      <section class="card" id="dashTimelineCard" aria-labelledby="dashTlTitle">
+        <div class="card-title"><span id="dashTlTitle">\u23F1 Today \u2014 plan vs actual</span><span class="small muted">updates live as you work</span></div>
+        <div id="dashTimelineInline"></div>
+      </section>
+
+      <section class="card" id="dashWeekCard" aria-labelledby="dashWnTitle">
+        <div class="card-title"><span id="dashWnTitle">\uD83D\uDCCA Your week in numbers</span><button class="link-btn" id="dashWnTimeline">See any day's timeline \u2192</button></div>
+        <div id="dashWeekNumbers"></div>
+      </section>
 
       <section class="card dashboard-day-summary" aria-labelledby="daySummaryTitle">
         <div class="dashboard-summary-icon" aria-hidden="true">✨</div>
@@ -303,6 +314,11 @@
     host.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => App.go(b.dataset.go)));
     host.querySelector('#dashAskAI').addEventListener('click', () => { if (global.Assistant) Assistant.open('Help me plan today'); });
     host.querySelector('#dashTimeline').addEventListener('click', () => { if (global.Timeline) Timeline.open(Utils.todayStr()); });
+    const wnTl = host.querySelector('#dashWnTimeline');
+    if (wnTl) wnTl.addEventListener('click', () => { if (global.Timeline) Timeline.open(Utils.todayStr()); });
+    if (global.Timeline) Timeline.renderInline(host.querySelector('#dashTimelineInline'), today);
+    if (global.Timeline) weekNumbers(host.querySelector('#dashWeekNumbers'), state);
+    if (global.Carryover) Carryover.render(host.querySelector('#dashCarryover'), today);
     if (global.NowNext) { NowNext.render(host); NowNext.ensureTicker(); }
   }
 
@@ -354,6 +370,54 @@
   }
 
   /* Workload meter: estimated minutes per day for the next 7 days vs daily limit */
+  /* v2.19.1: always-visible numbers — completion percentages, focus time vs
+     plan, and a 7-day planned-vs-actual bar chart. Pure HTML/CSS so it stays
+     calm, works offline and is readable by screen readers. */
+  function weekNumbers(host, state) {
+    if (!host) return;
+    const today = Utils.todayStr();
+    const days = [];
+    for (let i = 6; i >= 0; i--) days.push(Utils.addDays(today, -i));
+    const rows = days.map(d => {
+      let planned = 0;
+      Timeline.plannedFor(state, d).forEach(p => { if (p.startMin != null) planned += p.plannedMin || 0; });
+      let actual = 0;
+      Timeline.actualFor(state, d).forEach(a => { actual += a.minutes; });
+      return { date: d, planned, actual };
+    });
+    const maxVal = Math.max(30, ...rows.map(r => Math.max(r.planned, r.actual)));
+    const t = rows[rows.length - 1];
+    const focusPct = t.planned ? Math.min(999, Math.round(t.actual / t.planned * 100)) : null;
+    const weekTasks = (state.tasks || []).filter(x => x.dueDate && x.dueDate >= days[0] && x.dueDate <= today);
+    const weekDone = weekTasks.filter(x => x.status === 'completed').length;
+    const weekPct = weekTasks.length ? Math.round(weekDone / weekTasks.length * 100) : null;
+    const todaysTasks = Priority.allOn(state, today);
+    const todayPct = todaysTasks.length ? Math.round(todaysTasks.filter(x => x.status === 'completed').length / todaysTasks.length * 100) : null;
+    const dayName = d => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][Utils.parseDate(d).getDay()];
+    host.innerHTML = `
+      <div class="wn-summary">
+        <div class="wn-kpi"><span class="wn-num">${todayPct == null ? '\u2014' : todayPct + '%'}</span><span class="wn-label">of today done</span></div>
+        <div class="wn-kpi"><span class="wn-num">${weekPct == null ? '\u2014' : weekPct + '%'}</span><span class="wn-label">of this week's deadlines done</span></div>
+        <div class="wn-kpi"><span class="wn-num">${focusPct == null ? '\u2014' : focusPct + '%'}</span><span class="wn-label">focus time vs plan today (${Utils.fmtDuration(t.actual)} of ${Utils.fmtDuration(t.planned)})</span></div>
+        <div class="wn-kpi"><span class="wn-num">${Utils.fmtDuration(rows.reduce((s, r) => s + r.actual, 0))}</span><span class="wn-label">real focus time in the last 7 days</span></div>
+      </div>
+      <div class="wn-chart">
+        ${rows.map(r => {
+          const pct = r.planned ? Math.round(r.actual / r.planned * 100) : null;
+          return `<div class="wn-day">
+            <span class="wn-day-label">${dayName(r.date)} ${r.date === today ? '\u00B7 today' : ''}</span>
+            <div class="wn-bars">
+              <div class="wn-bar wn-planned" style="width:${Math.round(r.planned / maxVal * 100)}%" title="Planned: ${Utils.fmtDuration(r.planned)}"></div>
+              <div class="wn-bar wn-actual" style="width:${Math.round(r.actual / maxVal * 100)}%" title="Actual: ${Utils.fmtDuration(r.actual)}"></div>
+            </div>
+            <span class="wn-pct">${pct == null ? '\u2014' : pct + '%'}</span>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="wn-legend"><span><span class="wn-swatch wn-planned"></span>planned time</span><span><span class="wn-swatch wn-actual"></span>actually worked</span><span class="muted">right column: actual as % of plan</span></div>
+      <div class="muted small" style="margin-top:6px">Actual time is real recorded time from the focus timer and manual entries \u2014 never guesses.</div>`;
+  }
+
   function buildWorkload(host, state) {
     const el = host.querySelector('#dashWorkload');
     if (!el) return;

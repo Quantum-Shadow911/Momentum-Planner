@@ -303,10 +303,16 @@
   let ticker = null;
   let tickBound = false;
   function ensureTicker() {
-    if (!ticker) ticker = setInterval(() => render(), 30000);
+    if (!ticker) ticker = setInterval(() => {
+      render();
+      if (global.Timeline && Timeline.refreshInline) Timeline.refreshInline();
+    }, 30000);
     if (!tickBound && global.Timer && Timer.onTick) {
       tickBound = true;
-      Timer.onTick(() => render());
+      Timer.onTick(() => {
+        render();
+        if (global.Timeline && Timeline.refreshInline) Timeline.refreshInline();
+      });
     }
   }
 

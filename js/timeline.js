@@ -172,7 +172,7 @@
 
   /* ---------- modal ---------- */
 
-  function laneRow(item, dateStr) {
+  function laneRow(item, dateStr, allowLog) {
     const [label, cls] = STATUS_LABEL[item.status] || STATUS_LABEL.upcoming;
     const planWhen = item.startMin != null
       ? fmtRange(item.startMin, item.startMin + item.plannedMin)
@@ -194,7 +194,7 @@
       '<span class="badge tl-badge">' + label + '</span></div>' +
       '<div class="tl-actual"><span class="tl-when">' + actualWhen + '</span>' +
       '<div>' + (actualMin ? '<strong>' + Utils.fmtDuration(actualMin) + '</strong> actual' + diffTxt : '<span class="muted">No actual time recorded</span>') +
-      (item.taskId ? ' <button class="link-btn tl-log" data-task="' + item.taskId + '" data-session="' + (item.sessionId || '') + '" data-title="' + esc(item.title).slice(0, 80) + '">Log actual time</button>' : '') +
+      (item.taskId && allowLog ? ' <button class="link-btn tl-log" data-task="' + item.taskId + '" data-session="' + (item.sessionId || '') + '" data-title="' + esc(item.title).slice(0, 80) + '">Log actual time</button>' : '') +
       '</div></div></div>';
   }
 
@@ -209,7 +209,7 @@
     wrap.innerHTML = nowLine +
       (day.hasData
         ? '<div class="tl-heads"><div><strong>\u{1F4CB} Planned</strong></div><div><strong>\u23F1 What actually happened</strong></div></div>' +
-          '<div class="tl-rows">' + day.items.map(i => laneRow(i, dateStr)).join('') +
+          '<div class="tl-rows">' + day.items.map(i => laneRow(i, dateStr, true)).join('') +
           (day.extraActual.length ? '<div class="tl-extra"><div class="muted small" style="margin:8px 0 4px">Actual time without a planned slot that day:</div>' +
             day.extraActual.map(x => '<div class="tl-row tl-worked"><div class="tl-plan"><span class="tl-when"></span><div><strong>' + esc(x.title) + '</strong></div></div>' +
               '<div class="tl-actual"><span class="tl-when">' + x.actual.intervals.map(iv => fmtRange(Math.max(0, iv[0]), Math.min(1439, iv[1]))).join(', ') + '</span><div><strong>' + Utils.fmtDuration(x.actual.minutes) + '</strong> actual</div></div></div>').join('') + '</div>' : '') +
@@ -247,6 +247,31 @@
     });
   }
 
-  global.Timeline = { buildDay, open, mergeIntervals, plannedFor, actualFor };
+  /* ---------- inline dashboard card (always visible, no click needed) ---------- */
+
+  let inlineHost = null;
+  function renderInline(host, dateStr) {
+    const state = Store.get();
+    const day = buildDay(state, dateStr);
+    const nowLine = day.dayStatus === 'today'
+      ? '<div class="tl-now"><span>Current time \u00B7 ' + Utils.fmtTime(pad(Math.floor(day.nowMin / 60)) + ':' + pad(day.nowMin % 60)) + '</span></div>' : '';
+    host.innerHTML =
+      '<div class="tl-heads"><div><strong>\u{1F4CB} Planned</strong></div><div><strong>\u23F1 What actually happened</strong></div></div>' + nowLine +
+      (day.hasData
+        ? '<div class="tl-rows">' + day.items.map(i => laneRow(i, dateStr, false)).join('') + '</div>'
+        : '<div class="muted" style="padding:10px 0">\u{1F4C6} Nothing planned for ' + esc(Utils.fmtDateSmart(dateStr)) + ' yet. Give a task a time or plan a study session and it shows up here.</div>') +
+      '<div class="spread" style="margin-top:10px"><span class="muted small">Real time from the focus timer \u2014 finishing a task never invents time.</span>' +
+      '<button class="link-btn" data-tl-full>Open full timeline \u2192</button></div>';
+    const full = host.querySelector('[data-tl-full]');
+    if (full) full.addEventListener('click', () => open(dateStr));
+    inlineHost = { host, dateStr };
+    return day;
+  }
+  function refreshInline() {
+    if (!inlineHost || !inlineHost.host || !inlineHost.host.isConnected) { inlineHost = null; return; }
+    renderInline(inlineHost.host, inlineHost.dateStr);
+  }
+
+  global.Timeline = { buildDay, open, mergeIntervals, plannedFor, actualFor, renderInline, refreshInline };
   if (typeof module !== 'undefined' && module.exports) module.exports = global.Timeline;
 })(typeof window !== 'undefined' ? window : globalThis);

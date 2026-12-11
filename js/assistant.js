@@ -338,6 +338,51 @@
     });
   }
 
+  /* v2.19.3: fuzzy duplicate detection for screenshot assignments. An
+     assignment that is already in the planner is ignored, even when the
+     screenshot's wording differs slightly or the date is missing. Titles are
+     compared after normalization (case, punctuation, extra words); dates only
+     break a match when both are known and more than a day apart (that's a new
+     week's work, not a duplicate). */
+  function normTitle(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function tokenSet(s) {
+    /* Numbers stay — "Worksheet 3" and "Worksheet 4" are different work. */
+    return new Set(normTitle(s).split(' ').filter(Boolean));
+  }
+  function similarTitles(a, b) {
+    const na = normTitle(a), nb = normTitle(b);
+    if (!na || !nb) return false;
+    if (na === nb) return true;
+    if (na.length >= 8 && nb.length >= 8 && (na.indexOf(nb) !== -1 || nb.indexOf(na) !== -1)) return true;
+    const A = tokenSet(a), B = tokenSet(b);
+    if (!A.size || !B.size) return false;
+    let inter = 0;
+    A.forEach(w => { if (B.has(w)) inter++; });
+    return (2 * inter) / (A.size + B.size) >= 0.7;
+  }
+  function withinOneDay(a, b) {
+    if (!a || !b) return true; /* unknown on either side — don't discriminate */
+    if (a === b) return true;
+    if (typeof Utils !== 'undefined' && Utils.diffDays) {
+      const raw = Utils.diffDays(a, b);
+      if (raw == null || !isFinite(raw)) return false;
+      return Math.abs(raw) <= 1;
+    }
+    return false;
+  }
+  function isDuplicateAssignment(state, title, dueDate, className) {
+    const cls = matchClass(state, className);
+    return (state.tasks || []).some(t => {
+      if (!similarTitles(t.title, title)) return false;
+      if (!withinOneDay(t.dueDate || null, dueDate || null)) return false;
+      /* Same words but a genuinely different class is a different assignment. */
+      if (cls && t.classId && t.classId !== cls.id) return false;
+      return true;
+    });
+  }
+
   function openScreenshotPreview(items) {
     const state = Store.get();
     const body = document.createElement('div');
@@ -365,23 +410,33 @@
       buttons: [
         { label: 'Cancel', class: 'btn-ghost', onClick: () => UI.closeModal() },
         { label: 'Add to my list', class: 'btn-primary', onClick: () => {
-            let n = 0;
+            let n = 0, skipped = 0;
+            const cur = Store.get();
             items.forEach((d, i) => {
               const check = body.querySelector('.shot-check[data-i="' + i + '"]');
               if (!check || !check.checked) return;
               const title = body.querySelector('[data-shot-title="' + i + '"]').value.trim();
               if (!title) return;
+              const dueDate = body.querySelector('[data-shot-date="' + i + '"]').value || null;
+              const classId = body.querySelector('[data-shot-class="' + i + '"]').value || null;
+              /* v2.19.3: final check after edits — never save what is already in the planner. */
+              const clsName = classId ? (cur.classes.find(c => c.id === classId) || {}).name || '' : (d.className || '');
+              if (isDuplicateAssignment(cur, title, dueDate, clsName)) { skipped++; return; }
               Store.saveTask({
                 title,
-                dueDate: body.querySelector('[data-shot-date="' + i + '"]').value || null,
-                classId: body.querySelector('[data-shot-class="' + i + '"]').value || null,
+                dueDate,
+                classId,
                 assignmentType: 'homework',
                 status: 'not-started'
               });
               n++;
             });
             UI.closeModal();
-            UI.toast('success', 'Added from screenshot', n + ' task' + (n === 1 ? '' : 's') + ' added to your to-do list.');
+            if (n) {
+              UI.toast('success', 'Added from screenshot', n + ' task' + (n === 1 ? '' : 's') + ' added to your to-do list.' + (skipped ? ' ' + skipped + ' already in your planner and skipped.' : ''));
+            } else {
+              UI.toast('info', 'Nothing added', skipped ? 'Everything selected is already in your planner.' : 'No assignments were selected.');
+            }
           } }
       ]
     });
@@ -425,19 +480,25 @@
       if (!found.length && lastError) throw lastError;
       const seen = new Set();
       const fresh = [];
+      let already = 0;
       found.forEach(d => {
         const key = d.title.toLowerCase() + '|' + (d.dueDate || '');
         if (seen.has(key)) return;
         seen.add(key);
-        if (!state.tasks.some(t => t.title.toLowerCase() === d.title.toLowerCase() && (t.dueDate || null) === d.dueDate)) fresh.push(d);
+        /* v2.19.3: ignore assignments that are already in the planner, even
+           with slightly different wording or a missing date. */
+        if (isDuplicateAssignment(state, d.title, d.dueDate, d.className)) { already++; return; }
+        fresh.push(d);
       });
       busy.busy = false;
       if (!fresh.length) {
         busy.text = found.length
-          ? 'Everything in that screenshot is already in your planner.'
+          ? 'Everything in that screenshot is already in your planner — nothing new to add.'
           : 'I couldn\u2019t find any assignments in that screenshot. Try a clearer screenshot, or type the work in instead.';
       } else {
-        busy.text = 'I found ' + fresh.length + ' assignment' + (fresh.length === 1 ? '' : 's') + ' in your screenshot' + (many ? 's' : '') + '. Check the list, then add them.';
+        busy.text = 'I found ' + fresh.length + ' assignment' + (fresh.length === 1 ? '' : 's') + ' in your screenshot' + (many ? 's' : '') + '.'
+          + (already ? ' ' + already + ' already in your planner, so I ignored ' + (already === 1 ? 'it' : 'them') + '.' : '')
+          + ' Check the list, then add them.';
         openScreenshotPreview(fresh);
       }
     } catch (error) {
@@ -722,5 +783,5 @@
     return m ? { text: m.text, busy: !!m.busy } : null;
   }
 
-  global.Assistant = { open, dayInfo, raw: callGroq, aiErrorText, parseScreenshotReply, matchClass, command, lastReply };
+  global.Assistant = { open, dayInfo, raw: callGroq, aiErrorText, parseScreenshotReply, matchClass, command, lastReply, normTitle, similarTitles, isDuplicateAssignment };
 })(typeof window !== 'undefined' ? window : globalThis);

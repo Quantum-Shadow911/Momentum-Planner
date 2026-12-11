@@ -11,7 +11,7 @@ npm start          # serves at http://localhost:4173 (zero-dep Node server)
 …or open `index.html` directly in a browser, or host the folder statically (works on GitHub Pages).
 
 ```bash
-npm test           # run the 414-test suite (Vitest + jsdom)
+npm test           # run the 422-test suite (Vitest + jsdom)
 npm run test:watch
 ```
 
@@ -58,6 +58,7 @@ npm run test:watch
 | **Encrypted backups** | JSON export/import and transfer codes can be locked with a passphrase: AES-GCM 256 encryption (Web Crypto, PBKDF2 key derivation), detected automatically on import and decrypted only with the right passphrase — so a lost backup file or shared transfer code reveals nothing without the password |
 | **Live Now / Next card** | Dashboard and My Day show one prominent, auto-refreshing card for what matters right now: NOW / NEXT / UPCOMING / OVERDUE / ANYTIME status, planned duration vs real tracked time and time remaining, plus Start focus, Pause, Resume, Done, Snooze and Reschedule actions — a running focus timer is always shown distinctly from a merely scheduled item, and the existing class Up-Next indicator is untouched |
 | **Live homepage** | The Dashboard is a real overview, not a menu — and it fits on one screen: the week-in-numbers chart and today's plan-vs-actual timeline sit beside the to-do list in a two-column layout with compact spacing, completion percentages (today, this week, focus time vs plan) and a 7-day planned-vs-actual bar chart are visible without pressing anything, carryover only takes space when there is something to carry over, and the live cards refresh themselves as time passes |
+| **Screenshot → tasks** | Velocity reads a Google Classroom screenshot and drafts the assignments it finds — anything already in the planner (even with slightly different wording, an off-by-one-day date, or no date at all) is recognized and ignored instead of duplicated, and a final duplicate check runs after edits before anything is saved |
 | **Planned vs actual timeline** | A per-day timeline (from Dashboard or My Day) with two lanes: what was planned and what actually happened. Actual time comes from real focus-timer recordings and correctable manual logs, overlapping recordings are merged so time is never double-counted, and missed / delayed / completed / longer-than-estimated work is highlighted from evidence — marking a task complete never invents time. Historical days stay preserved |
 | **Daily carryover** | Unfinished work from yesterday surfaces in a calm "Needs attention" section: keep it today, pick another work date (original due date preserved), leave it unscheduled, mark it done, or send it to the trash — every decision is logged in a reviewable carryover history and nothing is ever rescheduled without approval |
 

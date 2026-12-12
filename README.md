@@ -11,7 +11,7 @@ npm start          # serves at http://localhost:4173 (zero-dep Node server)
 …or open `index.html` directly in a browser, or host the folder statically (works on GitHub Pages).
 
 ```bash
-npm test           # run the 497-test suite (Vitest + jsdom)
+npm test           # run the 508-test suite (Vitest + jsdom)
 npm run test:watch
 ```
 
@@ -40,6 +40,7 @@ npm run test:watch
 | **Important Dates/Calendar** | Sidebar page embedding the full month calendar (replaces the standalone Calendar item) with your own custom important dates (add/edit/delete, shown on the calendar, dashboard and agenda), plus upcoming deadlines, tests & quizzes, activities and school breaks. Assignments you schedule on the Assignment board show up on their work day (✏️) in the calendar, My day and the agenda — with an optional start time that places them in the day's hour grid — and repeating assignments show their full repeat schedule (🔁 every week/day/month) on every future date |
 | **Planning views** | Daily (hour-by-hour grid with timed sessions, drag to reschedule, 🏫 class-schedule chips with live “now” highlight, ⚖ Balance workload), Monthly calendar (overdue vs. deadline highlighting, events + break shading in cells, day dialog), Agenda (chronological groups incl. events, overdue & undated) — all synchronized through a single store |
 | **Smart scheduling** | ⚖ Balance workload: moves study sessions off overloaded days to the lightest feasible day (before the due date, skipping breaks) with an approve/reject dialog; ⚖ Smart reschedule: relocates overdue work and missed sessions to realistic new days; both never change anything without your approval |
+| **Conflict fixing** | Overlapping days show a **Fix with Velocity** button: the AI rearranges the day's movable study sessions and timed tasks into a chronological order with short breaks between blocks, always working around fixed classes and events. Every AI plan is validated locally before you see it, shown as a before/after diff, applied only on your approval, and reversible with one tap (an offline built-in packer takes over whenever Velocity is unreachable) |
 | **Activities & events** | Dedicated events view for extracurriculars: icon, time range, location, category, notes; upcoming 30 days grouped by date with collapsible history; events appear alongside tasks in the calendar but behave differently (no completion, no priority) |
 | **Recurring events** | Events can repeat daily / weekdays / weekly / biweekly / monthly (with interval) — shown with a 🔁 badge, expanded automatically across the calendar, daily planner, agenda and dashboard |
 | **Weekly academic review** | One-click 📋 Weekly review on the dashboard: overdue work, deadlines and tests ahead, per-day workload bars vs. your limit, activities, and completed-this-week summary |

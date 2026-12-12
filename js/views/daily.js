@@ -50,6 +50,7 @@
         <strong style="color:var(--red)"><span data-icon="triangle-alert" data-size="13"></span> ${conflicts.length} scheduling conflict${conflicts.length > 1 ? 's' : ''}</strong>
         <div class="muted small" style="margin-top:4px">${conflicts.slice(0, 4).map(c =>
           `${H(c.a.label)} (${H(Utils.fmtTime(Utils.hhmm(c.a.start)))}–${H(Utils.fmtTime(Utils.hhmm(c.a.end)))}) overlaps ${H(c.b.label)} (${H(Utils.fmtTime(Utils.hhmm(c.b.start)))}–${H(Utils.fmtTime(Utils.hhmm(c.b.end)))})`).join('<br>')}</div>
+        <button class="btn btn-sm btn-primary" id="dFixConflicts" style="margin-top:8px"><span data-icon="sparkles" data-size="14"></span> Fix with Velocity</button>
       </div>` : ''}
       ${Planner.breakOn(state, currentDate) ? `<div class="card" style="padding:10px 18px;margin-bottom:14px;border-left:4px solid var(--purple)">
         <strong><span data-icon="palmtree" data-size="13"></span> ${H(Planner.breakOn(state, currentDate).name)}</strong> <span class="muted small">— school break; planners skip this day when balancing workload.</span>
@@ -118,6 +119,47 @@
         noneTitle: 'Workload looks good',
         noneMsg: 'No day is over your workload limit — nothing needs moving.',
         appliedTitle: 'Workload rebalanced'
+      });
+    });
+
+    const fixBtn = host.querySelector('#dFixConflicts');
+    if (fixBtn) fixBtn.addEventListener('click', async () => {
+      const body = document.createElement('div');
+      body.innerHTML = '<p class="muted small" style="margin-top:0"><span data-icon="sparkles" data-size="14"></span> Asking Velocity for a calmer schedule\u2026</p>';
+      UI.openModal({ title: 'Fix today\u2019s schedule', body, buttons: [{ label: 'Cancel', onClick: () => UI.closeModal() }] });
+      const res = await ConflictFix.propose(Store.get(), currentDate);
+      if (!document.body.contains(body)) return; /* modal was closed while waiting */
+      if (res.source === 'none') { UI.closeModal(); UI.toast('info', 'No conflicts', 'Nothing overlaps right now.'); return; }
+      const moved = res.plan.filter(p => p.newStart !== p.oldStart);
+      const kept = res.plan.filter(p => p.newStart === p.oldStart);
+      const row = p => `<div class="settings-row"><div><div class="s-label">${H(p.title)}</div><div class="s-desc">` +
+        (p.newStart !== p.oldStart
+          ? `<s>${H(Utils.fmtTime(Utils.hhmm(p.oldStart)))}</s> \u2192 <strong>${H(Utils.fmtTime(Utils.hhmm(p.newStart)))}</strong> \u00b7 ${H(Utils.fmtDuration(p.dur))}`
+          : `${H(Utils.fmtTime(Utils.hhmm(p.newStart)))} \u00b7 ${H(Utils.fmtDuration(p.dur))} \u00b7 stays where it is`)
+      + '</div></div></div>';
+      body.innerHTML = `
+        <p class="muted small" style="margin-top:0">${res.source === 'ai'
+          ? 'Velocity rearranged the overlapping work into a chronological order with short breaks between blocks. Your classes and events are never moved.'
+          : (H(res.note || 'This plan came from the built-in fixer.'))}
+        </p>
+        ${moved.length ? moved.map(row).join('') : '<p class="muted small">Nothing needs to move \u2014 the overlaps resolve by keeping everything where it is.</p>'}
+        ${kept.length ? `<div class="muted small" style="margin-top:6px">Unchanged: ${kept.map(p => H(p.title)).join(', ')}</div>` : ''}`;
+      UI.openModal({
+        title: 'Fix today\u2019s schedule', body,
+        buttons: [
+          { label: 'Cancel', onClick: () => UI.closeModal() },
+          { label: moved.length ? `Apply ${moved.length} move${moved.length > 1 ? 's' : ''}` : 'Close', class: 'btn-primary', onClick: () => {
+              UI.closeModal();
+              if (!moved.length) return;
+              const undo = ConflictFix.applyPlan(res.plan, currentDate);
+              UI.toast('success', 'Schedule fixed', undo.length + ' item(s) rearranged with breaks in between. Tap here to undo.', () => {
+                ConflictFix.undoPlan(undo, currentDate);
+                UI.toast('info', 'Undone', 'The previous times were restored.');
+                render(host);
+              });
+              render(host);
+            } }
+        ]
       });
     });
 

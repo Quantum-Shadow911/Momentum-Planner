@@ -53,6 +53,7 @@ export async function bootApp() {
   await import('../../js/nownext.js');
   await import('../../js/carryover.js');
   await import('../../js/timeline.js');
+  await import('../../js/conflictfix.js');
   await import('../../js/ui.js');
   await import('../../js/assistant.js');
   await import('../../js/voice.js');
@@ -73,7 +74,7 @@ export async function bootApp() {
   await import('../../js/views/settings.js');
   /* Keep tests offline and deterministic: the AI helper must never hit the network. */
   if (dom.window.Assistant) dom.window.Assistant.raw = () => Promise.reject(new Error('offline (test)'));
-  for (const k of ['Icon', 'Utils', 'H', 'Storage', 'AttStore', 'Store', 'Priority', 'Planner', 'AI', 'Timer', 'Charts', 'Reminders', 'UI', 'Assistant', 'Voice', 'Views', 'Music', 'Practice', 'PracticeUI', 'CryptoUtil', 'NowNext', 'Carryover', 'Timeline']) {
+  for (const k of ['Icon', 'Utils', 'H', 'Storage', 'AttStore', 'Store', 'Priority', 'Planner', 'AI', 'Timer', 'Charts', 'Reminders', 'UI', 'Assistant', 'Voice', 'Views', 'Music', 'Practice', 'PracticeUI', 'CryptoUtil', 'NowNext', 'Carryover', 'Timeline', 'ConflictFix']) {
     globalThis[k] = dom.window[k];
   }
   await import('../../js/app.js');

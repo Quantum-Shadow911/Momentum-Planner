@@ -1,4 +1,4 @@
-/* v2.22.1 — release corrections and final polish.
+/* v2.23.0 — release corrections and final polish.
    Version consistency (app + electron + workflows), WCAG AA contrast for every
    accent × theme combination, brand master-source consistency, focus-visible
    coverage, non-color status cues, deployment gating, and desktop-app
@@ -22,7 +22,7 @@ const buildWf = readFileSync(new URL('../.github/workflows/build-app.yml', impor
 const icons = await import('../js/icons.js');
 const Icon = icons.default || icons;
 
-const V = '2.22.1';
+const V = '2.23.0';
 
 function ratio(a, b) {
   const lum = (hex) => {
@@ -36,7 +36,7 @@ function ratio(a, b) {
   return (l1 + 0.05) / (l2 + 0.05);
 }
 
-describe('v2.22.1 version consistency', () => {
+describe('v2.23.0 version consistency', () => {
   it('app, electron and lockfile share the release version', () => {
     expect(pkg.version).toBe(V);
     expect(epkg.version).toBe(V);
@@ -74,7 +74,7 @@ describe('v2.22.1 version consistency', () => {
   });
 });
 
-describe('v2.22.1 deployment safety', () => {
+describe('v2.23.0 deployment safety', () => {
   it('Pages deployment is gated on a passing test job', () => {
     expect(pagesWf).toContain('  test:');
     expect(pagesWf).toContain('needs: test');
@@ -100,7 +100,7 @@ describe('v2.22.1 deployment safety', () => {
   });
 });
 
-describe('v2.22.1 desktop app behavior', () => {
+describe('v2.23.0 desktop app behavior', () => {
   it('documents the internet requirement explicitly', () => {
     expect(mainJs).toContain('INTERNET REQUIREMENT');
     expect(mainJs).toContain('needs an internet connection');
@@ -126,7 +126,7 @@ describe('v2.22.1 desktop app behavior', () => {
   });
 });
 
-describe('v2.22.1 brand master source', () => {
+describe('v2.23.0 brand master source', () => {
   const BOLT = 'M27.5 8 15 27h7.6L20 40l13-19.2h-7.7L30.2 8Z';
 
   it('assets/brand.svg, the icon mark and the favicon share one bolt path', () => {
@@ -142,7 +142,7 @@ describe('v2.22.1 brand master source', () => {
   });
 });
 
-describe('v2.22.1 accessibility', () => {
+describe('v2.23.0 accessibility', () => {
   it('every accent in light theme keeps white button text at WCAG AA', () => {
     const accents = {
       indigo: '#5a5ee8', turquoise: '#0f766e', violet: '#7c3aed',
@@ -188,7 +188,7 @@ describe('v2.22.1 accessibility', () => {
   });
 });
 
-describe('v2.22.1 documentation accuracy', () => {
+describe('v2.23.0 documentation accuracy', () => {
   it('README no longer claims nothing is ever sent anywhere', () => {
     expect(readme).not.toContain('nothing is sent anywhere');
   });

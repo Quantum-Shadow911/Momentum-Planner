@@ -11,7 +11,7 @@ npm start          # serves at http://localhost:4173 (zero-dep Node server)
 …or open `index.html` directly in a browser, or host the folder statically (works on GitHub Pages).
 
 ```bash
-npm test           # run the 474-test suite (Vitest + jsdom)
+npm test           # run the 497-test suite (Vitest + jsdom)
 npm run test:watch
 ```
 
@@ -46,7 +46,7 @@ npm run test:watch
 | **Streak tracking** | A 🔥 streak chip on the dashboard counts the days in a row you finished a task or a planned study session — visible motivation to keep momentum going; the chip disappears when the streak breaks |
 | **Conflict detection** | The daily planner warns when timed events, study sessions or timed tasks overlap |
 | **Storage meter** | Settings shows how much of the ~5 MB browser storage is in use and counts attachments, warning near the limit |
-| **Real Mac app (.app)** | A genuine macOS application is built automatically by GitHub Actions (Electron, universal Apple Silicon + Intel) and published to [Releases](../../releases) as a .dmg/.zip. Drag to Applications; first open needs a one-time right-click → Open (unsigned free app). The app loads the live planner, so content updates itself automatically |
+| **Real Mac app (.app)** | A genuine macOS application is built automatically by GitHub Actions (Electron, universal Apple Silicon + Intel) and published to [Releases](../../releases) as a .dmg/.zip. Drag to Applications; first open needs a one-time right-click → Open (unsigned free app). The app loads the live planner from the web, so content updates itself automatically — it needs an internet connection, and shows a local "Momentum needs internet" page when it can't connect. Windows gets an .exe installer in the same releases |
 | **Installable app (PWA)** | Install Momentum from the live site with its own icon and window: Mac Safari → Share → **Add to Dock**; Chrome/Edge → install icon in the address bar; iPhone/iPad → Share → **Add to Home Screen**. Works offline once installed (service worker with network-first updates). Instructions are also in Settings → Install as an app |
 | **Login / accounts** | Built-in per-person accounts (no third-party logins): sign up with a name, username and password (min 8 characters; email optional — collected only for password recovery and never sent anywhere), then sign in with your username **or** email + password. New accounts start completely fresh (no sample data — only the owner account keeps the built-in class schedule; sample data removed from other accounts on login, and "Load sample data" in the Danger zone keeps samples if you want them). Profiles created in earlier versions get a one-time "Finish setting up your account" prompt to pick a username + email (they can still sign in with their display name until then). Each account has fully separate data, and a 🔒 Lock button / Settings → Account details & change password controls access. Accounts can be deleted in Settings → Danger zone → Delete account (requires typing the name). Passwords are verified with standard Web Crypto PBKDF2-SHA256 (150,000 iterations, unique salt per profile); older profiles are upgraded to it automatically on their next sign-in. Note: profiles are local to this browser — they are not online accounts, there's no server, no cross-device sync; it's a lock, not bank-grade security |
 | **Save health** | Boot-time storage probe: a red banner explains how to fix blocked storage (private mode / cookies), a file:// banner points to the live site, and a "Saved HH:MM" indicator in the sidebar proves saving works |
@@ -93,4 +93,10 @@ js/app.js             app navigation, global search, and startup
 tests/                Vitest + jsdom unit and app smoke tests
 ```
 
-All data stays on your device — nothing is sent anywhere.
+Where your data lives: every planner item (tasks, classes, notes, study sessions,
+accounts, settings) is stored only in your browser's localStorage on this device —
+there is no Momentum server and no sync. The only data that ever leaves the device
+is what Velocity's AI features explicitly send to the configured external AI
+provider to answer a request (open-ended chat text, task and class details needed
+to answer, document text, screenshots and voice transcripts — see **AI privacy
+controls** above, with optional always-ask confirmations).

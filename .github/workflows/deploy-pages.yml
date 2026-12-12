@@ -16,7 +16,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Gate: the full test suite must pass before anything is published.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # jsdom 31 requires ^22.22.2 || ^24.15.0 || >=26 (see package.json engines)
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
   deploy:
+    needs: test
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -30,6 +44,8 @@ jobs:
         with:
           enablement: true
 
+      # Only the curated production files are published. Tests, Electron,
+      # API server code, workflows and everything else stay out of the site.
       - name: Stage production files
         run: |
           mkdir -p _site

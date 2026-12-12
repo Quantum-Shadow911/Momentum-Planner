@@ -73,7 +73,7 @@
         <label class="sr-only" for="dashQuickTitle">Add a task — school, home, clubs, anything you want to remember. Try “math test friday !!”</label>
         <input class="input" id="dashQuickTitle" placeholder="Add a task — try “math test friday !!”" maxlength="300">
         <label class="sr-only" for="dashQuickDate">Due date</label>
-        <input class="input" id="dashQuickDate" type="date" value="${today}" aria-label="Due date" title="Optional due date — clear it if this task has no deadline">
+        <input class="input" id="dashQuickDate" type="date" aria-label="Due date" title="Optional due date — leave empty for a task with no deadline">
         <button class="btn btn-primary" id="dashQuickBtn"><span data-icon="plus" data-size="15"></span> Add</button>
         <button class="icon-btn" id="dashDescribe" aria-label="Help me plan — describe it and get help turning it into steps" title="Help me plan — describe it and get help turning it into steps"><span data-icon="sparkles" data-size="16"></span></button>
       </section>
@@ -82,20 +82,11 @@
       <div id="nownextCard" aria-live="polite"></div>
 
       <div class="grid grid-4 dashboard-stats">
-        <div class="stat"><span class="stat-label">Today</span><span class="stat-value tone-amber">${todays.length}</span><span class="stat-sub">${todays.filter(t => t.status === 'completed').length} of ${todays.length} done${todays.length ? ' (' + Math.round(todays.filter(t => t.status === 'completed').length / todays.length * 100) + '%)' : ''}</span></div>
-        <div class="stat"><span class="stat-label">Coming up</span><span class="stat-value tone-accent">${sch.dueSoon}</span><span class="stat-sub">tasks due this week</span></div>
-        <div class="stat"><span class="stat-label">Cards to review</span><span class="stat-value tone-accent">${reviewDue}</span><span class="stat-sub">${reviewDue ? 'ready in Study Studio' : 'you’re all caught up'}</span></div>
-        <div class="stat"><span class="stat-label">Overdue</span><span class="stat-value ${st.overdue ? 'tone-red' : 'tone-green'}">${st.overdue}</span><span class="stat-sub">${st.overdue ? 'you can reschedule these' : 'nothing overdue'}</span></div>
+        <div class="stat"><span class="stat-label">Today</span><span class="stat-value tone-amber">${todays.length}</span><span class="stat-sub">${todays.filter(t => t.status === 'completed').length} done${todays.length ? ' · ' + Math.round(todays.filter(t => t.status === 'completed').length / todays.length * 100) + '%' : ''}</span></div>
+        <div class="stat"><span class="stat-label">Coming up</span><span class="stat-value tone-accent">${sch.dueSoon}</span><span class="stat-sub">due this week</span></div>
+        <div class="stat"><span class="stat-label">Cards to review</span><span class="stat-value tone-accent">${reviewDue}</span><span class="stat-sub">${reviewDue ? 'in Study Studio' : 'all caught up'}</span></div>
+        <div class="stat"><span class="stat-label">Overdue</span><span class="stat-value ${st.overdue ? 'tone-red' : 'tone-green'}">${st.overdue}</span><span class="stat-sub">${st.overdue ? 'reschedule when ready' : 'nothing overdue'}</span></div>
       </div>
-
-      <section class="card dashboard-day-summary" aria-labelledby="daySummaryTitle">
-        <div class="dashboard-summary-icon" aria-hidden="true"><span data-icon="sparkles" data-size="18"></span></div>
-        <div class="dashboard-summary-copy">
-          <div class="eyebrow" id="daySummaryTitle">Your day at a glance</div>
-          <p>${H(aiDay.summary)}</p>
-        </div>
-        <button class="btn btn-primary" id="dashBriefing" type="button"><span data-icon="bot" data-size="15"></span> Today’s game plan</button>
-      </section>
 
       ${streak > 0 ? `<div class="streak-chip" title="Days in a row with finished work"><span data-icon="flame" data-size="14"></span> ${streak}-day streak — keep it going!</div>` : ''}
 
@@ -122,6 +113,14 @@
           </div>
         </div>
         <div class="dash-side stack">
+          <section class="card dashboard-day-summary" aria-labelledby="daySummaryTitle">
+            <div class="dashboard-summary-icon" aria-hidden="true"><span data-icon="sparkles" data-size="18"></span></div>
+            <div class="dashboard-summary-copy">
+              <div class="eyebrow" id="daySummaryTitle">Your day at a glance</div>
+              <p>${H(aiDay.summary)}</p>
+            </div>
+            <button class="btn btn-primary" id="dashBriefing" type="button"><span data-icon="bot" data-size="15"></span> Today’s game plan</button>
+          </section>
           <div class="card" id="dashWeekCard">
             <div class="card-title"><span id="dashWnTitle"><span data-icon="bar-chart-3" data-size="15"></span> Week in numbers</span><button class="link-btn" id="dashReview">Weekly check-in</button></div>
             <div id="dashWeekNumbers"></div>
@@ -131,7 +130,7 @@
             <div id="dashTimelineInline"></div>
           </div>
           <div class="card">
-            <div class="card-title"><span><span data-icon="bar-chart-3" data-size="15"></span>Homework load — next 7 days</span><button class="link-btn" id="dashPlanWeek">Plan my whole week</button></div>
+            <div class="card-title"><span><span data-icon="layers" data-size="15"></span>Homework load — next 7 days</span><button class="link-btn" id="dashPlanWeek">Plan my whole week</button></div>
             <div id="dashWorkload"></div>
           </div>
           <div class="card">
@@ -174,8 +173,8 @@
       UI.toast('success', 'Task added' + (parsed.priority === 'high' ? ' ⭐' : ''), saved.title + (saved.dueDate ? ` · due ${Utils.fmtDateSmart(saved.dueDate)}` : ' · unscheduled'));
       const nextTitle = host.querySelector('#dashQuickTitle');
       if (nextTitle) { nextTitle.value = ''; nextTitle.focus(); }
-      const nextDate = host.querySelector('#dashQuickDate');
-      if (nextDate && !nextDate.value) nextDate.value = today;
+      /* the due-date field stays blank by default — an empty date means an
+         unscheduled task, and only parsed text dates auto-fill it */
     };
     host.querySelector('#dashQuickBtn').addEventListener('click', doQuick);
     qi.addEventListener('keydown', e => { if (e.key === 'Enter') doQuick(); });

@@ -1,11 +1,33 @@
-/* Momentum — real macOS/Windows desktop app shell.
-   Loads the live planner so the app content updates itself automatically,
-   exactly like a normal desktop application that updates in the background. */
-const { app, BrowserWindow, shell, dialog } = require('electron');
+/* Momentum — macOS/Windows desktop app shell.
+
+   INTERNET REQUIREMENT (explicit): this desktop app is a shell around the
+   live, hosted planner at LIVE below. It needs an internet connection to
+   load the planner; that is how its content stays current without
+   reinstalling. When the planner cannot be reached, the app shows the
+   bundled local offline.html page with a "Try again" link. Planner data
+   itself lives in the app's localStorage profile on this computer.
+
+   Security configuration is intentionally restrictive:
+   - contextIsolation + sandbox on, nodeIntegration off
+   - in-window navigation is limited to the hosted planner origin
+   - window.open is blocked; http(s) links open in the system browser */
+const { app, BrowserWindow, shell } = require('electron');
 
 const LIVE = 'https://quantum-shadow911.github.io/Momentum-Planner/';
 
 let win = null;
+let showingOffline = false;
+
+function showOffline() {
+  if (showingOffline) return;
+  showingOffline = true;
+  win.loadFile('offline.html').catch(() => {});
+}
+
+function goLive() {
+  showingOffline = false;
+  win.loadURL(LIVE).catch(showOffline);
+}
 
 function createWindow() {
   win = new BrowserWindow({
@@ -18,29 +40,38 @@ function createWindow() {
     show: false,
     webPreferences: {
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      sandbox: true
     }
   });
 
+  // Only let the hosted planner load inside the window.
+  win.webContents.on('will-navigate', (event, url) => {
+    if (url === LIVE || url.startsWith(LIVE)) {
+      if (showingOffline) {
+        // The offline page's "Try again" link points at the planner.
+        event.preventDefault();
+        goLive();
+      }
+      return;
+    }
+    event.preventDefault();
+  });
+
+  // Pop-ups never open inside the app; real http(s) links go to the browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url);
     return { action: 'deny' };
+  });
+
+  // Main-frame failures (offline, DNS, reset) fall back to the local page.
+  win.webContents.on('did-fail-load', (_e, _code, _desc, _url, isMainFrame) => {
+    if (isMainFrame) showOffline();
   });
 
   win.once('ready-to-show', () => win.show());
 
-  win.loadURL(LIVE).catch(() => {
-    dialog.showMessageBox(win, {
-      type: 'info',
-      title: 'Momentum needs internet',
-      message: 'Momentum could not reach the internet.',
-      detail: 'Connect to Wi-Fi and click Retry. Your data is safe and saved in the app.',
-      buttons: ['Retry', 'Quit']
-    }).then(({ response }) => {
-      if (response === 0) win.loadURL(LIVE).catch(() => {});
-      else app.quit();
-    });
-  });
+  goLive();
 }
 
 app.whenReady().then(() => {

@@ -1,2 +1,21 @@
 node_modules/
 .DS_Store
+
+# environment / secrets
+.env
+.env.*
+!.env.example
+
+# build + deployment output
+_site/
+electron/dist/
+
+# test + tooling output
+coverage/
+.nyc_output/
+vite-report/
+
+# temporary files
+*.log
+*.tmp
+tmp/

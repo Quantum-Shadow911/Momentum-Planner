@@ -116,8 +116,11 @@ describe('v2.21.0 design-token layer (CSS)', () => {
     expect(css.match(/:root\s*\{/g).length).toBeLessThanOrEqual(2);
     expect(css.match(/html\[data-theme="light"\]\s*\{/g).length).toBe(1);
     expect(css.match(/html\[data-theme="dark"\]\s*\{/g).length).toBe(1);
+    // Anchor at line start so scoped refinements like `.dashboard-stats .stat`
+    // (intentional contextual sizing) are allowed, while a second standalone
+    // `.stat { }` component definition still fails.
     for (const sel of ['\\.btn-sm\\s*\\{', '\\.page-head\\s*\\{', '\\.stat\\s*\\{', '\\.settings-row\\s*\\{']) {
-      expect((css.match(new RegExp(sel, 'g')) || []).length).toBe(1);
+      expect((css.match(new RegExp('^' + sel, 'gm')) || []).length).toBe(1);
     }
   });
 

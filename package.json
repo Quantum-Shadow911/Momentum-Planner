@@ -1,9 +1,12 @@
 {
   "name": "momentum-planner",
-  "version": "2.22.0",
+  "version": "2.22.1",
   "description": "Momentum — a friendly, study-first planner for middle school students.",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",

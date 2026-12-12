@@ -1,10 +1,13 @@
 name: Build Mac & Windows apps
-# Retriggered for v2.22.0 desktop build (macOS runner capacity)
+# Desktop builds — triggered by electron/ or workflow changes, or manually.
+# Installs with npm ci from the committed electron/package-lock.json so builds
+# are reproducible, and publishes artifacts whose names are set explicitly in
+# electron/package.json (artifactName) so they always match these notes.
 
 on:
   push:
     branches: [vibe/productivity-planner-3356e7]
-    paths: ['electron/**', '.github/workflows/build-app.yml']
+    paths: ['electron/**', 'icons/**', '.github/workflows/build-app.yml']
   workflow_dispatch:
 
 permissions:
@@ -18,11 +21,11 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install build dependencies
         working-directory: electron
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Build Momentum.app (universal)
         working-directory: electron
@@ -31,42 +34,34 @@ jobs:
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: app-v2.22.0
-          name: Momentum (v2.22.0) — Mac & Windows
+          tag_name: app-v2.22.1
+          name: Momentum (v2.22.1) — Mac & Windows
           body: |
-            **Momentum as a real desktop application — Mac (.app/.dmg) and Windows (.exe installer).**
+            **Momentum as a real desktop application — Mac (.dmg/.zip) and Windows (.exe installer).**
 
             ## Mac install
-            1. Download **Momentum-2.22.0-universal.dmg** (or the .zip)
+            1. Download **Momentum-2.22.1-universal.dmg** (or the .zip)
             2. Open the downloaded file
             3. Drag **Momentum** into your **Applications** folder
             4. Open Momentum from Applications
+            5. First open (one time only): because the app is unsigned and free, macOS shows a warning — right-click the app → **Open** → **Open** again, or use System Settings → Privacy & Security → **Open Anyway**
 
             ## Windows install
-            1. Download **Momentum-Setup-2.22.0.exe**
+            1. Download **Momentum-Setup-2.22.1.exe**
             2. Run it (if Windows SmartScreen shows "Windows protected your PC", click **More info** → **Run anyway** — the app is unsigned because it is free and open-source)
             3. Choose a folder and finish the installer — Momentum appears in your Start menu and desktop
 
-            ## First open on Mac (one time only)
-            1. Download **Momentum-universal.dmg** (or the .zip)
-            2. Open the downloaded file
-            3. Drag **Momentum** into your **Applications** folder
-            4. Open Momentum from Applications
-
-            ## First open (one time only)
-            Because the app is free and not sold on the Mac App Store, macOS shows a
-            one-time warning. To open it:
-            - **Right-click** the Momentum app → click **Open** → click **Open** again, **or**
-            - System Settings → Privacy & Security → scroll down → **Open Anyway**
-
-            ## Updates (Mac & Windows)
-            The app loads the planner live, so its content updates itself automatically —
-            no reinstalling. Your data is stored inside the app's own profile on this Mac.
+            ## Internet requirement
+            The desktop app loads the live planner from the web so its content
+            updates itself automatically — no reinstalling. **It needs an
+            internet connection to load the planner**; if it cannot connect it
+            shows a local "Momentum needs internet" page. Your data is stored
+            inside the app's own profile on your computer.
 
             ## Notes
-            - Universal build: works on both Apple Silicon (M1/M2/M3/M4) and Intel Macs
-            - The app is unsigned (no Apple Developer account), so macOS shows the
-              one-time warning above — this is normal for free open-source apps
+            - Mac build is universal: works on both Apple Silicon (M1–M4) and Intel Macs
+            - Windows build is 64-bit
+            - The apps are unsigned, so macOS/Windows show a one-time warning — normal for free open-source apps
           files: |
             electron/dist/*.zip
             electron/dist/*.dmg
@@ -81,11 +76,11 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install build dependencies
         working-directory: electron
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
 
       - name: Build Momentum installer (Windows)
         working-directory: electron
@@ -94,26 +89,29 @@ jobs:
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: app-v2.22.0
-          name: Momentum (v2.22.0) — Mac & Windows
+          tag_name: app-v2.22.1
+          name: Momentum (v2.22.1) — Mac & Windows
           body: |
-            **Momentum as a real desktop application — Mac (.app/.dmg) and Windows (.exe installer).**
+            **Momentum as a real desktop application — Mac (.dmg/.zip) and Windows (.exe installer).**
 
             ## Mac install
-            1. Download **Momentum-2.22.0-universal.dmg** (or the .zip)
+            1. Download **Momentum-2.22.1-universal.dmg** (or the .zip)
             2. Open the downloaded file
             3. Drag **Momentum** into your **Applications** folder
             4. Open Momentum from Applications
-            5. First open (one time only): if macOS shows a warning, right-click the app → **Open** → **Open** again, or use System Settings → Privacy & Security → **Open Anyway**
+            5. First open (one time only): because the app is unsigned and free, macOS shows a warning — right-click the app → **Open** → **Open** again, or use System Settings → Privacy & Security → **Open Anyway**
 
             ## Windows install
-            1. Download **Momentum-Setup-2.22.0.exe**
+            1. Download **Momentum-Setup-2.22.1.exe**
             2. Run it (if Windows SmartScreen shows "Windows protected your PC", click **More info** → **Run anyway** — the app is unsigned because it is free and open-source)
             3. Choose a folder and finish the installer — Momentum appears in your Start menu and desktop
 
-            ## Updates
-            The app loads the planner live, so its content updates itself automatically —
-            no reinstalling. Your data is stored inside the app's own profile on this computer.
+            ## Internet requirement
+            The desktop app loads the live planner from the web so its content
+            updates itself automatically — no reinstalling. **It needs an
+            internet connection to load the planner**; if it cannot connect it
+            shows a local "Momentum needs internet" page. Your data is stored
+            inside the app's own profile on your computer.
 
             ## Notes
             - Mac build is universal: works on both Apple Silicon (M1–M4) and Intel Macs

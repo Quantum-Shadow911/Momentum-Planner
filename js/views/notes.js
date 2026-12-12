@@ -89,9 +89,9 @@
     }
     const canAsk = global.Assistant && Assistant.raw;
     const spinner = document.createElement('div');
-    spinner.innerHTML = '<p class="muted small" style="margin:0 0 8px">\u23f3 ' + (canAsk ? 'Reading your writing\u2026' : 'Checking your writing\u2026') + '</p>';
+    spinner.innerHTML = '<p class="muted small" style="margin:0 0 8px"><span data-icon="hourglass" data-size="12"></span> ' + (canAsk ? 'Reading your writing\u2026' : 'Checking your writing\u2026') + '</p>';
     UI.openModal({
-      title: '\u2728 Writing coach' + (title ? ' \u2014 ' + H(title) : ''),
+      title: 'Writing coach' + (title ? ' \u2014 ' + H(title) : ''),
       body: spinner,
       buttons: [{ label: 'Cancel', class: 'btn-ghost', onClick: () => UI.closeModal() }]
     });
@@ -109,12 +109,12 @@
         <span class="badge" style="background:var(--accent-soft);color:var(--accent);font-size:15px;padding:4px 12px">${H(grade.score || 'Graded')}${grade.offline ? ' \u00b7 offline check' : ''}</span>
         <span class="muted small">${wordCount(clean)} words</span>
       </div>
-      <div class="detail-section"><h4>\u2705 Glows \u2014 what you did well</h4><ul style="margin:0;padding-left:18px;color:var(--text-2);line-height:1.6">${li(grade.glows)}</ul></div>
-      <div class="detail-section"><h4>\ud83c\udf31 Grows \u2014 what to improve</h4><ul style="margin:0;padding-left:18px;color:var(--text-2);line-height:1.6">${li(grade.grows.length ? grade.grows : ['Keep writing \u2014 the more you draft, the more specific the feedback gets.'])}</ul></div>
+      <div class="detail-section"><h4><span data-icon="circle-check" data-size="13"></span> Glows \u2014 what you did well</h4><ul style="margin:0;padding-left:18px;color:var(--text-2);line-height:1.6">${li(grade.glows)}</ul></div>
+      <div class="detail-section"><h4><span data-icon="sprout" data-size="13"></span> Grows \u2014 what to improve</h4><ul style="margin:0;padding-left:18px;color:var(--text-2);line-height:1.6">${li(grade.grows.length ? grade.grows : ['Keep writing \u2014 the more you draft, the more specific the feedback gets.'])}</ul></div>
       ${grade.offline ? '<p class="muted small" style="margin:0">The AI isn\u2019t reachable right now, so this is the built-in writing check. Try again later for fuller coaching.</p>' : ''}
-      ${history.length ? `<div class="detail-section"><h4>\ud83d\udcc8 Previous check-ins</h4>${history.map(g => `<div class="muted small" style="margin:3px 0">${H(new Date(g.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' }))} \u00b7 ${H(g.score || 'checked')} \u00b7 ${g.words} words</div>`).join('')}</div>` : '<p class="muted small" style="margin:8px 0 0">This is your first check-in for this doc \u2014 grade it again as you revise and watch the glows grow.</p>'}`;
+      ${history.length ? `<div class="detail-section"><h4><span data-icon="trending-up" data-size="13"></span> Previous check-ins</h4>${history.map(g => `<div class="muted small" style="margin:3px 0">${H(new Date(g.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' }))} \u00b7 ${H(g.score || 'checked')} \u00b7 ${g.words} words</div>`).join('')}</div>` : '<p class="muted small" style="margin:8px 0 0">This is your first check-in for this doc \u2014 grade it again as you revise and watch the glows grow.</p>'}`;
     UI.openModal({
-      title: '\u2728 Writing coach' + (title ? ' \u2014 ' + H(title) : ''),
+      title: 'Writing coach' + (title ? ' \u2014 ' + H(title) : ''),
       large: true,
       body: result,
       buttons: [{ label: 'Close', class: 'btn-primary', onClick: () => UI.closeModal() }]
@@ -150,16 +150,16 @@
         <select class="select tsel" id="docFontSize" title="Font size" aria-label="Font size">
           <option value="2">Small</option><option value="3" selected>Normal</option><option value="5">Large</option><option value="6">Huge</option>
         </select>
-        <label class="tbtn tcolor" title="Text color">\ud83c\udfa8<input type="color" id="docColor" value="#1e293b"></label>
-        <label class="tbtn tcolor" title="Highlight">\ud83d\udd8d\ufe0f<input type="color" id="docHilite" value="#fef08a"></label>
-        <button type="button" class="tbtn" data-cmd="insertUnorderedList" title="Bullet list">\u2022\u2009\u2630</button>
+        <label class="tbtn tcolor" title="Text color"><span data-icon="palette" data-size="14"></span><input type="color" id="docColor" value="#1e293b"></label>
+        <label class="tbtn tcolor" title="Highlight"><span data-icon="highlighter" data-size="14"></span><input type="color" id="docHilite" value="#fef08a"></label>
+        <button type="button" class="tbtn" data-cmd="insertUnorderedList" title="Bullet list"><span data-icon="list" data-size="14"></span></button>
         <button type="button" class="tbtn" data-cmd="insertOrderedList" title="Numbered list">1.</button>
-        <button type="button" class="tbtn" id="docGrade" title="AI writing coach: glows & grows">\u2728 Grade</button>
-        <button type="button" class="tbtn" id="docLink" title="Insert a link">\ud83d\udd17 Link</button>
-        <button type="button" class="tbtn" id="docPageBreak" title="Insert a page break">\ud83d\udcc4 Page break</button>
-        <button type="button" class="tbtn" data-cmd="removeFormat" title="Clear formatting">\u2715\u1d3d</button>
-        <button type="button" class="tbtn" data-cmd="undo" title="Undo">\u21b6</button>
-        <button type="button" class="tbtn" data-cmd="redo" title="Redo">\u21b7</button>
+        <button type="button" class="tbtn" id="docGrade" title="AI writing coach: glows & grows"><span data-icon="sparkles" data-size="14"></span> Grade</button>
+        <button type="button" class="tbtn" id="docLink" title="Insert a link"><span data-icon="link" data-size="14"></span> Link</button>
+        <button type="button" class="tbtn" id="docPageBreak" title="Insert a page break"><span data-icon="file-text" data-size="14"></span> Page break</button>
+        <button type="button" class="tbtn" data-cmd="removeFormat" title="Clear formatting"><span data-icon="eraser" data-size="14"></span></button>
+        <button type="button" class="tbtn" data-cmd="undo" title="Undo"><span data-icon="rotate-ccw" data-size="14"></span></button>
+        <button type="button" class="tbtn" data-cmd="redo" title="Redo"><span data-icon="rotate-cw" data-size="14"></span></button>
       </div>
       <div class="doc-editor input" id="docBody" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Document text" style="line-height:1.6">${bodyToHtml(base.body)}</div>
       <div class="row-wrap" style="margin-top:10px;align-items:center">
@@ -171,7 +171,7 @@
         </div>
       </div>
       <div class="row-wrap" style="margin-top:8px">
-        <label class="check-row" style="margin:0"><input type="checkbox" id="docPinned" ${pinned ? 'checked' : ''}> <span>\ud83d\udccc Pin to top</span></label>
+        <label class="check-row" style="margin:0"><input type="checkbox" id="docPinned" ${pinned ? 'checked' : ''}> <span><span data-icon="pin" data-size="12"></span> Pin to top</span></label>
         ${state.classes.length ? `<select class="select" id="docClass" style="width:auto;max-width:220px"><option value="">No subject</option>${state.classes.map(c => `<option value="${H(c.id)}" ${c.id === classId ? 'selected' : ''}>${H(c.icon)} ${H(c.name)}</option>`).join('')}</select>` : ''}
       </div>
       <div class="form-error" id="docError"></div>`;
@@ -227,7 +227,7 @@
       if (clean) {
         savedId = clean.id;
         const badge = body.querySelector('#docSaveState');
-        if (badge) { badge.textContent = '\u2713 Saved'; setTimeout(() => { if (badge) badge.textContent = ''; }, 1500); }
+        if (badge) { badge.textContent = 'Saved'; setTimeout(() => { if (badge) badge.textContent = ''; }, 1500); }
       }
     }
 
@@ -320,11 +320,11 @@
     if (clsSel) clsSel.addEventListener('change', e => { classId = e.target.value || null; doSave(true); });
 
     UI.openModal({
-      title: existing ? '\ud83d\udcc4 Edit document' : '\ud83d\udcc4 New document',
+      title: existing ? 'Edit document' : 'New document',
       large: true,
       body,
       buttons: [
-        ...(existing ? [{ label: '\ud83d\uddd1\ufe0f Delete', class: 'btn-ghost', onClick: async () => {
+        ...(existing ? [{ label: 'Delete', class: 'btn-ghost', onClick: async () => {
           const ok = await UI.confirmDialog({
             title: 'Delete document?',
             message: `\u201c${existing.title || 'Untitled'}\u201d will be moved to trash. You can restore it from Settings \u2192 Trash.`,
@@ -352,7 +352,7 @@
     host.innerHTML = `
       <div class="page-head">
         <div><h2>Notes & docs</h2><div class="sub">Your documents \u2014 essays, lists, brain dumps. They save as you type, and the toolbar does fonts, colors, links and page breaks.</div></div>
-        <div class="row"><button class="btn btn-primary" id="newDoc">\uff0b New document</button></div>
+        <div class="row"><button class="btn btn-primary" id="newDoc"><span data-icon="plus" data-size="14"></span> New document</button></div>
       </div>
       <div class="notes-grid" id="notesGrid"></div>`;
 
@@ -360,7 +360,7 @@
 
     const grid = host.querySelector('#notesGrid');
     if (!all.length) {
-      grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><span class="empty-icon">\ud83d\udcd3</span>No documents yet.<br>Write your first essay draft, reading notes, or a master plan.</div>`;
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><span class="empty-icon" data-icon="book-open" data-size="22"></span>No documents yet.<br>Write your first essay draft, reading notes, or a master plan.</div>`;
       return;
     }
 
@@ -374,12 +374,12 @@
       card.innerHTML = `
         <div class="proj-head">
           <div class="grow">
-            <div class="proj-name">${n.pinned ? '\ud83d\udccc ' : ''}${H(n.title || 'Untitled')}</div>
+            <div class="proj-name">${n.pinned ? '<span data-icon="pin" data-size="12"></span> ' : ''}${H(n.title || 'Untitled')}</div>
             <div class="muted small">${cls ? `${H(cls.icon)} ${H(cls.name)} \u00b7 ` : ''}edited ${H(timeAgo(n.updatedAt))}</div>
           </div>
           <div class="task-actions">
-            <button class="icon-btn" data-act="pin" title="${n.pinned ? 'Unpin' : 'Pin to top'}">${n.pinned ? '\ud83d\udccd' : '\ud83d\udccc'}</button>
-            <button class="icon-btn" data-act="delete" title="Delete">\ud83d\uddd1\ufe0f</button>
+            <button class="icon-btn" data-act="pin" title="${n.pinned ? 'Unpin' : 'Pin to top'}"><span data-icon="pin" data-size="14"></span></button>
+            <button class="icon-btn" data-act="delete" title="Delete"><span data-icon="trash-2" data-size="14"></span></button>
           </div>
         </div>
         ${preview ? `<div class="muted" style="margin:8px 0;line-height:1.5">${H(preview)}${text.length > 140 ? '\u2026' : ''}</div>` : '<div class="muted small" style="margin:8px 0;font-style:italic">Empty document</div>'}

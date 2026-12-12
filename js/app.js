@@ -4,9 +4,9 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.20.0';
+  const APP_VERSION = '2.21.0';
 
-  /* v2.20.0: navigation groups follow the approved design spec and use
+  /* v2.21.0: navigation groups follow the approved design spec and use
      Lucide icon names (rendered by js/icons.js) instead of emoji. */
   const NAV = [
     { section: 'Overview' },
@@ -152,6 +152,7 @@
     if (global.Music) Music.setScene(view === 'study' ? 'study' : (view === 'dashboard' ? 'home' : 'planner'));
     const host = document.getElementById('viewHost');
     Views[view].render(host);
+    if (global.Icon) global.Icon.hydrate(host);
     if (global.Music) Music.syncSettings();
     document.getElementById('topbarTitle').textContent = titleOverride || Views[view].title;
     buildNav();
@@ -163,6 +164,7 @@
   function rerender() {
     const host = document.getElementById('viewHost');
     if (!UI.modalIsOpen()) Views[currentView].render(host);
+    if (!UI.modalIsOpen() && global.Icon) global.Icon.hydrate(host);
     buildNav();
     updateThemeToggle();
     updateSaveStatus();
@@ -351,7 +353,8 @@
     const root = document.getElementById('searchResults');
     const query = q.trim().toLowerCase();
     if (!query) {
-      root.innerHTML = `<div class="empty" style="margin:8px"><span class="empty-icon">🔍</span>Search tasks, classes, events, and dates.</div>`;
+      root.innerHTML = `<div class="empty" style="margin:8px"><span class="empty-icon" data-icon="search" data-size="22"></span>Search tasks, classes, events, and dates.</div>`;
+    if (global.Icon) global.Icon.hydrate(root);
       return;
     }
     const results = [];
@@ -368,14 +371,15 @@
       if (hay.includes(query)) results.push({ kind: e.kind === 'key-date' ? 'Important date' : 'Event', title: (e.icon || '⭐') + ' ' + e.title, sub: Utils.fmtDateSmart(e.date), go: () => go(e.kind === 'key-date' ? 'dates' : 'activities') });
     });
     state.breaks.forEach(b => {
-      if ((b.name + ' ' + b.start + ' ' + b.end).toLowerCase().includes(query)) results.push({ kind: 'School break', title: '🏖 ' + b.name, sub: Utils.fmtDateSmart(b.start) + ' – ' + Utils.fmtDateSmart(b.end), go: () => go('settings') });
+      if ((b.name + ' ' + b.start + ' ' + b.end).toLowerCase().includes(query)) results.push({ kind: 'School break', title: b.name, sub: Utils.fmtDateSmart(b.start) + ' – ' + Utils.fmtDateSmart(b.end), go: () => go('settings') });
     });
     state.categories.forEach(c => {
       if (c.name.toLowerCase().includes(query)) results.push({ kind: 'Category', title: `${c.icon} ${c.name}`, sub: 'category', go: () => { closeSearch(); go('settings'); } });
     });
 
     if (!results.length) {
-      root.innerHTML = `<div class="empty" style="margin:8px"><span class="empty-icon">🤷</span>No matches for “${H(q)}”.</div>`;
+      root.innerHTML = `<div class="empty" style="margin:8px"><span class="empty-icon" data-icon="search-x" data-size="22"></span>No matches for “${H(q)}”.</div>`;
+    if (global.Icon) global.Icon.hydrate(root);
       return;
     }
     root.innerHTML = '';
@@ -449,10 +453,10 @@
         <div class="detail-section">
           <h4>New in this version</h4>
           <ul style="margin:0;padding-left:18px;color:var(--text-2);line-height:1.7">
-            <li>\u{1F3EB} <strong>School-portal dashboard</strong> \u2014 period schedule panel, to-do list, exams, dates, calendar</li>
-            <li>\u{1F315} <strong>Auto day/night theme</strong> \u2014 light in the daytime, dark at night</li>
-            <li>\u2696 <strong>Smarter workload balancing</strong> \u2014 avoids days packed with activities</li>
-            <li>\u{1F501} <strong>Recurring events</strong>, \u{1F4CB} <strong>weekly review</strong>, \u26A0 conflict warnings</li>
+            <li><strong>School-portal dashboard</strong> \u2014 period schedule panel, to-do list, exams, dates, calendar</li>
+            <li><strong>Auto day/night theme</strong> \u2014 light in the daytime, dark at night</li>
+            <li><strong>Smarter workload balancing</strong> \u2014 avoids days packed with activities</li>
+            <li><strong>Recurring events</strong>, <strong>weekly review</strong>, conflict warnings</li>
           </ul>
         </div>
         ${hasSchool
@@ -654,14 +658,15 @@
     const ss = String(st.elapsedSec % 60).padStart(2, '0');
     root.innerHTML = `
       <div class="timer-main">
-        <div class="timer-time">${st.running ? '\u23F1' : '\u23F8'} ${mm}:${ss}</div>
+        <div class="timer-time">${mm}:${ss}</div>
         <div class="timer-title">${H(st.title)}</div>
       </div>
       <div class="timer-btns">
-        <button class="icon-btn" data-tt title="${st.running ? 'Pause' : 'Resume'}">${st.running ? '\u23F8' : '\u25B6\uFE0F'}</button>
-        <button class="icon-btn" data-tf title="Finish & log time">\u2705</button>
-        <button class="icon-btn" data-tx title="Discard">\u2715</button>
+        <button class="icon-btn" data-tt title="${st.running ? 'Pause' : 'Resume'}">${st.running ? '<span data-icon="pause" data-size="15"></span>' : '<span data-icon="play" data-size="15"></span>'}</button>
+        <button class="icon-btn" data-tf title="Finish & log time"><span data-icon="check" data-size="15"></span></button>
+        <button class="icon-btn" data-tx title="Discard"><span data-icon="x" data-size="15"></span></button>
       </div>`;
+    if (global.Icon) global.Icon.hydrate(root);
     root.querySelector('[data-tt]').addEventListener('click', () => Timer.toggle());
     root.querySelector('[data-tf]').addEventListener('click', () => {
       const res = Timer.finish();
@@ -678,16 +683,16 @@
     const el = document.getElementById('saveStatus');
     if (!el) return;
     if (storageProbe && !storageProbe.ok) {
-      el.textContent = '\u26A0\uFE0F Not saving';
+      el.textContent = 'Not saving';
       el.style.color = 'var(--red)';
       return;
     }
     const ls = Storage.lastSave();
     el.style.color = '';
-    if (ls.ok === false) { el.textContent = '\u26A0\uFE0F Save failed'; return; }
+    if (ls.ok === false) { el.textContent = 'Save failed'; return; }
     if (ls.at) {
       const d = new Date(ls.at);
-      el.textContent = '\u2705 Saved ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      el.textContent = 'Saved ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     } else {
       el.textContent = '';
     }
@@ -701,12 +706,12 @@
     if (old) old.remove();
     let html = '';
     if (!storageProbe.ok) {
-      html = `<strong>\u26A0\uFE0F Your browser is blocking saving.</strong> Nothing you add will be kept. Fix: don't use a Private/Incognito window, and allow cookies & site data for this website (Safari: Settings, or Chrome: the lock icon in the address bar).`;
+      html = `<strong><span data-icon="triangle-alert" data-size="13"></span> Your browser is blocking saving.</strong> Nothing you add will be kept. Fix: don't use a Private/Incognito window, and allow cookies & site data for this website (Safari: Settings, or Chrome: the lock icon in the address bar).`;
     } else if (global.location && global.location.protocol === 'file:') {
       let dismissed = false;
       try { dismissed = global.sessionStorage.getItem('momentum.fileBannerDismissed') === '1'; } catch (e) { dismissed = false; }
       if (!dismissed) {
-        html = `<strong>\u2139\uFE0F You're using a downloaded copy.</strong> Data saved here stays in this folder only and won't appear anywhere else. For one planner that's always up to date, use the live link instead: <strong>https://quantum-shadow911.github.io/Momentum-Planner/</strong>`;
+        html = `<strong><span data-icon="info" data-size="13"></span> You're using a downloaded copy.</strong> Data saved here stays in this folder only and won't appear anywhere else. For one planner that's always up to date, use the live link instead: <strong>https://quantum-shadow911.github.io/Momentum-Planner/</strong>`;
       }
     }
     if (!html) { updateSaveStatus(); return; }
@@ -714,10 +719,11 @@
     banner.id = 'storageBanner';
     banner.className = 'storage-banner' + (storageProbe.ok ? ' storage-banner-info' : '');
     banner.innerHTML = `<span>${html}</span>`;
+    if (global.Icon) global.Icon.hydrate(banner);
     const close = document.createElement('button');
     close.className = 'icon-btn';
     close.setAttribute('aria-label', 'Dismiss');
-    close.textContent = '\u2715';
+    close.innerHTML = global.Icon ? global.Icon.svg('x', 14) : '';
     close.addEventListener('click', () => {
       try { global.sessionStorage.setItem('momentum.fileBannerDismissed', '1'); } catch (e) { /* ignore */ }
       banner.remove();
@@ -771,12 +777,13 @@
       root.innerHTML = `
         <div class="login-wrap">
           <div class="login-card">
-            <div class="login-brand"><span class="brand-mark">⚡</span><span class="brand-name">Momentum</span></div>
-            ${!Storage.probe().ok ? '<div class="form-error" style="margin-bottom:12px">⚠️ Your browser is blocking saving — accounts you create won\u2019t be kept. Don\u2019t use a Private/Incognito window, and allow cookies & site data for this site.</div>' : ''}
+            <div class="login-brand"><span class="brand-mark" data-mark data-size="34" aria-hidden="true"></span><span class="brand-name">Momentum</span></div>
+            ${!Storage.probe().ok ? '<div class="form-error" style="margin-bottom:12px"><span data-icon="triangle-alert" data-size="13"></span>Your browser is blocking saving — accounts you create won\u2019t be kept. Don\u2019t use a Private/Incognito window, and allow cookies & site data for this site.</div>' : ''}
             <div id="loginForm">${formHtml}</div>
             <div class="login-note">Accounts are stored only in this browser — there\u2019s no server, and each person gets their own separate planner. This is a lock, not bank-grade security.${legacy ? '<br><strong>Your existing planner data will be moved into the first account you create.</strong>' : ''}</div>
           </div>
         </div>`;
+    if (global.Icon) global.Icon.hydrate(root);
       const cancel = root.querySelector('#loginCancel');
       if (cancel) cancel.addEventListener('click', renderSignIn);
     }

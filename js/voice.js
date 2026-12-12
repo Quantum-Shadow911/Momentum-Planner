@@ -241,15 +241,22 @@
   }
 
   function micLabel() {
-    if (micBroken) return '🎤 Try mic again';
-    return handsFree ? '⏹ Stop hands-free' : '🎤 Start talking';
+    if (micBroken) return ['mic', 'Try mic again'];
+    return handsFree ? ['square', 'Stop hands-free'] : ['mic', 'Start talking'];
   }
 
   function refresh() {
     const mic = el('voiceMic');
-    if (mic) mic.textContent = micLabel();
+    if (mic) {
+      const micLbl = micLabel();
+      mic.innerHTML = '<span data-icon="' + micLbl[0] + '" data-size="14"></span> ' + micLbl[1];
+      if (global.Icon) global.Icon.hydrate(mic);
+    }
     const mute = el('voiceMute');
-    if (mute) mute.textContent = muted ? '🔇 Voice off' : '🔊 Voice on';
+    if (mute) {
+      mute.innerHTML = '<span data-icon="' + (muted ? 'volume-x' : 'volume-2') + '" data-size="14"></span> Voice ' + (muted ? 'off' : 'on');
+      if (global.Icon) global.Icon.hydrate(mute);
+    }
   }
 
   function toggleMic() {
@@ -318,8 +325,8 @@
       <div class="voice-status" id="voiceStatus">Tap the mic and just talk.</div>
       <div id="voiceTranscript" class="assistant-transcript" role="log" aria-live="polite"></div>
       <div class="row" style="justify-content:center;gap:10px">
-        <button class="btn btn-primary" id="voiceMic" type="button">🎤 Start talking</button>
-        <button class="btn" id="voiceMute" type="button">🔊 Voice on</button>
+        <button class="btn btn-primary" id="voiceMic" type="button"><span data-icon="mic" data-size="15"></span> Start talking</button>
+        <button class="btn" id="voiceMute" type="button"><span data-icon="volume-2" data-size="14"></span> Voice on</button>
       </div>
       <form id="voiceForm" class="assistant-composer">
         <textarea class="textarea" id="voiceInput" rows="1" maxlength="500" aria-label="Type to Velocity" placeholder="Or type here instead…"></textarea>
@@ -327,7 +334,7 @@
       </form>
       <div class="muted small assistant-private-note">Speech recognition runs in your browser, but your voice transcripts are sent as text to Velocity\u2019s external AI provider for a reply — the same as typing in the chat. Nothing is recorded to a server; see Settings → AI privacy.</div>`;
     UI.openModal({
-      title: '🎤 Talk to Velocity', body, large: true,
+      title: 'Talk to Velocity', body, large: true,
       buttons: [{ label: 'Close', class: 'btn-ghost', onClick: () => close() }]
     });
 

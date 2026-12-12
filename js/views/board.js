@@ -5,10 +5,10 @@
   'use strict';
 
   const COLUMNS = [
-    { id: 'sort', icon: '\ud83d\udce5', label: 'To sort', hint: 'Drop here to clear the plan and decide later.' },
-    { id: 'scheduled', icon: '\ud83d\udcc6', label: 'Scheduled', hint: 'Drop here to pick the day you\u2019ll do it.' },
-    { id: 'doing', icon: '\ud83d\udd27', label: 'In progress', hint: 'Drop here when you\u2019ve started.' },
-    { id: 'done', icon: '\u2705', label: 'Done', hint: '' }
+    { id: 'sort', icon: 'inbox', label: 'To sort', hint: 'Drop here to clear the plan and decide later.' },
+    { id: 'scheduled', icon: 'calendar-days', label: 'Scheduled', hint: 'Drop here to pick the day you\u2019ll do it.' },
+    { id: 'doing', icon: 'timer', label: 'In progress', hint: 'Drop here when you\u2019ve started.' },
+    { id: 'done', icon: 'circle-check', label: 'Done', hint: '' }
   ];
 
   function columnOf(t, today) {
@@ -25,18 +25,18 @@
   function dueChip(t, today) {
     if (!t.dueDate) return '';
     const n = Utils.daysUntil(t.dueDate, today);
-    if (t.status === 'completed') return `<span class="meta-txt">\ud83d\udcc5 ${H(Utils.fmtDateSmart(t.dueDate))}</span>`;
-    if (n < 0) return `<span class="badge badge-overdue">\u26a0 ${Math.abs(n)}d overdue</span>`;
+    if (t.status === 'completed') return `<span class="meta-txt"><span data-icon="calendar" data-size="12"></span>${H(Utils.fmtDateSmart(t.dueDate))}</span>`;
+    if (n < 0) return `<span class="badge badge-overdue"><span data-icon="triangle-alert" data-size="12"></span>${Math.abs(n)}d overdue</span>`;
     if (n === 0) return '<span class="badge badge-today">Due today</span>';
-    if (n === 1) return '<span class="badge badge-soon">\u23f3 Due tomorrow</span>';
-    return `<span class="meta-txt">\ud83d\udcc5 ${H(Utils.fmtDateSmart(t.dueDate))}</span>`;
+    if (n === 1) return '<span class="badge badge-soon"><span data-icon="hourglass" data-size="12"></span>Due tomorrow</span>';
+    return `<span class="meta-txt"><span data-icon="calendar" data-size="12"></span>${H(Utils.fmtDateSmart(t.dueDate))}</span>`;
   }
 
   function planChip(t, today) {
     const day = t.startDate || ((t.sessions || []).filter(s => !s.done && s.date >= today).map(s => s.date).sort()[0] || null);
-    if (!day) return `<span class="meta-txt" style="opacity:.75">\ud83d\udd52 no day picked</span>`;
+    if (!day) return `<span class="meta-txt" style="opacity:.75"><span data-icon="clock" data-size="12"></span> no day picked</span>`;
     const rel = day === today ? 'today' : Utils.fmtDateSmart(day);
-    return `<span class="badge" style="background:var(--accent-soft);color:var(--accent)">\u25b8 ${day === today ? 'Do today' : 'Do ' + H(rel)}</span>`;
+    return `<span class="badge" style="background:var(--accent-soft);color:var(--accent)">${day === today ? 'Do today' : 'Do ' + H(rel)}</span>`;
   }
 
   function card(t, today) {
@@ -47,16 +47,16 @@
     const cls = taskClassOf(t);
     if (cls) el.style.boxShadow = 'inset 3px 0 0 ' + cls.color;
     el.innerHTML = `
-      <div class="k-title">${t.status === 'completed' ? '\u2713 ' : ''}${H(t.title)}</div>
+      <div class="k-title">${t.status === 'completed' ? '<span data-icon="check" data-size="12"></span> ' : ''}${H(t.title)}</div>
       <div class="k-meta">
         ${dueChip(t, today)}
         ${t.status !== 'completed' ? planChip(t, today) : ''}
         ${cls ? `<span class="badge badge-cat"><span class="dot" style="background:${H(cls.color)}"></span>${H(cls.icon)} ${H(cls.name)}</span>` : ''}
-        ${t.estimateMin ? `<span class="meta-txt">\u23f1 ~${H(Utils.fmtDuration(t.estimateMin))}</span>` : ''}
+        ${t.estimateMin ? `<span class="meta-txt"><span data-icon="clock" data-size="12"></span>~${H(Utils.fmtDuration(t.estimateMin))}</span>` : ''}
       </div>
       <div class="k-actions">
-        ${t.status !== 'completed' ? '<button class="icon-btn" data-act="plan" title="Pick a day">\ud83d\udcc5</button>' : ''}
-        <button class="icon-btn" data-act="edit" title="Edit assignment">\u270f\ufe0f</button>
+        ${t.status !== 'completed' ? '<button class="icon-btn" data-act="plan" title="Pick a day"><span data-icon="calendar" data-size="14"></span></button>' : ''}
+        <button class="icon-btn" data-act="edit" title="Edit assignment"><span data-icon="pencil" data-size="14"></span></button>
       </div>`;
     el.addEventListener('click', e => {
       if (e.target.closest('[data-act="plan"]')) { openScheduler(t.id); return; }
@@ -88,10 +88,10 @@
     const unscheduled = byCol.sort.length;
     host.innerHTML = `
       <div class="page-head">
-        <div><h2>Assignment board</h2><div class="sub">Drag an assignment to the day you want to do it \u2014 or tap \u2728 Magic schedule and let the AI spread them out for you.</div></div>
+        <div><h2>Assignment board</h2><div class="sub">Drag an assignment to the day you want to do it \u2014 or tap Magic schedule and let the AI spread them out for you.</div></div>
         <div class="row">
-          <button class="btn" id="magicBtn" ${open.length ? '' : 'disabled'}>\u2728 Magic schedule</button>
-          <button class="btn btn-primary" id="newTaskBtn">\uff0b New assignment</button>
+          <button class="btn" id="magicBtn" ${open.length ? '' : 'disabled'}><span data-icon="sparkles" data-size="14"></span> Magic schedule</button>
+          <button class="btn btn-primary" id="newTaskBtn"><span data-icon="plus" data-size="14"></span> New assignment</button>
         </div>
       </div>
       ${unscheduled && !byCol.scheduled.length ? '<p class="muted small" style="margin:0 0 12px">Tip: put assignments in <strong>Scheduled</strong> to give each one a day \u2014 that\u2019s when it shows up in My day and the agenda.</p>' : ''}
@@ -107,7 +107,7 @@
     COLUMNS.forEach(col => {
       const body = host.querySelector(`[data-col="${col.id}"]`);
       if (!byCol[col.id].length) {
-        body.innerHTML = `<div class="empty" style="padding:18px 8px"><span class="empty-icon">${col.icon}</span>${col.id === 'sort' ? 'Nothing waiting \u2014 nice!' : col.id === 'scheduled' ? 'Drop an assignment here to plan its day.' : col.id === 'doing' ? 'Start something and drop it here.' : 'Finished work lands here.'}</div>`;
+        body.innerHTML = `<div class="empty" style="padding:18px 8px"><span class="empty-icon" data-icon="${col.icon}" data-size="22"></span>${col.id === 'sort' ? 'Nothing waiting \u2014 nice!' : col.id === 'scheduled' ? 'Drop an assignment here to plan its day.' : col.id === 'doing' ? 'Start something and drop it here.' : 'Finished work lands here.'}</div>`;
       } else {
         byCol[col.id].forEach(t => body.appendChild(card(t, today)));
       }
@@ -148,7 +148,7 @@
     const today = Utils.todayStr();
     const current = t.startDate || (t.sessions || []).filter(s => !s.done && s.date >= today).map(s => s.date).sort()[0] || '';
     UI.openModal({
-      title: '\ud83d\udcc5 When do you want to do it?',
+      title: 'When do you want to do it?',
       body: `
         <p class="muted small" style="margin:0 0 10px">\u201c${H(t.title)}\u201d${t.dueDate ? ` is due ${H(Utils.fmtDateSmart(t.dueDate))}` : ' has no due date yet'}. Pick the day you\u2019ll actually work on it${t.dueDate ? ' \u2014 before the deadline is usually best' : ''}.</p>
         <div class="field"><label>Day to work on it</label><input class="input" type="date" id="planDate" value="${H(current || (t.dueDate && t.dueDate > today ? Utils.addDays(t.dueDate, -1) : today))}"></div>
@@ -237,9 +237,9 @@
     }
 
     const spinner = document.createElement('div');
-    spinner.innerHTML = '<p class="muted small" style="margin:0 0 8px">\u23f3 Asking the AI when to do each assignment\u2026</p>';
+    spinner.innerHTML = '<p class="muted small" style="margin:0 0 8px"><span data-icon="hourglass" data-size="13"></span> Asking the AI when to do each assignment\u2026</p>';
     UI.openModal({
-      title: '\u2728 Magic schedule',
+      title: 'Magic schedule',
       body: spinner,
       buttons: [{ label: 'Cancel', class: 'btn-ghost', onClick: () => UI.closeModal() }]
     });
@@ -257,11 +257,11 @@
           <div class="task-item" style="padding:7px 10px">
             <div class="task-main">
               <div class="task-title" style="font-size:13.5px">${H(p.title)}</div>
-              <div class="task-meta"><span class="badge" style="background:var(--accent-soft);color:var(--accent)">\u25b8 ${p.date === today ? 'Today' : H(Utils.fmtDateSmart(p.date))}</span></div>
+              <div class="task-meta"><span class="badge" style="background:var(--accent-soft);color:var(--accent)">${p.date === today ? 'Today' : H(Utils.fmtDateSmart(p.date))}</span></div>
             </div>
           </div>`).join('')}`;
       UI.openModal({
-        title: '\u2728 Magic schedule',
+        title: 'Magic schedule',
         large: true,
         body,
         buttons: [

@@ -23,25 +23,25 @@
     host.innerHTML = `
       <div class="page-head">
         <div><h2>Tests &amp; projects</h2><div class="sub">See what’s coming up and break big projects into smaller steps.</div></div>
-        <button class="btn btn-primary" id="exNew">＋ New assessment</button>
+        <button class="btn btn-primary" id="exNew"><span data-icon="plus" data-size="15"></span> New assessment</button>
       </div>
       <div class="row-wrap" style="margin-bottom:16px" id="exClassChips">
         ${state.classes.map(c => {
           const list = byClass[c.id] || [];
           return list.length ? `<span class="badge badge-cat" style="padding:6px 12px"><span class="dot" style="background:${H(c.color)}"></span>${H(c.icon)} ${H(c.name)} · ${list.length}</span>` : '';
         }).join('')}
-        ${(byClass.none || []).length ? `<span class="badge" style="padding:6px 12px">❓ Unassigned · ${byClass.none.length}</span>` : ''}
+        ${(byClass.none || []).length ? `<span class="badge" style="padding:6px 12px"><span data-icon="circle-help" data-size="12"></span>Unassigned · ${byClass.none.length}</span>` : ''}
         ${!upcoming.length ? '<span class="muted small">No upcoming assessments.</span>' : ''}
       </div>
       <div class="task-list" id="exList"></div>
       ${past.length ? `
       <div class="detail-section" style="margin-top:20px">
-        <button class="link-btn" id="exPastToggle">▸ Past / missed assessments (${past.length})</button>
+        <button class="link-btn" id="exPastToggle"> Past / missed assessments (${past.length})</button>
         <div class="task-list" id="exPast" style="margin-top:10px"></div>
       </div>` : ''}
       ${recentlyDone.length ? `
       <div class="detail-section" style="margin-top:20px">
-        <button class="link-btn" id="exDoneToggle">▸ Recently completed assessments (${recentlyDone.length})</button>
+        <button class="link-btn" id="exDoneToggle"> Recently completed assessments (${recentlyDone.length})</button>
         <div class="task-list" id="exDone" style="margin-top:10px"></div>
       </div>` : ''}
     `;
@@ -50,7 +50,7 @@
 
     const list = host.querySelector('#exList');
     if (!upcoming.length) {
-      list.innerHTML = `<div class="empty"><span class="empty-icon">📄</span>No upcoming tests or quizzes.<br>Create one with type “Quiz” or “Test” — it will appear here with its revision plan.</div>`;
+      list.innerHTML = `<div class="empty"><span class="empty-icon" data-icon="file-text" data-size="22"></span>No upcoming tests or quizzes.<br>Create one with type “Quiz” or “Test” — it will appear here with its revision plan.</div>`;
     }
     upcoming.forEach(t => list.appendChild(examCard(t, state, today)));
 
@@ -90,16 +90,16 @@
             <span class="badge ${n < 0 ? 'badge-overdue' : n <= 2 ? 'badge-today' : 'badge-cat'}">${n < 0 ? `${Math.abs(n)}d overdue` : n === 0 ? 'Today' : `in ${n} day${n === 1 ? '' : 's'}`}</span>
             ${cls ? `<span class="badge badge-cat"><span class="dot" style="background:${H(cls.color)}"></span>${H(cls.icon)} ${H(cls.name)}</span>` : ''}
             ${UI.typeBadge(t)}
-            ${sessions.length ? `<span class="meta-txt">🧠 ${sessions.filter(s => s.done).reduce((s, x) => s + x.durationMin, 0)}m revised</span>` : ''}
+            ${sessions.length ? `<span class="meta-txt"><span data-icon="brain" data-size="12"></span>${sessions.filter(s => s.done).reduce((s, x) => s + x.durationMin, 0)}m revised</span>` : ''}
           </div>
         </div>
-        <button class="btn btn-sm" data-rev>＋ Revision session</button>
+        <button class="btn btn-sm" data-rev><span data-icon="plus" data-size="15"></span> Revision session</button>
       </div>
       ${sessions.length ? `
         <div class="task-list" style="margin-top:10px">
           ${sessions.map(s => `
             <div class="task-item" style="padding:6px 10px">
-              <button class="task-check ${s.done ? 'checked' : ''}" data-ses="${H(s.id)}">✓</button>
+              <button class="task-check ${s.done ? 'checked' : ''}" data-ses="${H(s.id)}"><span data-icon="check" data-size="14"></span></button>
               <div class="task-main">
                 <div class="task-title" style="font-size:13px;${s.done ? 'text-decoration:line-through;color:var(--text-3)' : ''}">${H(Utils.fmtDateSmart(s.date))}${s.time ? ' · ' + H(Utils.fmtTime(s.time)) : ''} · ${H(Utils.fmtDuration(s.durationMin))}</div>
                 ${s.objective ? `<div class="muted small">${H(s.objective)}</div>` : ''}

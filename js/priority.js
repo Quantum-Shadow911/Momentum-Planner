@@ -255,7 +255,7 @@
     const n = Math.max(1, r.interval || 1);
     if (r.type === 'custom') {
       const unit = { day: n === 1 ? 'day' : n + ' days', week: n === 1 ? 'week' : n + ' weeks', month: n === 1 ? 'month' : n + ' months' }[r.unit || 'week'] || (n + ' weeks');
-      let label = `🔁 every ${unit}`;
+      let label = `every ${unit}`;
       if ((r.unit || 'week') === 'week' && Array.isArray(r.weekdays) && r.weekdays.length) {
         const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         label += ' on ' + r.weekdays.map(d => names[d]).join(', ');
@@ -263,7 +263,7 @@
       return label;
     }
     const unit = { daily: n === 1 ? 'day' : n + ' days', weekly: n === 1 ? 'week' : n + ' weeks', biweekly: n === 1 ? '2 weeks' : n + ' × 2 weeks', monthly: n === 1 ? 'month' : n + ' months', weekdays: n === 1 ? 'weekday' : n + ' weekdays' }[r.type];
-    return unit ? `🔁 every ${unit}` : '';
+    return unit ? `every ${unit}` : '';
   }
 
   function eventsOn(state, dateStr) {

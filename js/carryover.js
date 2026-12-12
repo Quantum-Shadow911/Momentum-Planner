@@ -131,8 +131,8 @@
       '<button class="btn btn-sm btn-primary" data-co="keep">Keep today</button>' +
       '<button class="btn btn-sm" data-co="reschedule">Pick date</button>' +
       '<button class="btn btn-sm btn-ghost" data-co="unschedule">Leave unscheduled</button>' +
-      '<button class="btn btn-sm btn-ghost" data-co="complete">\u2713 Done</button>' +
-      '<button class="btn btn-sm btn-danger" data-co="remove">\u2715 Remove</button>' +
+      '<button class="btn btn-sm btn-ghost" data-co="complete"><span data-icon="check" data-size="13"></span> Done</button>' +
+      '<button class="btn btn-sm btn-danger" data-co="remove"><span data-icon="x" data-size="13"></span> Remove</button>' +
       '</div></div>';
   }
 
@@ -146,12 +146,13 @@
     if (!entries.length) {
       /* Compact hosts (e.g. the dashboard) stay quiet when there is nothing to carry over. */
       if (opts && opts.hideEmpty) { box.innerHTML = ''; return; }
-      box.innerHTML = '<div class="card co-card"><div class="co-empty muted small">\u2705 Nothing carried over \u2014 yesterday\u2019s plan was finished or already sorted.</div></div>';
+      box.innerHTML = '<div class="card co-card"><div class="co-empty muted small"><span data-icon="circle-check" data-size="14"></span> Nothing carried over \u2014 yesterday\u2019s plan was finished or already sorted.</div></div>';
       return;
     }
-    box.innerHTML = '<div class="card co-card"><div class="card-title"><span>\u{1F514} Needs attention \u2014 carried over from yesterday (' + entries.length + ')</span>' +
+    box.innerHTML = '<div class="card co-card"><div class="card-title"><span><span data-icon="bell" data-size="14"></span> Needs attention \u2014 carried over from yesterday (' + entries.length + ')</span>' +
       '<button class="link-btn" id="coHistory">History \u2192</button></div>' +
       '<div class="task-list">' + entries.map(e => entryHtml(e, today)).join('') + '</div></div>';
+    if (global.Icon) global.Icon.hydrate(box);
 
     box.querySelectorAll('[data-co]').forEach(btn => btn.addEventListener('click', async ev => {
       const item = ev.target.closest('.co-item');

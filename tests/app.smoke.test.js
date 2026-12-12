@@ -19,8 +19,8 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.20.0');
-    expect(Store.get().settings.lastVersion).toBe('2.20.0');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.21.0');
+    expect(Store.get().settings.lastVersion).toBe('2.21.0');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
     expect(document.querySelectorAll('.nav-item').length).toBe(13);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
@@ -350,7 +350,7 @@ describe('theme & interactions', () => {
     expect(document.getElementById('taskList').textContent).toContain('Captured idea');
     document.querySelector('[data-view="personal"]').click();
     expect(document.getElementById('topbarTitle').textContent).toBe('Home & other tasks');
-    expect(document.querySelector('#viewHost h2').textContent).toBe('🏡 Home & other tasks');
+    expect(document.querySelector('#viewHost h2').textContent).toBe('Home & other tasks');
     expect(document.querySelector('#fStatus').value).toBe('open');
     expect(document.querySelector('#fCls').value).toBe('none');
   });

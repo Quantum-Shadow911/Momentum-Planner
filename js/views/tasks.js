@@ -6,7 +6,7 @@
   let showHistory = false;
 
   const MODES = {
-    personal: { title: '🏡 Home & other tasks', sub: 'Keep chores, hobbies, and other things together here.' }
+    personal: { title: 'Home & other tasks', sub: 'Keep chores, hobbies, and other things together here.' }
   };
 
   function render(host) {
@@ -18,13 +18,13 @@
       <div class="page-head">
         <div><h2>${H(mode.title)}</h2><div class="sub">${H(mode.sub)}</div></div>
         <div class="row">
-          <button class="btn btn-ghost" id="tasksAssistant">✨ Plan with AI</button>
-          <button class="btn" id="newFromTpl">📋 From template</button>
-          <button class="btn btn-primary" id="newTaskBtn">＋ New task</button>
+          <button class="btn btn-ghost" id="tasksAssistant"><span data-icon="sparkles" data-size="15"></span> Plan with AI</button>
+          <button class="btn" id="newFromTpl"><span data-icon="clipboard-list" data-size="15"></span> From template</button>
+          <button class="btn btn-primary" id="newTaskBtn"><span data-icon="plus" data-size="15"></span> New task</button>
         </div>
       </div>
       <div class="toolbar">
-        <input class="input search-grow" id="fQ" placeholder="🔍 Search tasks…" value="${H(filters.q)}">
+        <input class="input search-grow" id="fQ" placeholder="Search tasks…" value="${H(filters.q)}">
         <select class="select" id="fStatus">
           <option value="open" ${filters.status === 'open' ? 'selected' : ''}>Open tasks</option>
           <option value="today" ${filters.status === 'today' ? 'selected' : ''}>Due today</option>
@@ -124,7 +124,7 @@
 
       list.innerHTML = '';
       if (!items.length) {
-        list.innerHTML = `<div class="empty"><span class="empty-icon">🗂️</span>No tasks match these filters.</div>`;
+        list.innerHTML = `<div class="empty"><span class="empty-icon" data-icon="folder-open" data-size="22"></span>No tasks match these filters.</div>`;
       } else {
         items.forEach(t => list.appendChild(UI.taskItem(t)));
       }
@@ -136,7 +136,7 @@
       const done = Store.get().tasks.filter(t => t.status === 'completed')
         .sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''));
       if (!done.length) {
-        area.innerHTML = `<div class="empty"><span class="empty-icon">📜</span>Completed tasks will appear here.</div>`;
+        area.innerHTML = `<div class="empty"><span class="empty-icon" data-icon="archive" data-size="22"></span>Completed tasks will appear here.</div>`;
         return;
       }
       done.forEach(t => area.appendChild(UI.taskItem(t)));

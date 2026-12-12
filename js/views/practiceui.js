@@ -16,9 +16,9 @@
 
     host.innerHTML = `
       <div class="card" id="practiceCard" style="border-color:var(--accent)">
-        <div class="card-title"><span>\u26a1 Practice mode</span><span class="small muted">${sets.length} set${sets.length === 1 ? '' : 's'}</span></div>
+        <div class="card-title"><span><span data-icon="zap" data-size="15"></span>Practice mode</span><span class="small muted">${sets.length} set${sets.length === 1 ? '' : 's'}</span></div>
         <p class="muted small" style="margin-top:0">Build a word list from a short prompt or by pasting words \u2014 then practice three ways: flip cards, a quiz, or speaking with <strong>${H(name)}</strong> ${avatar}.</p>
-        <div class="row-wrap"><button class="btn btn-primary" id="practiceNew">\u2728 New practice set</button></div>
+        <div class="row-wrap"><button class="btn btn-primary" id="practiceNew"><span data-icon="sparkles" data-size="14"></span> New practice set</button></div>
         <div id="practiceSets"></div>
         <div class="row-wrap" style="margin-top:12px;align-items:center">
           <span class="small muted">Your coach:</span>
@@ -43,7 +43,7 @@
 
     const list = host.querySelector('#practiceSets');
     if (!sets.length) {
-      list.innerHTML = '<div class="empty"><span class="empty-icon">\ud83c\udfaf</span>No practice sets yet. Paste a word list, or just type a topic like \u201c10 science words about cells\u201d and let the AI build one.</div>';
+      list.innerHTML = '<div class="empty"><span class="empty-icon" data-icon="target" data-size="22"></span>No practice sets yet. Paste a word list, or just type a topic like \u201c10 science words about cells\u201d and let the AI build one.</div>';
       return;
     }
     sets.forEach(set => {
@@ -52,13 +52,13 @@
       row.innerHTML = `
         <div class="task-main">
           <div class="task-title">${H(set.title)}</div>
-          <div class="task-meta"><span class="meta-txt">\ud83d\udd24 ${set.words.length} word${set.words.length === 1 ? '' : 's'}</span></div>
+          <div class="task-meta"><span class="meta-txt">${set.words.length} word${set.words.length === 1 ? '' : 's'}</span></div>
         </div>
         <div class="task-actions">
           <button class="btn btn-sm" data-mode="flip" title="Flip through word cards">\ud83c\udccf Flip</button>
-          <button class="btn btn-sm" data-mode="quiz" title="Multiple-choice quiz">\ud83c\udfaf Quiz</button>
-          <button class="btn btn-sm btn-primary" data-mode="speak" title="Speak with ${H(name)}">\ud83c\udf99\ufe0f Speak</button>
-          <button class="icon-btn" data-mode="delete" title="Delete set">\ud83d\uddd1\ufe0f</button>
+          <button class="btn btn-sm" data-mode="quiz" title="Multiple-choice quiz"><span data-icon="target" data-size="14"></span> Quiz</button>
+          <button class="btn btn-sm btn-primary" data-mode="speak" title="Speak with ${H(name)}"><span data-icon="mic" data-size="14"></span> Speak</button>
+          <button class="icon-btn" data-mode="delete" title="Delete set"><span data-icon="trash-2" data-size="14"></span></button>
         </div>`;
       row.querySelector('[data-mode="flip"]').addEventListener('click', () => openFlip(set));
       row.querySelector('[data-mode="quiz"]').addEventListener('click', () => openQuiz(set));
@@ -87,8 +87,8 @@
       <div class="field"><label>Set name</label><input class="input" id="pgTitle" placeholder="e.g. Science chapter 3 words" maxlength="120"></div>
       <div class="field"><label>Start from</label>
         <select class="select" id="pgSource">
-          <option value="paste">\u270d\ufe0f My own words (paste below)</option>
-          <option value="prompt">\ud83d\udca1 A short prompt \u2014 the AI invents the list</option>
+          <option value="paste">My own words (paste below)</option>
+          <option value="prompt">A short prompt \u2014 the AI invents the list</option>
           ${classOptions}
         </select>
       </div>
@@ -111,7 +111,7 @@
     sel.addEventListener('change', sync);
 
     const backdrop = UI.openModal({
-      title: '\u2728 New practice set',
+      title: 'New practice set',
       large: true,
       body,
       buttons: [
@@ -141,7 +141,7 @@
                 state.tasks.filter(t => t.classId === classId).map(t => [t.title, t.description, t.notes].filter(Boolean).join('\n')).join('\n');
             }
             const count = Number(body.querySelector('#pgCount').value) || 10;
-            result.innerHTML = '<div class="muted">\ud83e\udd16 Thinking\u2026</div>';
+            result.innerHTML = '<div class="muted"><span data-icon="hourglass" data-size="13"></span> Thinking\u2026</div>';
             Assistant.raw(Practice.aiWordsPrompt(source, count))
               .then(reply => {
                 const words = Practice.parseAiWords(reply, count);
@@ -168,7 +168,7 @@
         <div class="fc-preview">${words.map((w, i) => `<label class="check-row fc-pair"><input type="checkbox" checked data-i="${i}"><span><strong>${H(w.word)}</strong>${w.meaning ? `<br><span class="muted small">${H(w.meaning)}</span>` : ''}</span></label>`).join('')}</div>
         <div class="small muted" style="margin-top:6px">Now press the green button below to save the set.</div>`;
       const genBtn = [...backdrop.querySelectorAll('.modal-foot .btn')].find(b => b.textContent === 'Generate');
-      if (genBtn) genBtn.textContent = '\u2705 Save this practice set';
+      if (genBtn) genBtn.textContent = 'Save this practice set';
       genBtn.onclick = () => {
         const chosen = [...body.querySelectorAll('#pgResult input:checked')].map(x => words[Number(x.dataset.i)]).filter(Boolean);
         if (!chosen.length) { UI.toast('info', 'Nothing selected', 'Check at least one word first.'); return false; }
@@ -209,7 +209,7 @@
     body.querySelector('#flipNext').addEventListener('click', () => { idx++; flipped = false; draw(); });
     body.querySelector('#flipPrev').addEventListener('click', () => { idx--; flipped = false; draw(); });
     draw();
-    UI.openModal({ title: '\ud83c\udccf ' + set.title, large: true, body, buttons: [{ label: 'Done', class: 'btn-primary', onClick: () => UI.closeModal() }] });
+    UI.openModal({ title: '' + set.title, large: true, body, buttons: [{ label: 'Done', class: 'btn-primary', onClick: () => UI.closeModal() }] });
   }
 
   /* ---------- Quiz mode ---------- */
@@ -245,7 +245,7 @@
           const right = choice === cur.answer;
           if (right) correct++; else missed.push(cur.answer);
           b.style.borderColor = right ? 'var(--green)' : 'var(--red)';
-          body.querySelector('#pqFeedback').textContent = right ? '\u2705 Correct!' : '\u274c It was: ' + cur.answer;
+          body.querySelector('#pqFeedback').textContent = right ? 'Correct!' : 'It was: ' + cur.answer;
           ch.querySelectorAll('button').forEach(x => { x.disabled = true; });
           setTimeout(() => { idx++; draw(); }, right ? 700 : 1600);
         });
@@ -253,7 +253,7 @@
       });
     }
     draw();
-    UI.openModal({ title: '\ud83c\udfaf ' + set.title, large: true, body, buttons: [{ label: 'Close', class: 'btn-primary', onClick: () => UI.closeModal() }] });
+    UI.openModal({ title: '' + set.title, large: true, body, buttons: [{ label: 'Close', class: 'btn-primary', onClick: () => UI.closeModal() }] });
   }
 
   /* ---------- Speaking mode with Velocity ---------- */
@@ -297,11 +297,11 @@
           <div class="small muted" id="vProg"></div>
         </div>
         <span class="v-score" id="vScore"></span>
-        ${canTalk ? '<button class="icon-btn" id="vVoice" title="Turn Velocity\u2019s voice on or off">\ud83d\udd0a</button>' : ''}
+        ${canTalk ? '<button class="icon-btn" id="vVoice" title="Turn Velocity\u2019s voice on or off"><span data-icon="volume-2" data-size="14"></span></button>' : ''}
       </div>
       <div class="v-transcript" id="vTranscript" aria-live="polite"></div>
       <div class="row-wrap" style="margin-top:10px">
-        ${canListen ? '<button class="btn btn-primary" id="vMic">\ud83c\udf99\ufe0f Speak</button>' : ''}
+        ${canListen ? '<button class="btn btn-primary" id="vMic"><span data-icon="mic" data-size="14"></span> Speak</button>' : ''}
         <input class="input grow" id="vType" placeholder="${canListen ? '\u2026or type your sentence here' : 'Type your sentence here'}" maxlength="400">
         <button class="btn" id="vSend">Send</button>
       </div>
@@ -335,11 +335,11 @@
       body.querySelector('#vProg').textContent = 'Session complete';
       body.querySelector('#vDone').innerHTML = `
         <div class="card" style="margin-top:12px;border-color:var(--accent)">
-          <div class="card-title"><span>\ud83c\udf93 How you did</span></div>
+          <div class="card-title"><span><span data-icon="graduation-cap" data-size="15"></span>How you did</span></div>
           <div style="font-size:22px;font-weight:700;margin-bottom:8px">${score} of ${words.length} used correctly</div>
           ${words.map((w, i) => {
             const r = results.find(x => x.wordId === w.id);
-            const mark = r ? (r.verdict === 'correct' ? '\u2705' : '\ud83d\udd01') : '\u23f3';
+            const mark = r ? (r.verdict === 'correct' ? '<span data-icon="circle-check" data-size="13"></span>' : '<span data-icon="rotate-ccw" data-size="13"></span>') : '<span data-icon="hourglass" data-size="13"></span>';
             return `<div class="small" style="padding:3px 0">${mark} <strong>${H(w.word)}</strong>${r && r.verdict !== 'correct' && w.meaning ? ` \u2014 <span class="muted">${H(w.meaning)}</span>` : ''}</div>`;
           }).join('')}
           <div class="small muted" style="margin-top:8px">Try the quiz mode to lock in the tricky ones.</div>
@@ -414,7 +414,7 @@
           rec.maxAlternatives = 1;
           recognizing = true;
           micBtn.classList.add('v-listening');
-          micBtn.textContent = '\ud83d\udc42 Listening\u2026 (tap to stop)';
+          micBtn.textContent = 'Listening\u2026 (tap to stop)';
           rec.onresult = ev => {
             const said = ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript;
             if (said) handleAnswer(said);
@@ -431,14 +431,16 @@
             recognizing = false;
             micBtn.classList.remove('v-listening');
             micBtn.disabled = false;
-            micBtn.textContent = '\ud83c\udf99\ufe0f Speak';
+            micBtn.innerHTML = '<span data-icon="mic" data-size="13"></span> Speak';
+  if (global.Icon) global.Icon.hydrate(micBtn);
           };
           rec.start();
         } catch (e) {
           recognizing = false;
           micBtn.classList.remove('v-listening');
           micBtn.disabled = false;
-          micBtn.textContent = '\ud83c\udf99\ufe0f Speak';
+          micBtn.innerHTML = '<span data-icon="mic" data-size="13"></span> Speak';
+  if (global.Icon) global.Icon.hydrate(micBtn);
           UI.toast('warning', 'Microphone unavailable', 'Type your sentence instead \u2014 it works the same.');
         }
       });
@@ -447,7 +449,8 @@
     const vBtn = body.querySelector('#vVoice');
     if (vBtn) vBtn.addEventListener('click', () => {
       voiceOn = !voiceOn;
-      vBtn.textContent = voiceOn ? '\ud83d\udd0a' : '\ud83d\udd07';
+      vBtn.innerHTML = global.Icon ? global.Icon.svg(voiceOn ? 'volume-2' : 'volume-x', 14) : '';
+  if (global.Icon) global.Icon.hydrate(vBtn);
       if (!voiceOn && canTalk) { try { global.speechSynthesis.cancel(); } catch (e) {} }
       else if (voiceOn) speak('Voice on! Let\u2019s keep going.');
     });
@@ -468,7 +471,7 @@
 
     askWord();
     UI.openModal({
-      title: '\ud83c\udf99\ufe0f Speak with ' + coach.name,
+      title: 'Speak with ' + coach.name,
       large: true,
       body,
       buttons: [{ label: 'End session', class: 'btn-primary', onClick: () => { done = true; if (rec) { try { rec.stop(); } catch (e) {} } if (canTalk) { try { global.speechSynthesis.cancel(); } catch (e) {} } UI.closeModal(); } }]

@@ -60,16 +60,16 @@
       <section class="dash-welcome">
         <div class="dash-welcome-copy">
           <div class="eyebrow">A little planning goes a long way</div>
-          <h1>${Utils.greeting(now.getHours())}${H(name)} 👋</h1>
+          <h1>${Utils.greeting(now.getHours())}${H(name)}</h1>
           <div class="date-line">${Utils.fmtDate(today, { long: true })} · <span id="dashQuote">${q.icon} ${H(q.text)}</span></div>
           <div class="dash-quick-links">
-            <button class="btn btn-primary" data-go="study">🧠 Study Studio</button>
-            <button class="btn" data-go="daily">📅 Plan my day</button>
-            <button class="btn btn-ghost" id="dashBriefing">🤖 Today's game plan</button>
+            <button class="btn btn-primary" data-go="study"><span data-icon="brain" data-size="15"></span> Study Studio</button>
+            <button class="btn" data-go="daily"><span data-icon="calendar" data-size="15"></span> Plan my day</button>
+            <button class="btn btn-ghost" id="dashBriefing"><span data-icon="bot" data-size="15"></span> Today's game plan</button>
             
-            <button class="btn btn-ghost" id="dashReview">📋 Weekly check-in</button>
-            <button class="btn btn-ghost" id="dashPlanWeek">🪄 Plan my whole week</button>
-            <button class="btn btn-ghost" id="dashTimeline">⏱ Planned vs actual</button>
+            <button class="btn btn-ghost" id="dashReview"><span data-icon="clipboard-list" data-size="15"></span> Weekly check-in</button>
+            <button class="btn btn-ghost" id="dashPlanWeek"><span data-icon="sparkles" data-size="15"></span> Plan my whole week</button>
+            <button class="btn btn-ghost" id="dashTimeline"><span data-icon="timer" data-size="15"></span> Planned vs actual</button>
           </div>
         </div>
         <div class="dash-welcome-art" aria-hidden="true">🌱</div>
@@ -81,8 +81,8 @@
         <input class="input" id="dashQuickTitle" placeholder="What do you need to do?" maxlength="300">
         <label class="sr-only" for="dashQuickDate">Due date</label>
         <input class="input" id="dashQuickDate" type="date" value="${today}" aria-label="Due date" title="Optional due date — clear it if this task has no deadline">
-        <button class="btn btn-primary" id="dashQuickBtn">＋ Add task</button>
-        <button class="btn btn-ghost quick-help" id="dashDescribe" title="Describe it and get help turning it into steps">✨ Help me plan</button>
+        <button class="btn btn-primary" id="dashQuickBtn"><span data-icon="plus" data-size="15"></span> Add task</button>
+        <button class="btn btn-ghost quick-help" id="dashDescribe" title="Describe it and get help turning it into steps"><span data-icon="sparkles" data-size="15"></span> Help me plan</button>
       </section>
 
 
@@ -96,7 +96,7 @@
       </div>
 
       <section class="card dashboard-day-summary" aria-labelledby="daySummaryTitle">
-        <div class="dashboard-summary-icon" aria-hidden="true">✨</div>
+        <div class="dashboard-summary-icon" aria-hidden="true"><span data-icon="sparkles" data-size="18"></span></div>
         <div class="dashboard-summary-copy">
           <div class="eyebrow" id="daySummaryTitle">Your day at a glance</div>
           <p>${H(aiDay.summary)}</p>
@@ -104,9 +104,9 @@
         <button class="btn btn-primary" id="dashAskAI" type="button">Ask Velocity to help me plan</button>
       </section>
 
-      ${streak > 0 ? `<div class="streak-chip" title="Days in a row with finished work">🔥 ${streak}-day streak — keep it going!</div>` : ''}
+      ${streak > 0 ? `<div class="streak-chip" title="Days in a row with finished work"><span data-icon="flame" data-size="14"></span> ${streak}-day streak — keep it going!</div>` : ''}
       <div class="reco-card">
-        <div class="reco-label">✨ Your next step</div>
+        <div class="reco-label"><span data-icon="sparkles" data-size="13"></span> Your next step</div>
         ${reco ? `
           <div class="spread row-wrap">
             <div class="grow">
@@ -115,10 +115,10 @@
             </div>
             <div class="row">
               ${UI.prioBadge(reco.task)}
-              <button class="btn btn-sm btn-primary" id="recoDone">✓ I finished this</button>
+              <button class="btn btn-sm btn-primary" id="recoDone"><span data-icon="check" data-size="14"></span> I finished this</button>
             </div>
           </div>` : `
-          <div class="reco-title">You’re all caught up 🎉</div>
+          <div class="reco-title">You’re all caught up</div>
           <div class="reco-why">Add a task, review a few cards, or enjoy a little free time.</div>`}
       </div>
 
@@ -126,57 +126,57 @@
         <div class="dash-main stack">
           <div id="dashCarryover" aria-live="polite"><div id="carryoverSection"></div></div>
           <div class="card">
-            <div class="card-title"><span>✅ Today’s to-do list</span><button class="link-btn" data-go="daily">Open my day →</button></div>
+            <div class="card-title"><span><span data-icon="circle-check" data-size="15"></span>Today’s to-do list</span><button class="link-btn" data-go="daily">Open my day →</button></div>
             <div class="today-col" id="dashToday"></div>
           </div>
           ${overdue.length ? `
           <div class="card" style="border-color:var(--red)">
-            <div class="card-title"><span style="color:var(--red)">🕒 Past due (${overdue.length})</span>
+            <div class="card-title"><span style="color:var(--red)"><span data-icon="clock" data-size="15"></span>Past due (${overdue.length})</span>
               <button class="link-btn" id="dashResched" title="Find lighter days for overdue work">Help me pick new dates</button></div>
             <div class="today-col" id="dashOverdue"></div>
           </div>` : ''}
           <div class="card">
-            <div class="card-title"><span>🧠 Study sessions today</span><span class="small muted">${sch.sessionsTodayDone} of ${sessionsToday.length} done</span></div>
+            <div class="card-title"><span><span data-icon="brain" data-size="15"></span>Study sessions today</span><span class="small muted">${sch.sessionsTodayDone} of ${sessionsToday.length} done</span></div>
             <div id="dashSessions"></div>
           </div>
           <div class="card">
-            <div class="card-title"><span>📝 Tests & quizzes coming up</span><button class="link-btn" data-go="exams">See test prep →</button></div>
+            <div class="card-title"><span><span data-icon="pencil" data-size="15"></span>Tests & quizzes coming up</span><button class="link-btn" data-go="exams">See test prep →</button></div>
             <div class="today-col" id="dashTests"></div>
           </div>
         </div>
         <div class="dash-side stack">
           <div class="card" id="dashWeekCard">
-            <div class="card-title"><span id="dashWnTitle">\uD83D\uDCCA Week in numbers</span></div>
+            <div class="card-title"><span id="dashWnTitle"><span data-icon="bar-chart-3" data-size="15"></span> Week in numbers</span></div>
             <div id="dashWeekNumbers"></div>
           </div>
           <div class="card" id="dashTimelineCard">
-            <div class="card-title"><span id="dashTlTitle">\u23F1 Today \u2014 plan vs actual</span></div>
+            <div class="card-title"><span id="dashTlTitle"><span data-icon="timer" data-size="15"></span> Today \u2014 plan vs actual</span></div>
             <div id="dashTimelineInline"></div>
           </div>
           <div class="card">
-            <div class="card-title"><span>📊 Homework load — next 7 days</span></div>
+            <div class="card-title"><span><span data-icon="bar-chart-3" data-size="15"></span>Homework load — next 7 days</span></div>
             <div id="dashWorkload"></div>
           </div>
           <div class="card">
-            <div class="card-title"><span>🏫 My school day</span><button class="link-btn" data-go="classes">My classes →</button></div>
+            <div class="card-title"><span><span data-icon="school" data-size="15"></span>My school day</span><button class="link-btn" data-go="classes">My classes →</button></div>
             <div id="dashPeriods"></div>
-            <button class="link-btn" id="dashEditCls" style="margin-top:8px">✏️ Edit my schedule</button>
+            <button class="link-btn" id="dashEditCls" style="margin-top:8px"><span data-icon="pencil" data-size="15"></span> Edit my schedule</button>
           </div>
           <div class="card">
-            <div class="card-title"><span>📌 Dates & events</span><button class="link-btn" data-go="agenda">See agenda →</button></div>
+            <div class="card-title"><span><span data-icon="pin" data-size="15"></span>Dates & events</span><button class="link-btn" data-go="agenda">See agenda →</button></div>
             <div class="today-col" id="dashUpcoming"></div>
-            <div class="de-subhead" id="dashEventsHead">⭐ Clubs & appointments this week</div>
+            <div class="de-subhead" id="dashEventsHead"><span data-icon="star" data-size="13"></span> Clubs & appointments this week</div>
             <div class="today-col" id="dashEvents"></div>
           </div>
         </div>
       </div>
 
       <section class="card cal-center" style="margin-bottom:16px">
-        <div class="card-title"><span>🗓 Calendar</span>
+        <div class="card-title"><span><span data-icon="calendar-days" data-size="15"></span>Calendar</span>
             <span class="row" style="gap:6px">
-              <button class="icon-btn" id="calPrev" aria-label="Previous month">←</button>
+              <button class="icon-btn" id="calPrev" aria-label="Previous month"><span data-icon="chevron-left" data-size="15"></span></button>
               <button class="icon-btn" id="calToday" aria-label="This month">•</button>
-              <button class="icon-btn" id="calNext" aria-label="Next month">→</button>
+              <button class="icon-btn" id="calNext" aria-label="Next month"><span data-icon="chevron-right" data-size="14"></span></button>
             </span></div>
         <div class="mini-cal-label" id="miniCalLabel"></div>
         <div class="mini-cal" id="miniCal"></div>
@@ -216,11 +216,11 @@
     }
 
     fillList(host.querySelector('#dashToday'), todays.length ? todays : null,
-      'Nothing scheduled for today.<br>Use quick add above to plan your day.', '🌤️');
-    fillList(host.querySelector('#dashOverdue'), overdue.slice(0, 5), null, '⚠️');
+      'Nothing scheduled for today.<br>Use quick add above to plan your day.', 'cloud-sun');
+    fillList(host.querySelector('#dashOverdue'), overdue.slice(0, 5), null, 'triangle-alert');
     const upEl = host.querySelector('#dashUpcoming');
     fillList(upEl, dueSoon.length ? dueSoon.slice(0, 8) : (keyDatesWeek.length ? [] : null),
-      'No deadlines in the next 7 days.', '📌');
+      'No deadlines in the next 7 days.', 'pin');
     keyDatesWeek.slice(0, 4).forEach(e => {
       const row = document.createElement('div');
       row.className = 'task-item';
@@ -230,8 +230,8 @@
         <div class="task-main">
           <div class="task-title">${H(e.title)}</div>
           <div class="task-meta">
-            <span class="badge" style="background:var(--accent-soft,#eef2ff);color:var(--accent)">📌 Important date</span>
-            <span class="meta-txt">📅 ${H(Utils.fmtDateSmart(e.date))}${e.time ? ' · ' + H(Utils.fmtTime(e.time)) : ''}</span>
+            <span class="badge" style="background:var(--accent-soft,#eef2ff);color:var(--accent)"><span data-icon="pin" data-size="12"></span>Important date</span>
+            <span class="meta-txt"><span data-icon="calendar" data-size="12"></span>${H(Utils.fmtDateSmart(e.date))}${e.time ? ' · ' + H(Utils.fmtTime(e.time)) : ''}</span>
             ${H(Priority.recurrenceLabel(e))}
           </div>
         </div>`;
@@ -239,12 +239,12 @@
       upEl.appendChild(row);
     });
     fillList(host.querySelector('#dashTests'), assessments.length ? assessments.slice(0, 5) : null,
-      'No tests or quizzes in the next 14 days. 🎉', '📝');
+      'No tests or quizzes in the next 14 days. 🎉', 'file-text');
 
     const reschedBtn = host.querySelector('#dashResched');
     if (reschedBtn) reschedBtn.addEventListener('click', () => {
       UI.openSuggestionModal({
-        title: '⚖ Smart reschedule',
+        title: 'Smart reschedule',
         intro: 'Overdue assignments and missed study sessions get a realistic new day — the lightest of today and the next few days, skipping school breaks. Nothing changes until you apply.',
         suggestions: Planner.suggestReschedule(Store.get()),
         noneTitle: 'Nothing overdue',
@@ -260,20 +260,20 @@
     /* sessions today */
     const sesHost = host.querySelector('#dashSessions');
     if (!sessionsToday.length) {
-      sesHost.innerHTML = `<div class="empty"><span class="empty-icon">🧠</span>No study sessions planned for today.<br>Open an assignment and “Plan a session”.</div>`;
+      sesHost.innerHTML = `<div class="empty"><span class="empty-icon" data-icon="brain" data-size="22"></span>No study sessions planned for today.<br>Open an assignment and “Plan a session”.</div>`;
     } else {
       sessionsToday.forEach(({ session: s, task: t }) => {
         const cls = UI.classOf(t);
         const row = document.createElement('div');
         row.className = 'task-item' + (s.done ? ' done' : '');
         row.innerHTML = `
-          <button class="task-check ${s.done ? 'checked' : ''}" aria-label="Toggle session">✓</button>
+          <button class="task-check ${s.done ? 'checked' : ''}" aria-label="Toggle session"><span data-icon="check" data-size="14"></span></button>
           <div class="task-main">
             <div class="task-title" style="${s.done ? 'text-decoration:line-through;color:var(--text-3)' : ''}">${H(t.title)}</div>
             <div class="task-meta">
-              ${s.time ? `<span class="meta-txt">🕐 ${H(Utils.fmtTime(s.time))}</span>` : ''}
-              <span class="meta-txt">⏱ ${H(Utils.fmtDuration(s.durationMin))}</span>
-              ${s.objective ? `<span class="meta-txt">🎯 ${H(s.objective)}</span>` : ''}
+              ${s.time ? `<span class="meta-txt"><span data-icon="clock" data-size="12"></span>${H(Utils.fmtTime(s.time))}</span>` : ''}
+              <span class="meta-txt"><span data-icon="timer" data-size="12"></span>${H(Utils.fmtDuration(s.durationMin))}</span>
+              ${s.objective ? `<span class="meta-txt"><span data-icon="target" data-size="12"></span>${H(s.objective)}</span>` : ''}
               ${cls ? `<span class="badge badge-cat"><span class="dot" style="background:${H(cls.color)}"></span>${H(cls.icon)} ${H(cls.name)}</span>` : ''}
               ${t.dueDate ? `<span class="meta-txt">due ${H(Utils.fmtDateSmart(t.dueDate))}</span>` : ''}
             </div>
@@ -289,7 +289,7 @@
     const evHead = host.querySelector('#dashEventsHead');
     if (!eventsWeek.length) {
       if (evHead) evHead.style.display = 'none';
-      evHost.innerHTML = `<div class="empty"><span class="empty-icon">⭐</span>No activities or appointments this week.</div>`;
+      evHost.innerHTML = `<div class="empty"><span class="empty-icon" data-icon="star" data-size="22"></span>No activities or appointments this week.</div>`;
     } else {
       eventsWeek.slice(0, 6).forEach(e => {
         const row = document.createElement('div');
@@ -299,9 +299,9 @@
           <div class="task-main">
             <div class="task-title">${H(e.icon)} ${H(e.title)}</div>
             <div class="task-meta">
-              <span class="meta-txt">📅 ${H(Utils.fmtDateSmart(e.date))}${e.time ? ' · ' + H(Utils.fmtTime(e.time)) : ''}</span>
+              <span class="meta-txt"><span data-icon="calendar" data-size="12"></span>${H(Utils.fmtDateSmart(e.date))}${e.time ? ' · ' + H(Utils.fmtTime(e.time)) : ''}</span>
               ${H(Priority.recurrenceLabel(e))}
-              ${e.location ? `<span class="meta-txt">📍 ${H(e.location)}</span>` : ''}
+              ${e.location ? `<span class="meta-txt"><span data-icon="pin" data-size="12"></span>${H(e.location)}</span>` : ''}
             </div>
           </div>`;
         row.querySelector('.task-main').addEventListener('click', () => App.go('activities'));
@@ -327,7 +327,7 @@
       const slot = (c.slots || []).find(s => s.day === dow);
       if (slot && Utils.minutesOf(slot.start) <= mins && mins < Utils.minutesOf(slot.end)) {
         const left = Utils.minutesOf(slot.end) - mins;
-        return bannerEl('🔔', 'In class: ' + periodLabel(c), 'ends in ' + left + ' min');
+        return bannerEl('bell', 'In class: ' + periodLabel(c), 'ends in ' + left + ' min');
       }
     }
     const later = [];
@@ -337,7 +337,7 @@
     later.sort((a, b) => Utils.minutesOf(a.s.start) - Utils.minutesOf(b.s.start));
     if (later.length) {
       const f = later[0];
-      return bannerEl('⏭️', 'Up next: ' + periodLabel(f.c),
+      return bannerEl('fast-forward', 'Up next: ' + periodLabel(f.c),
         'starts in ' + (Utils.minutesOf(f.s.start) - mins) + ' min at ' + Utils.fmtTime(f.s.start));
     }
     for (let i = 1; i <= 7; i++) {
@@ -347,7 +347,7 @@
       if (daySlots.length) {
         daySlots.sort((a, b) => Utils.minutesOf(a.s.start) - Utils.minutesOf(b.s.start));
         const f = daySlots[0];
-        return bannerEl('⏭️', 'Next: ' + DOW_LONG[d] + ' \u00b7 ' + periodLabel(f.c),
+        return bannerEl('fast-forward', 'Next: ' + DOW_LONG[d] + ' \u00b7 ' + periodLabel(f.c),
           Utils.fmtTime(f.s.start) + ' \u00b7 in ' + i + ' day' + (i > 1 ? 's' : ''));
       }
     }
@@ -359,7 +359,7 @@
   function bannerEl(icon, strong, sub) {
     const div = document.createElement('div');
     div.className = 'upnext';
-    div.innerHTML = '<span class="un-icon">' + H(icon) + '</span>'
+    div.innerHTML = '<span class="un-icon"><span data-icon="' + H(icon) + '" data-size="16"></span></span>'
       + '<span class="un-main"><span class="un-strong">' + H(strong) + '</span>'
       + '<span class="un-sub">' + H(sub) + '</span></span>';
     return div;
@@ -428,13 +428,13 @@
       rows.push({ d, mins, isToday: i === 0 });
     }
     const todayLoad = rows[0].mins;
-    const mood = todayLoad === 0 ? ['😄', 'Free day — enjoy it!', 'var(--green)']
-      : todayLoad <= limit * 0.5 ? ['🙂', 'Light day', 'var(--green)']
-      : todayLoad <= limit ? ['😅', 'Busy day', 'var(--amber, #f59e0b)']
-      : ['🥵', 'Heavy day — do the top things first', 'var(--red)'];
+    const mood = todayLoad === 0 ? ['smile', 'Free day — enjoy it!', 'var(--green)']
+      : todayLoad <= limit * 0.5 ? ['smile', 'Light day', 'var(--green)']
+      : todayLoad <= limit ? ['meh', 'Busy day', 'var(--amber, #f59e0b)']
+      : ['flame', 'Heavy day — do the top things first', 'var(--red)'];
     el.innerHTML = `
       <div class="spread small" style="margin-bottom:8px">
-        <span><strong style="font-size:17px">${mood[0]}</strong> <span style="color:${mood[2]}">${mood[1]}</span></span>
+        <span><span data-icon="${mood[0]}" data-size="18" style="color:${mood[2]};vertical-align:-3px"></span> <span style="color:${mood[2]}">${mood[1]}</span></span>
         <span class="muted">~${Utils.fmtDuration(todayLoad)} today</span>
       </div>
       ${rows.map(r => {
@@ -446,7 +446,7 @@
           <span class="muted" style="flex:0 0 52px;text-align:right">${r.mins ? Utils.fmtDuration(r.mins) : '—'}</span>
         </div>`;
       }).join('')}
-      <div class="small muted" style="margin-top:6px">Bars turn red past your daily limit (${Utils.fmtDuration(limit)}). Use 🪄 Plan my whole week to spread work out.</div>`;
+      <div class="small muted" style="margin-top:6px">Bars turn red past your daily limit (${Utils.fmtDuration(limit)}). Use “Plan my whole week” to spread work out.</div>`;
   }
 
   /* Plan my whole week: turn AI.suggestPlan into real study sessions */
@@ -483,9 +483,9 @@
     const fallback = briefingFallbackText(ctx, today);
 
     const body = document.createElement('div');
-    body.innerHTML = '<p class="muted small" style="margin:0 0 8px">⏳ Putting your game plan together…</p>';
+    body.innerHTML = '<p class="muted small" style="margin:0 0 8px"><span data-icon="hourglass" data-size="13"></span> Putting your game plan together…</p>';
     UI.openModal({
-      title: "🤖 Today's game plan",
+      title: "Today's game plan",
       large: true,
       body,
       buttons: [{ label: 'OK', class: 'btn-primary', onClick: () => UI.closeModal() }]
@@ -518,11 +518,11 @@
     body.appendChild(done);
     UI.closeModal();
     UI.openModal({
-      title: "🤖 Today's game plan",
+      title: "Today's game plan",
       large: true,
       body: done,
       buttons: [
-        { label: '📋 Copy plan', class: 'btn-ghost', onClick: () => {
+        { label: 'Copy plan', class: 'btn-ghost', onClick: () => {
           const t = text;
           if (navigator.clipboard) navigator.clipboard.writeText(t).catch(() => {});
           UI.toast('success', 'Plan copied', '');
@@ -539,7 +539,7 @@
     const body = document.createElement('div');
     if (!plans.length) {
       body.innerHTML = `<p style="margin:0 0 8px">There's nothing to spread out right now! 🎉</p><p class="muted small" style="margin:0">Add homework with due dates in the next two weeks, then come back — I'll schedule study sessions around your classes and daily limit.</p>`;
-      UI.openModal({ title: '🪄 Plan my whole week', body, buttons: [{ label: 'OK', class: 'btn-primary', onClick: () => UI.closeModal() }] });
+      UI.openModal({ title: 'Plan my whole week', body, buttons: [{ label: 'OK', class: 'btn-primary', onClick: () => UI.closeModal() }] });
       return;
     }
     const byDay = {};
@@ -551,11 +551,11 @@
           <strong>${H(Utils.fmtDateSmart(d))}</strong>
           ${byDay[d].map(p => {
             const cls = state.classes.find(c => c.id === p.classId);
-            return `<div class="task-meta" style="margin-top:3px"><span class="meta-txt">🕐 ${H(Utils.fmtTime(p.time))} · ${H(Utils.fmtDuration(p.durationMin))}</span><span class="meta-txt">${cls ? H(cls.icon + ' ' + cls.name) + ' · ' : ''}${H(p.objective)}</span></div>`;
+            return `<div class="task-meta" style="margin-top:3px"><span class="meta-txt"><span data-icon="clock" data-size="12"></span>${H(Utils.fmtTime(p.time))} · ${H(Utils.fmtDuration(p.durationMin))}</span><span class="meta-txt">${cls ? H(cls.icon + ' ' + cls.name) + ' · ' : ''}${H(p.objective)}</span></div>`;
           }).join('')}
         </div>`).join('')}`;
     UI.openModal({
-      title: '🪄 Plan my whole week',
+      title: 'Plan my whole week',
       large: true,
       body,
       buttons: [
@@ -585,7 +585,7 @@
     const banner = upNextBanner(classes, now);
     if (banner) el.appendChild(banner);
     if (!classes.length) {
-      el.innerHTML = `<div class="empty"><span class="empty-icon">🏫</span>No classes yet.<br>Add your periods in My classes.</div>`;
+      el.innerHTML = `<div class="empty"><span class="empty-icon" data-icon="school" data-size="22"></span>No classes yet.<br>Add your periods in My classes.</div>`;
     } else {
       const dow = now.getDay();
       const mins = now.getHours() * 60 + now.getMinutes();
@@ -700,19 +700,19 @@
     const sect = (title, inner, empty) => `<div class="review-sect"><div class="review-sect-title">${title}</div>${inner || `<div class="muted small">${empty}</div>`}</div>`;
 
     const html = `
-      <div id="wInsights" class="review-sect" style="margin-bottom:10px"><div class="review-sect-title">🧪 This week in data</div><div class="muted small">⏳ Crunching your real numbers…</div></div>
+      <div id="wInsights" class="review-sect" style="margin-bottom:10px"><div class="review-sect-title"><span data-icon="bar-chart-3" data-size="13"></span> This week in data</div><div class="muted small"><span data-icon="hourglass" data-size="12"></span> Crunching your real numbers…</div></div>
       <div class="review-grid">
-        ${sect(`\u26a0 Overdue (${overdue.length})`, overdue.slice(0, 6).map(taskLine).join(''), 'Nothing overdue \u2014 great position for the week.' + (overdue.length > 6 ? `<div class="muted small">\u2026and ${overdue.length - 6} more in Assignments.</div>` : ''))}
-        ${sect(`📅 Due in the next 7 days (${week.length})`, week.slice(0, 8).map(taskLine).join(''), 'No deadlines in the next week.')}
-        ${sect(`📝 Upcoming tests & quizzes \u00b7 14 days (${tests.length})`, tests.slice(0, 6).map(taskLine).join(''), 'No tests scheduled.')}
-        ${sect('\u2b50 Activities & appointments \u00b7 7 days', evts.slice(0, 8).map(e => `<div class="task-item"><div class="task-main"><div class="task-title">${esc(e.icon)} ${esc(e.title)}</div><div class="task-meta"><span class="meta-txt">📅 ${esc(Utils.fmtDateSmart(e.date))}${e.time ? ' \u00b7 ' + esc(Utils.fmtTime(e.time)) : ''}</span>${esc(Priority.recurrenceLabel(e))}</div></div></div>`).join(''), 'Nothing scheduled this week.')}
-        ${sect('\u2696 Daily workload \u2014 next 7 days (limit ' + esc(Utils.fmtDuration(limit)) + ')', loadRows.join(''), '')}
-        ${sect('\u2705 Completed this week', `<div class="muted small">${doneWeek.length} task${doneWeek.length === 1 ? '' : 's'} completed since ${esc(Utils.fmtDateSmart(Utils.startOfWeek(today, state.settings.weekStartsOn)))}.</div>`, '<div class="muted small">Nothing completed yet this week.</div>')}
+        ${sect(`<span data-icon="triangle-alert" data-size="13"></span> Overdue (${overdue.length})`, overdue.slice(0, 6).map(taskLine).join(''), 'Nothing overdue \u2014 great position for the week.' + (overdue.length > 6 ? `<div class="muted small">\u2026and ${overdue.length - 6} more in Assignments.</div>` : ''))}
+        ${sect(`<span data-icon="calendar" data-size="13"></span> Due in the next 7 days (${week.length})`, week.slice(0, 8).map(taskLine).join(''), 'No deadlines in the next week.')}
+        ${sect(`<span data-icon="file-text" data-size="13"></span> Upcoming tests & quizzes \u00b7 14 days (${tests.length})`, tests.slice(0, 6).map(taskLine).join(''), 'No tests scheduled.')}
+        ${sect('<span data-icon="star" data-size="13"></span> Activities & appointments \u00b7 7 days', evts.slice(0, 8).map(e => `<div class="task-item"><div class="task-main"><div class="task-title">${esc(e.icon)} ${esc(e.title)}</div><div class="task-meta"><span class="meta-txt"><span data-icon="calendar" data-size="12"></span>${esc(Utils.fmtDateSmart(e.date))}${e.time ? ' \u00b7 ' + esc(Utils.fmtTime(e.time)) : ''}</span>${esc(Priority.recurrenceLabel(e))}</div></div></div>`).join(''), 'Nothing scheduled this week.')}
+        ${sect('<span data-icon="scale" data-size="13"></span> Daily workload \u2014 next 7 days (limit ' + esc(Utils.fmtDuration(limit)) + ')', loadRows.join(''), '')}
+        ${sect('<span data-icon="circle-check" data-size="13"></span> Completed this week', `<div class="muted small">${doneWeek.length} task${doneWeek.length === 1 ? '' : 's'} completed since ${esc(Utils.fmtDateSmart(Utils.startOfWeek(today, state.settings.weekStartsOn)))}.</div>`, '<div class="muted small">Nothing completed yet this week.</div>')}
       </div>
-      ${overdue.length ? '<div class="review-note">💡 Tip: use <b>\u2696 Smart reschedule</b> on the dashboard to move overdue work to realistic days.</div>' : ''}
+      ${overdue.length ? '<div class="review-note"><span data-icon="lightbulb" data-size="12"></span> Tip: use <b>Smart reschedule</b> on the dashboard to move overdue work to realistic days.</div>' : ''}
     `;
 
-    UI.openModal({ title: '📋 Weekly academic review', body: html, large: true, buttons: [{ label: 'Close' }] });
+    UI.openModal({ title: 'Weekly academic review', body: html, large: true, buttons: [{ label: 'Close' }] });
     Array.from(document.querySelectorAll('.modal-backdrop .task-item[data-open]')).forEach(el => {
       el.addEventListener('click', () => { UI.closeModal(); UI.openTaskViewer(el.dataset.open); });
     });
@@ -720,12 +720,12 @@
       const el = document.getElementById('wInsights');
       if (!el) return;
       el.innerHTML = `
-        <div class="review-sect-title">🧪 This week in data <span class="badge">✨ built-in AI</span></div>
+        <div class="review-sect-title"><span data-icon="bar-chart-3" data-size="13"></span> This week in data <span class="badge"><span data-icon="sparkles" data-size="12"></span>built-in AI</span></div>
         <div class="row-wrap" style="margin-bottom:6px">
-          <span class="badge badge-done">✅ ${ins.completed} completed</span>
-          <span class="badge ${ins.overdue ? 'badge-overdue' : ''}">⏰ ${ins.overdue} overdue</span>
-          <span class="badge">📅 ${ins.dueSoon} due in 7 days</span>
-          ${ins.onTimeRate !== null ? '<span class="badge">⏱ ' + ins.onTimeRate + '% on time</span>' : ''}
+          <span class="badge badge-done"><span data-icon="circle-check" data-size="12"></span>${ins.completed} completed</span>
+          <span class="badge ${ins.overdue ? 'badge-overdue' : ''}"><span data-icon="alarm-clock" data-size="12"></span>${ins.overdue} overdue</span>
+          <span class="badge"><span data-icon="calendar" data-size="12"></span>${ins.dueSoon} due in 7 days</span>
+          ${ins.onTimeRate !== null ? '<span class="badge"><span data-icon="timer" data-size="12"></span>' + ins.onTimeRate + '% on time</span>' : ''}
         </div>
         <div class="small" style="margin-bottom:3px"><strong>Went well:</strong> ${H(ins.wentWell.join(' '))}</div>
         <div class="small" style="margin-bottom:3px"><strong>To improve:</strong> ${H(ins.improve.join(' '))}</div>
@@ -735,7 +735,7 @@
 
   function fillList(el, items, emptyHtml, emptyIcon) {
     if (!el) return;
-    if (!items) { el.innerHTML = `<div class="empty"><span class="empty-icon">${emptyIcon || '🌤️'}</span>${emptyHtml || 'Nothing here.'}</div>`; return; }
+    if (!items) { el.innerHTML = `<div class="empty"><span class="empty-icon" data-icon="${H(emptyIcon || 'calendar-days')}" data-size="22"></span>${emptyHtml || 'Nothing here.'}</div>`; return; }
     items.forEach(t => el.appendChild(UI.taskItem(t)));
   }
 

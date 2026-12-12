@@ -1,4 +1,4 @@
-/* v2.20.0 — Phase 2 of the UI transformation: Lucide icon system, refined
+/* v2.21.0 — Phase 2 of the UI transformation: Lucide icon system, refined
    application shell (nav groups, collapsible sections, compact sidebar), and a
    centralized CSS design-token layer with de-duplicated theme definitions. */
 import { describe, it, expect } from 'vitest';
@@ -14,7 +14,7 @@ const ICONS = ['home', 'calendar', 'calendar-days', 'list-checks', 'clipboard-li
   'book-open', 'file-text', 'trophy', 'graduation-cap', 'settings', 'search', 'moon', 'menu', 'plus',
   'chevron-down', 'chevron-right', 'panel-left-close', 'panel-left-open', 'lock', 'sparkles', 'music'];
 
-describe('v2.20.0 Lucide icon system', () => {
+describe('v2.21.0 Lucide icon system', () => {
   it('is a local module with no external icon CDN', () => {
     expect(html).toMatch(/js\/icons\.js/);
     expect(html).not.toMatch(/unpkg\.com\/lucide|cdn\.jsdelivr|lucide\.dev|iconify/);
@@ -43,7 +43,7 @@ describe('v2.20.0 Lucide icon system', () => {
   });
 });
 
-describe('v2.20.0 application shell', () => {
+describe('v2.21.0 application shell', () => {
   it('renders 13 nav items in 5 labeled groups', () => {
     const items = [...document.querySelectorAll('.nav-item')];
     expect(items.length).toBe(13);
@@ -98,7 +98,7 @@ describe('v2.20.0 application shell', () => {
   });
 });
 
-describe('v2.20.0 design-token layer (CSS)', () => {
+describe('v2.21.0 design-token layer (CSS)', () => {
   it('defines one spacing scale, radius scale and z-index scale', () => {
     for (const t of ['--space-1', '--space-2', '--space-3', '--space-4', '--space-5', '--space-6',
       '--radius-xs', '--radius-md', '--radius-lg', '--radius-xl',

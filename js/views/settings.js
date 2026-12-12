@@ -44,7 +44,7 @@
       AttStore.count().then(n => {
         if (!n) return;
         const row = el.querySelector('.att-idb-note');
-        if (row) row.textContent = '📎 ' + n + ' attachment file' + (n === 1 ? '' : 's') + ' on this device — included when you export a backup.';
+        if (row) row.textContent = n + ' attachment file' + (n === 1 ? '' : 's') + ' on this device — included when you export a backup.';
       });
     }
   }
@@ -173,9 +173,9 @@
 
       <section class="card music-settings" aria-labelledby="musicSettingsTitle">
         <div class="music-settings-copy">
-          <div class="music-settings-mark" aria-hidden="true">♫</div>
+          <div class="music-settings-mark" aria-hidden="true"><span data-icon="music" data-size="22"></span></div>
           <div>
-            <div class="card-title" id="musicSettingsTitle" style="margin-bottom:5px">🎧 Study music</div>
+            <div class="card-title" id="musicSettingsTitle" style="margin-bottom:5px"><span data-icon="music" data-size="15"></span>Study music</div>
             <div class="muted small">Original instrumental tunes made for this planner. Pick a sound that helps you focus.</div>
             <div class="music-status small" data-music-status>Study music is paused</div>
           </div>
@@ -184,12 +184,12 @@
           <div class="field">
             <label for="musicStyle">Choose for your work</label>
             <select class="select" id="musicStyle">
-              <option value="reading-piano" ${musicStyle === 'reading-piano' ? 'selected' : ''}>📖 Reading · mellow piano</option>
-              <option value="math-groove" ${musicStyle === 'math-groove' ? 'selected' : ''}>➗ Math · mellow groove</option>
-              <option value="science-melody" ${musicStyle === 'science-melody' ? 'selected' : ''}>🧪 Science · floating melody</option>
-              <option value="writing-piano" ${musicStyle === 'writing-piano' ? 'selected' : ''}>✍️ Writing · soft piano</option>
-              <option value="creative-mallet" ${musicStyle === 'creative-mallet' ? 'selected' : ''}>🎨 Creative · bright mallets</option>
-              <option value="quiet-room" ${musicStyle === 'quiet-room' ? 'selected' : ''}>🌙 Any subject · quiet keys</option>
+              <option value="reading-piano" ${musicStyle === 'reading-piano' ? 'selected' : ''}>Reading · mellow piano</option>
+              <option value="math-groove" ${musicStyle === 'math-groove' ? 'selected' : ''}>Math · mellow groove</option>
+              <option value="science-melody" ${musicStyle === 'science-melody' ? 'selected' : ''}>Science · floating melody</option>
+              <option value="writing-piano" ${musicStyle === 'writing-piano' ? 'selected' : ''}>Writing · soft piano</option>
+              <option value="creative-mallet" ${musicStyle === 'creative-mallet' ? 'selected' : ''}>Creative · bright mallets</option>
+              <option value="quiet-room" ${musicStyle === 'quiet-room' ? 'selected' : ''}>Any subject · quiet keys</option>
             </select>
           </div>
           <button class="btn btn-primary music-settings-toggle" type="button" data-music-label>Play study sound</button>
@@ -197,20 +197,20 @@
             <label for="musicVolume">Volume <span id="musicVolumeValue">${Math.round(s.musicVolume * 100)}%</span></label>
             <input id="musicVolume" type="range" min="0" max="1" step="0.05" value="${s.musicVolume}" aria-label="Study music volume">
           </div>
-          <label class="music-effects-toggle"><input type="checkbox" id="musicSfx" ${s.soundEffects !== false ? 'checked' : ''}><span>🔔 Gentle action sounds</span></label>
+          <label class="music-effects-toggle"><input type="checkbox" id="musicSfx" ${s.soundEffects !== false ? 'checked' : ''}><span><span data-icon="bell" data-size="13"></span>Gentle action sounds</span></label>
         </div>
       </section>
 
       <div class="grid grid-2">
         <div class="card">
-          <div class="card-title"><span>👤 Profile & appearance</span></div>
+          <div class="card-title"><span><span data-icon="user" data-size="15"></span>Profile & appearance</span></div>
           <div class="field"><label>Your name (used in the dashboard greeting)</label>
             <input class="input" id="setName" maxlength="60" value="${H(s.userName)}" placeholder="e.g. Alex"></div>
           <div class="settings-row">
             <div><div class="s-label">Account</div><div class="s-desc">${prof ? H(prof.icon + ' ' + prof.name) + (prof.username ? ' · @' + H(prof.username) : '') + (prof.email ? ' · ' + H(prof.email) : '') + (prof.passHash ? ' · password protected' : ' · no password') : 'No account'}${prof ? ' · <strong>local profile</strong> — stored only in this browser, not an online account' : ''}</div></div>
             <div class="row">
-              <button class="btn" id="editAccount">👤 Account details</button>
-              <button class="btn" id="changePw">🔑 ${prof && prof.passHash ? 'Change password' : 'Add password'}</button>
+              <button class="btn" id="editAccount"><span data-icon="user" data-size="15"></span> Account details</button>
+              <button class="btn" id="changePw"><span data-icon="key-round" data-size="15"></span> ${prof && prof.passHash ? 'Change password' : 'Add password'}</button>
             </div>
           </div>
           <div class="settings-row"><div><div class="s-label">Password recovery</div><div class="s-desc">${prof && prof.recoveryQ ? H(prof.recoveryQ) : 'Not set — without a question, a forgotten password can only be reset by confirming this profile’s email on the sign-in screen (add an email in Account details to use this).'}</div></div>
@@ -222,34 +222,34 @@
           <div class="settings-row">
             <div><div class="s-label">Theme</div><div class="s-desc">Pick a mode \u2014 Auto follows the time of day (7 PM \u2013 7 AM is night). Then choose a Glow accent below. Your choices are remembered.</div></div>
             <select class="select" id="setThemeMode" style="width:auto">
-              <option value="auto" ${s.theme === 'auto' ? 'selected' : ''}>🌗 Auto (day / night)</option>
-              <option value="light" ${s.theme === 'light' ? 'selected' : ''}>☀️ Light (always)</option>
-              <option value="dark" ${s.theme === 'dark' ? 'selected' : ''}>🌙 Dark (always)</option>
+              <option value="auto" ${s.theme === 'auto' ? 'selected' : ''}>Auto (day / night)</option>
+              <option value="light" ${s.theme === 'light' ? 'selected' : ''}>Light (always)</option>
+              <option value="dark" ${s.theme === 'dark' ? 'selected' : ''}>Dark (always)</option>
             </select>
           </div>
           <div class="settings-row">
             <div><div class="s-label">Glow accent</div><div class="s-desc">Colors buttons, links and highlights \u2014 and the drifting aurora + cursor glow. Works with light and dark.</div></div>
             <select class="select" id="setAccent" style="width:auto">
-              <option value="indigo" ${s.accent === 'indigo' || !s.accent ? 'selected' : ''}>\ud83d\udd25 Indigo (classic)</option>
-              <option value="turquoise" ${s.accent === 'turquoise' ? 'selected' : ''}>\ud83c\udf00 Turquoise</option>
-              <option value="violet" ${s.accent === 'violet' ? 'selected' : ''}>\ud83d\udc9c Violet</option>
-              <option value="sunset" ${s.accent === 'sunset' ? 'selected' : ''}>\ud83c\udf05 Sunset</option>
-              <option value="ocean" ${s.accent === 'ocean' ? 'selected' : ''}>\ud83c\udf0a Ocean</option>
-              <option value="rose" ${s.accent === 'rose' ? 'selected' : ''}>\ud83c\udf39 Rose</option>
-              <option value="custom" ${s.accent === 'custom' ? 'selected' : ''}>🌈 Custom (spectrum)</option>
+              <option value="indigo" ${s.accent === 'indigo' || !s.accent ? 'selected' : ''}>Indigo (classic)</option>
+              <option value="turquoise" ${s.accent === 'turquoise' ? 'selected' : ''}>Turquoise</option>
+              <option value="violet" ${s.accent === 'violet' ? 'selected' : ''}>Violet</option>
+              <option value="sunset" ${s.accent === 'sunset' ? 'selected' : ''}>Sunset</option>
+              <option value="ocean" ${s.accent === 'ocean' ? 'selected' : ''}>Ocean</option>
+              <option value="rose" ${s.accent === 'rose' ? 'selected' : ''}>Rose</option>
+              <option value="custom" ${s.accent === 'custom' ? 'selected' : ''}>Custom (spectrum)</option>
             </select>
           </div>
           <div class="settings-row">
-            <div><div class="s-label">🌈 Spectrum</div><div class="s-desc">Drag the sliders to pick any colors. Turn on Gradient to blend the two colors across buttons, the aurora and your glow. Works with light and dark.</div></div>
+            <div><div class="s-label"><span data-icon="palette" data-size="13"></span>Spectrum</div><div class="s-desc">Drag the sliders to pick any colors. Turn on Gradient to blend the two colors across buttons, the aurora and your glow. Works with light and dark.</div></div>
             <div class="row" style="gap:10px;flex-wrap:wrap;justify-content:flex-end;align-items:center">
               <input type="range" class="spectrum" id="hue1" min="0" max="359" value="${ca.h1}" aria-label="First glow color">
               <input type="range" class="spectrum" id="hue2" min="0" max="359" value="${ca.h2}" aria-label="Second glow color for the gradient">
-              <button class="btn btn-sm ${ca.gradient ? 'btn-primary' : 'btn-ghost'}" id="gradToggle" type="button">🌈 Gradient: ${ca.gradient ? 'On' : 'Off'}</button>
+              <button class="btn btn-sm ${ca.gradient ? 'btn-primary' : 'btn-ghost'}" id="gradToggle" type="button"><span data-icon="palette" data-size="15"></span> Gradient: ${ca.gradient ? 'On' : 'Off'}</button>
               <span class="accent-swatch" aria-hidden="true"></span>
             </div>
           </div>
           <div class="settings-row">
-            <div><div class="s-label">✨ Cursor glow</div><div class="s-desc">The soft light that follows your mouse. Turn it off if you want a calm, flat look — everything else keeps its color.</div></div>
+            <div><div class="s-label"><span data-icon="sparkles" data-size="13"></span>Cursor glow</div><div class="s-desc">The soft light that follows your mouse. Turn it off if you want a calm, flat look — everything else keeps its color.</div></div>
             <select class="select" id="setCursorGlow" style="width:auto">
               <option value="on" ${s.cursorGlow === false ? '' : 'selected'}>On</option>
               <option value="off" ${s.cursorGlow === false ? 'selected' : ''}>Off</option>
@@ -263,7 +263,7 @@
             </select>
           </div>
           <div class="settings-row">
-            <div><div class="s-label">Daily workload warning</div><div class="s-desc">Planners show a ⚖ warning when planned work (task estimates + study sessions) exceeds this many minutes per day.</div></div>
+            <div><div class="s-label">Daily workload warning</div><div class="s-desc">Planners show a workload warning when planned work (task estimates + study sessions) exceeds this many minutes per day.</div></div>
             <select class="select" id="setLoadLimit" style="width:auto">
               ${[120, 180, 240, 300, 480].map(m => `<option value="${m}" ${(s.dailyLoadLimit || 180) === m ? 'selected' : ''}>${UI.reminderLabel(m).replace(' before', '')}</option>`).join('')}
             </select>
@@ -277,7 +277,7 @@
         </div>
 
         <div class="card">
-          <div class="card-title"><span>🔔 Notifications</span></div>
+          <div class="card-title"><span><span data-icon="bell" data-size="15"></span>Notifications</span></div>
           <div class="settings-row">
             <div><div class="s-label">In-app reminders</div>
               <div class="s-desc">Always on. Reminders appear as toasts while the app is open — for due tasks, deadlines, overdue work, events and important dates.</div></div>
@@ -304,10 +304,10 @@
         </div>
 
         <div class="card">
-          <div class="card-title"><span>📲 Install as an app</span></div>
+          <div class="card-title"><span><span data-icon="smartphone" data-size="15"></span>Install as an app</span></div>
           <p class="muted small" style="margin-top:0">Momentum can live in your Dock (Mac) or Home Screen (iPhone/iPad) with its own icon and full-screen window — no App Store needed.</p>
-<div class="settings-row"><div><div class="s-label">Real Mac app (full desktop version)</div><div class="s-desc">Download the actual Momentum.app — a real desktop application that loads the live planner, so it always has the newest features: <a href="https://github.com/Quantum-Shadow911/Momentum-Planner/releases/latest" target="_blank" rel="noopener"><strong>⬇️ Download Momentum for Mac (.dmg)</strong></a> — on the releases page, pick the file ending in <strong>universal.dmg</strong>. First launch: if your Mac says it can't verify the app, click <strong>Done</strong> (don't click Move to Trash), then open <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>.</div></div></div>
-          <div class="settings-row"><div><div class="s-label">Real Windows app (full desktop version)</div><div class="s-desc">Same idea on Windows: <a href="https://github.com/Quantum-Shadow911/Momentum-Planner/releases/latest" target="_blank" rel="noopener"><strong>⬇️ Download Momentum for Windows (.exe)</strong></a> — on the releases page, download <strong>Momentum-Setup-&lt;version&gt;.exe</strong> and run it. If Windows SmartScreen says "Windows protected your PC", click <strong>More info</strong> → <strong>Run anyway</strong> (the app is unsigned because it's free and open-source). Momentum then appears in your Start menu and desktop.</div></div></div>
+<div class="settings-row"><div><div class="s-label">Real Mac app (full desktop version)</div><div class="s-desc">Download the actual Momentum.app — a real desktop application that loads the live planner, so it always has the newest features: <a href="https://github.com/Quantum-Shadow911/Momentum-Planner/releases/latest" target="_blank" rel="noopener"><strong><span data-icon="download" data-size="13"></span> Download Momentum for Mac (.dmg)</strong></a> — on the releases page, pick the file ending in <strong>universal.dmg</strong>. First launch: if your Mac says it can't verify the app, click <strong>Done</strong> (don't click Move to Trash), then open <strong>System Settings → Privacy &amp; Security</strong> and click <strong>Open Anyway</strong>.</div></div></div>
+          <div class="settings-row"><div><div class="s-label">Real Windows app (full desktop version)</div><div class="s-desc">Same idea on Windows: <a href="https://github.com/Quantum-Shadow911/Momentum-Planner/releases/latest" target="_blank" rel="noopener"><strong><span data-icon="download" data-size="13"></span> Download Momentum for Windows (.exe)</strong></a> — on the releases page, download <strong>Momentum-Setup-&lt;version&gt;.exe</strong> and run it. If Windows SmartScreen says "Windows protected your PC", click <strong>More info</strong> → <strong>Run anyway</strong> (the app is unsigned because it's free and open-source). Momentum then appears in your Start menu and desktop.</div></div></div>
           <div class="settings-row"><div><div class="s-label">Mac — Safari</div><div class="s-desc">Open the planner → <strong>Share</strong> button (or File menu) → <strong>Add to Dock…</strong></div></div></div>
           <div class="settings-row"><div><div class="s-label">Mac — Chrome / Edge</div><div class="s-desc">Click the install icon (computer with ↓) at the right end of the address bar → <strong>Install</strong></div></div></div>
           <div class="settings-row"><div><div class="s-label">iPhone / iPad</div><div class="s-desc">In Safari: <strong>Share</strong> → scroll down → <strong>Add to Home Screen</strong></div></div></div>
@@ -315,7 +315,7 @@
         </div>
 
         <div class="card">
-          <div class="card-title"><span>🛡️ AI privacy</span></div>
+          <div class="card-title"><span><span data-icon="shield" data-size="15"></span>AI privacy</span></div>
           <p class="muted small" style="margin-top:0">Velocity&rsquo;s answers come from an external AI provider (Groq or OpenAI, reached through Momentum&rsquo;s own server). When you use AI features, these things can be sent to that provider: <strong>what you type in a chat, task and class details related to your question, study content you ask about, the text of a document you get graded, screenshots you attach, and your voice transcripts</strong>. Your planner data itself stays in this browser and is never uploaded on its own.</p>
           <div class="settings-row">
             <div><div class="s-label">Ask before sending a screenshot</div><div class="s-desc">Show a confirmation before a screenshot is uploaded to the AI provider.</div></div>
@@ -328,11 +328,11 @@
         </div>
 
         <div class="card">
-          <div class="card-title"><span>💾 Data — backup & restore</span></div>
+          <div class="card-title"><span><span data-icon="save" data-size="15"></span>Data — backup & restore</span></div>
           <p class="muted small" style="margin-top:0">Everything is stored locally in your browser (localStorage) and saved automatically after every change. Rolling snapshots of your last ${5} saves are kept for recovery.</p>
           <div class="row-wrap">
-            <button class="btn" id="exportBtn">⬇️ Export backup (JSON)</button>
-            <button class="btn" id="importBtn">⬆️ Import backup</button>
+            <button class="btn" id="exportBtn"><span data-icon="download" data-size="14"></span> Export backup (JSON)</button>
+            <button class="btn" id="importBtn"><span data-icon="upload" data-size="14"></span> Import backup</button>
             <input type="file" id="importFile" accept=".json,application/json" class="hidden">
           </div>
           <div class="detail-section">
@@ -346,28 +346,28 @@
         </div>
 
         <div class="card">
-          <div class="card-title"><span>📱 Move my planner to another device</span></div>
+          <div class="card-title"><span><span data-icon="smartphone" data-size="15"></span>Move my planner to another device</span></div>
           <p class="muted small" style="margin-top:0">Switching phones, browsers, or computers? Make a transfer code here, then paste it into Momentum on the other device. <strong>The code contains ALL of your data</strong> &mdash; treat it like a password and don't share it. Importing replaces everything on this device (an automatic snapshot of what was here is kept first).</p>
           <div class="row-wrap">
-            <button class="btn" id="transferExport">📤 Create transfer code</button>
-            <button class="btn" id="transferImport">📥 Import a code from my other device</button>
+            <button class="btn" id="transferExport"><span data-icon="upload" data-size="14"></span> Create transfer code</button>
+            <button class="btn" id="transferImport"><span data-icon="inbox" data-size="15"></span> Import a code from my other device</button>
           </div>
           <textarea class="input" id="transferCode" rows="4" style="margin-top:10px;font-family:monospace;font-size:12px;word-break:break-all" placeholder="1. On your other device: Settings &rarr; Create transfer code.   2. Copy the whole code.   3. Paste it here and click Import."></textarea>
         </div>
 
         <div class="card">
-          <div class="card-title"><span>🗑️ Trash — protection against accidental deletion</span></div>
+          <div class="card-title"><span><span data-icon="trash-2" data-size="15"></span>Trash — protection against accidental deletion</span></div>
           <div id="trashList"></div>
         </div>
 
         <div class="card" style="grid-column:1/-1">
-          <div class="card-title"><span>🏷️ Categories</span>
-            <button class="btn btn-sm btn-primary" id="newCat">＋ New category</button></div>
+          <div class="card-title"><span><span data-icon="tag" data-size="15"></span>Categories</span>
+            <button class="btn btn-sm btn-primary" id="newCat"><span data-icon="plus" data-size="15"></span> New category</button></div>
           <div class="row-wrap" id="catList"></div>
         </div>
 
         <div class="card" style="grid-column:1/-1">
-          <div class="card-title"><span>🏖 School breaks & holidays</span></div>
+          <div class="card-title"><span><span data-icon="palmtree" data-size="15"></span>School breaks & holidays</span></div>
           <p class="muted small" style="margin-top:0">Break days are skipped by workload balancing and smart rescheduling, and shaded in the calendar.</p>
           <div id="breakList"></div>
           <div class="field-row-3" style="margin-top:10px">
@@ -375,11 +375,11 @@
             <div class="field"><label>First day</label><input class="input" type="date" id="brkStart"></div>
             <div class="field"><label>Last day</label><input class="input" type="date" id="brkEnd"></div>
           </div>
-          <button class="btn btn-sm btn-primary" id="brkAdd">＋ Add break</button>
+          <button class="btn btn-sm btn-primary" id="brkAdd"><span data-icon="plus" data-size="15"></span> Add break</button>
         </div>
 
         <div class="card danger-corner">
-          <div class="card-title"><span style="color:var(--red)">⚠ Danger zone</span></div>
+          <div class="card-title"><span style="color:var(--red)"><span data-icon="triangle-alert" data-size="15"></span>Danger zone</span></div>
           <div class="row-wrap">
             <button class="btn btn-sm btn-danger" id="loadSample">Load sample data</button>
             <button class="btn btn-sm btn-danger" id="resetAll">Delete ALL data…</button>
@@ -420,7 +420,8 @@
     gradBtn.addEventListener('click', () => {
       applyCustomGlow({ gradient: !((Store.get().settings.customAccent || {}).gradient) });
       const on = (Store.get().settings.customAccent || {}).gradient === true;
-      gradBtn.textContent = '🌈 Gradient: ' + (on ? 'On' : 'Off');
+      gradBtn.innerHTML = '<span data-icon="palette" data-size="14"></span> Gradient: ' + (on ? 'On' : 'Off');
+          if (global.Icon) global.Icon.hydrate(gradBtn);
       gradBtn.classList.toggle('btn-primary', on);
       gradBtn.classList.toggle('btn-ghost', !on);
       host.querySelector('#setAccent').value = 'custom';
@@ -679,8 +680,8 @@
       chip.className = 'badge badge-cat';
       chip.style.padding = '6px 12px';
       chip.innerHTML = `<span class="dot" style="background:${H(c.color)}"></span>${H(c.icon)} ${H(c.name)}
-        <button class="icon-btn" style="width:22px;height:22px;font-size:11px" title="Edit">✏️</button>
-        <button class="icon-btn" style="width:22px;height:22px;font-size:11px" title="Delete">🗑️</button>`;
+        <button class="icon-btn" style="width:22px;height:22px;font-size:11px" title="Edit"><span data-icon="pencil" data-size="15"></span></button>
+        <button class="icon-btn" style="width:22px;height:22px;font-size:11px" title="Delete"><span data-icon="trash-2" data-size="12"></span></button>`;
       const [editBtn, delBtn] = chip.querySelectorAll('.icon-btn');
       editBtn.addEventListener('click', () => UI.openCategoryEditor(c.id));
       delBtn.addEventListener('click', async () => {
@@ -705,7 +706,7 @@
         row.className = 'settings-row';
         const days = Utils.diffDays(b.end, b.start) + 1;
         row.innerHTML = `
-          <div><div class="s-label">🏖 ${H(b.name)}</div>
+          <div><div class="s-label"><span data-icon="palmtree" data-size="13"></span>${H(b.name)}</div>
           <div class="s-desc">${H(Utils.fmtDate(b.start))} – ${H(Utils.fmtDate(b.end))} · ${days} day${days === 1 ? '' : 's'}</div></div>
           <button class="btn btn-sm">Remove</button>`;
         row.querySelector('button').addEventListener('click', () => {

@@ -7,8 +7,8 @@
   function isActivity(e) { return e.kind !== 'key-date'; }
   function kindBadge(e) {
     return isActivity(e)
-      ? '<span class="badge" style="background:var(--green-soft);color:var(--green)">⭐ Event</span>'
-      : '<span class="badge" style="background:var(--accent-soft);color:var(--accent)">📌 Important date</span>';
+      ? '<span class="badge" style="background:var(--green-soft);color:var(--green)"><span data-icon="star" data-size="12"></span>Event</span>'
+      : '<span class="badge" style="background:var(--accent-soft);color:var(--accent)"><span data-icon="pin" data-size="12"></span>Important date</span>';
   }
 
   function render(host) {
@@ -22,13 +22,13 @@
       <div class="page-head">
         <div><h2>Clubs &amp; events</h2><div class="sub">Keep track of practices, club meetings, important dates, and other plans — everything here can be edited.</div></div>
         <div class="row">
-          <button class="btn" id="newKeyDate">📌 Important date</button>
-          <button class="btn btn-primary" id="newEvent">＋ New event</button>
+          <button class="btn" id="newKeyDate"><span data-icon="pin" data-size="14"></span> Important date</button>
+          <button class="btn btn-primary" id="newEvent"><span data-icon="plus" data-size="15"></span> New event</button>
         </div>
       </div>
       <div id="eventsBody"></div>
       ${past.length ? `<div class="detail-section" style="margin-top:24px">
-        <button class="link-btn" id="pastToggle">▸ Past events (${pastAll.length})</button>
+        <button class="link-btn" id="pastToggle"> Past events (${pastAll.length})</button>
         <div id="pastArea" style="margin-top:10px"></div></div>` : ''}
     `;
     host.querySelector('#newEvent').addEventListener('click', () => openEventEditor());
@@ -36,7 +36,7 @@
 
     const body = host.querySelector('#eventsBody');
     if (!upcoming.length) {
-      body.innerHTML = `<div class="empty"><span class="empty-icon">⭐</span>No upcoming events or important dates in the next 30 days.<br>Add soccer practice, club meetings, picture day, appointments…</div>`;
+      body.innerHTML = `<div class="empty"><span class="empty-icon" data-icon="star" data-size="22"></span>No upcoming events or important dates in the next 30 days.<br>Add soccer practice, club meetings, picture day, appointments…</div>`;
     } else {
       let lastDate = null;
       upcoming.forEach(e => {
@@ -76,14 +76,14 @@
         <div class="task-meta">
           ${kindBadge(e)}
           ${H(Priority.recurrenceLabel(e))}
-          ${e.time ? `<span class="meta-txt">🕐 ${H(Utils.fmtTime(e.time))}${e.endTime ? '–' + H(Utils.fmtTime(e.endTime)) : ''}${dur ? ' (' + H(dur) + ')' : ''}</span>` : ''}
-          ${e.location ? `<span class="meta-txt">📍 ${H(e.location)}</span>` : ''}
-          ${e.notes ? `<span class="meta-txt">📝 ${H(e.notes.slice(0, 60))}</span>` : ''}
+          ${e.time ? `<span class="meta-txt"><span data-icon="clock" data-size="12"></span>${H(Utils.fmtTime(e.time))}${e.endTime ? '–' + H(Utils.fmtTime(e.endTime)) : ''}${dur ? ' (' + H(dur) + ')' : ''}</span>` : ''}
+          ${e.location ? `<span class="meta-txt"><span data-icon="pin" data-size="12"></span>${H(e.location)}</span>` : ''}
+          ${e.notes ? `<span class="meta-txt"><span data-icon="pencil" data-size="12"></span>${H(e.notes.slice(0, 60))}</span>` : ''}
         </div>
       </div>
       <div class="task-actions">
-        <button class="icon-btn" data-act="edit" title="Edit event">✏️</button>
-        <button class="icon-btn" data-act="delete" title="Delete event">🗑️</button>
+        <button class="icon-btn" data-act="edit" title="Edit event"><span data-icon="pencil" data-size="15"></span></button>
+        <button class="icon-btn" data-act="delete" title="Delete event"><span data-icon="trash-2" data-size="15"></span></button>
       </div>`;
     row.querySelector('[data-act="edit"]').addEventListener('click', () => openEventEditor(e.id));
     row.querySelector('[data-act="delete"]').addEventListener('click', async () => {

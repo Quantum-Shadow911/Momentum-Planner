@@ -28,43 +28,43 @@
       <div class="page-head">
         <div><h2>My day</h2><div class="sub">See what you have planned. Drag a task to move it to another time.</div></div>
         <div class="row">
-          <button class="btn" id="dTimeline" title="See what was planned next to what actually happened">⏱ Planned vs actual</button>
-          <button class="btn" id="dBalance" title="Move study sessions off overloaded days">⚖ Balance workload</button>
-          <button class="btn" id="dSuggest" title="Suggest study sessions for upcoming deadlines, placed after your last class on lighter days">✨ Suggest sessions</button>
+          <button class="btn" id="dTimeline" title="See what was planned next to what actually happened"><span data-icon="timer" data-size="15"></span> Planned vs actual</button>
+          <button class="btn" id="dBalance" title="Move study sessions off overloaded days"><span data-icon="scale" data-size="14"></span> Balance workload</button>
+          <button class="btn" id="dSuggest" title="Suggest study sessions for upcoming deadlines, placed after your last class on lighter days"><span data-icon="sparkles" data-size="15"></span> Suggest sessions</button>
           <button class="btn" id="dToday">Today</button>
-          <button class="icon-btn" id="dPrev" aria-label="Previous day">←</button>
-          <button class="icon-btn" id="dNext" aria-label="Next day">→</button>
+          <button class="icon-btn" id="dPrev" aria-label="Previous day"><span data-icon="chevron-left" data-size="15"></span></button>
+          <button class="icon-btn" id="dNext" aria-label="Next day"><span data-icon="chevron-right" data-size="14"></span></button>
         </div>
       </div>
       <div class="day-nav">
         <div class="day-title">${Utils.fmtDate(currentDate, { long: true })} ${currentDate === Utils.todayStr() ? '<span class="badge badge-today">Today</span>' : ''}
-          ${load.total ? `<span class="badge ${load.total >= (state.settings.dailyLoadLimit || 180) ? 'badge-overdue' : 'badge-cat'}">⚖ ${Utils.fmtDuration(load.total)} planned</span>` : ''}
+          ${load.total ? `<span class="badge ${load.total >= (state.settings.dailyLoadLimit || 180) ? 'badge-overdue' : 'badge-cat'}"><span data-icon="scale" data-size="12"></span> ${Utils.fmtDuration(load.total)} planned</span>` : ''}
         </div>
       </div>
       ${classesToday.length ? `<div class="card" style="padding:12px 18px;margin-bottom:14px;border-left:4px solid var(--accent)">
-        <div class="card-title" style="margin-bottom:8px"><span>🏫 Today's classes (${classesToday.length})</span>
+        <div class="card-title" style="margin-bottom:8px"><span><span data-icon="school" data-size="15"></span>Today's classes (${classesToday.length})</span>
           <button class="link-btn" data-go="classes">My classes →</button></div>
         <div class="row-wrap" id="dayClasses"></div>
       </div>` : ''}
       ${conflicts.length ? `<div class="card" style="padding:10px 18px;margin-bottom:14px;border-left:4px solid var(--red)">
-        <strong style="color:var(--red)">⚠ ${conflicts.length} scheduling conflict${conflicts.length > 1 ? 's' : ''}</strong>
+        <strong style="color:var(--red)"><span data-icon="triangle-alert" data-size="13"></span> ${conflicts.length} scheduling conflict${conflicts.length > 1 ? 's' : ''}</strong>
         <div class="muted small" style="margin-top:4px">${conflicts.slice(0, 4).map(c =>
           `${H(c.a.label)} (${H(Utils.fmtTime(Utils.hhmm(c.a.start)))}–${H(Utils.fmtTime(Utils.hhmm(c.a.end)))}) overlaps ${H(c.b.label)} (${H(Utils.fmtTime(Utils.hhmm(c.b.start)))}–${H(Utils.fmtTime(Utils.hhmm(c.b.end)))})`).join('<br>')}</div>
       </div>` : ''}
       ${Planner.breakOn(state, currentDate) ? `<div class="card" style="padding:10px 18px;margin-bottom:14px;border-left:4px solid var(--purple)">
-        <strong>🏖 ${H(Planner.breakOn(state, currentDate).name)}</strong> <span class="muted small">— school break; planners skip this day when balancing workload.</span>
+        <strong><span data-icon="palmtree" data-size="13"></span> ${H(Planner.breakOn(state, currentDate).name)}</strong> <span class="muted small">— school break; planners skip this day when balancing workload.</span>
       </div>` : ''}
       <div id="nownextCard" aria-live="polite" style="margin-bottom:14px"></div>
       <div id="carryoverSection" aria-live="polite" style="margin-bottom:14px"></div>
       ${evts.length ? `<div class="card" style="padding:12px 18px;margin-bottom:14px;border-left:4px solid var(--green)">
-        <div class="card-title" style="margin-bottom:8px"><span>⭐ Fixed commitments (${evts.length})</span>
+        <div class="card-title" style="margin-bottom:8px"><span><span data-icon="star" data-size="15"></span>Fixed commitments (${evts.length})</span>
           <button class="link-btn" data-go="activities">Manage events →</button></div>
         <div class="row-wrap" id="dayEvents"></div>
       </div>` : ''}
       <div class="card" style="padding:14px 18px">
         <div class="all-day-box" id="allDayBox">
-          <div class="card-title" style="margin-bottom:8px"><span>📌 Anytime / all-day (${allDay.length + looseSessions.length})</span>
-            <button class="btn btn-sm btn-ghost" id="addAnytime">＋ Add</button></div>
+          <div class="card-title" style="margin-bottom:8px"><span><span data-icon="pin" data-size="15"></span>Anytime / all-day (${allDay.length + looseSessions.length})</span>
+            <button class="btn btn-sm btn-ghost" id="addAnytime"><span data-icon="plus" data-size="15"></span> Add</button></div>
           <div class="task-list" id="allDayList"></div>
           <div class="row-wrap" id="looseSessions" style="margin-top:8px"></div>
         </div>
@@ -88,7 +88,7 @@
             <div class="s-desc">${H(Utils.fmtDateSmart(pl.date))} · ${H(Utils.fmtTime(pl.time))} · ${H(Utils.fmtDuration(pl.durationMin))} — ${H(pl.objective)}</div></div>
           </label>`).join('')}</div>`;
       UI.openModal({
-        title: '✨ Suggested study plan', body,
+        title: 'Suggested study plan', body,
         buttons: [
           { label: 'Cancel', onClick: () => UI.closeModal() },
           { label: 'Apply', class: 'btn-primary', onClick: () => {
@@ -112,7 +112,7 @@
     if (global.Carryover) Carryover.render(host, currentDate);
     host.querySelector('#dBalance').addEventListener('click', () => {
       UI.openSuggestionModal({
-        title: '⚖ Balance workload',
+        title: 'Balance workload',
         intro: `Days over your ${Utils.fmtDuration(state.settings.dailyLoadLimit || 180)} limit are listed below. Study sessions move to the lightest day that is still before the assignment's due date — school breaks are skipped. Nothing changes until you apply.`,
         suggestions: Planner.suggestDistribution(Store.get()),
         noneTitle: 'Workload looks good',
@@ -164,7 +164,7 @@
         mini.style.borderLeftColor = 'var(--purple)';
         mini.style.borderLeftStyle = 'dashed';
         mini.style.flex = '1 1 220px';
-        mini.innerHTML = `<div class="mt-title">🧠 ${H(t.title)}</div><div class="mt-meta">${H(Utils.fmtDuration(s.durationMin))}${s.objective ? ' · ' + H(s.objective.slice(0, 30)) : ''}</div>`;
+        mini.innerHTML = `<div class="mt-title"><span data-icon="brain" data-size="13"></span> ${H(t.title)}</div><div class="mt-meta">${H(Utils.fmtDuration(s.durationMin))}${s.objective ? ' · ' + H(s.objective.slice(0, 30)) : ''}</div>`;
         mini.addEventListener('click', () => UI.openTaskViewer(t.id));
         looseHost.appendChild(mini);
       });
@@ -214,12 +214,12 @@
         card.className = 'task-item' + (s.done ? ' done' : '');
         card.style.borderLeft = `3px dashed ${cls ? cls.color : 'var(--purple)'}`;
         card.innerHTML = `
-          <button class="task-check ${s.done ? 'checked' : ''}" aria-label="Toggle session">✓</button>
+          <button class="task-check ${s.done ? 'checked' : ''}" aria-label="Toggle session"><span data-icon="check" data-size="14"></span></button>
           <div class="task-main">
-            <div class="task-title" style="font-size:13.5px">🧠 ${H(t.title)}</div>
+            <div class="task-title" style="font-size:13.5px"><span data-icon="brain" data-size="13"></span> ${H(t.title)}</div>
             <div class="task-meta">
-              <span class="meta-txt">⏱ ${H(Utils.fmtDuration(s.durationMin))}</span>
-              ${s.objective ? `<span class="meta-txt">🎯 ${H(s.objective)}</span>` : ''}
+              <span class="meta-txt"><span data-icon="timer" data-size="12"></span>${H(Utils.fmtDuration(s.durationMin))}</span>
+              ${s.objective ? `<span class="meta-txt"><span data-icon="target" data-size="12"></span>${H(s.objective)}</span>` : ''}
               ${t.dueDate ? `<span class="meta-txt">due ${H(Utils.fmtDateSmart(t.dueDate))}</span>` : ''}
             </div>
           </div>`;

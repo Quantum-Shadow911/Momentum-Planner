@@ -21,7 +21,7 @@
     host.innerHTML = `
       <div class="page-head">
         <div><h2>Agenda</h2><div class="sub">Everything coming up, in order. ${overdue.length ? `<span style="color:var(--red);font-weight:600">${overdue.length} overdue</span>` : 'Nothing overdue.'}</div></div>
-        <button class="btn btn-primary" id="agAdd">＋ New task</button>
+        <button class="btn btn-primary" id="agAdd"><span data-icon="plus" data-size="15"></span> New task</button>
       </div>
       <div id="agendaBody"></div>
     `;
@@ -29,7 +29,7 @@
     const body = host.querySelector('#agendaBody');
 
     if (overdue.length) {
-      body.appendChild(groupHeader('⚠ Overdue', `${overdue.length} task${overdue.length === 1 ? '' : 's'} past due`, 'var(--red)'));
+      body.appendChild(groupHeader('Overdue', `${overdue.length} task${overdue.length === 1 ? '' : 's'} past due`, 'var(--red)', 'triangle-alert'));
       const list = document.createElement('div');
       list.className = 'task-list';
       overdue.forEach(t => list.appendChild(UI.taskItem(t)));
@@ -37,7 +37,7 @@
     }
 
     if (!groups.length && !undated.length && !overdue.length && !state.events.length) {
-      body.innerHTML = `<div class="empty" style="margin-top:20px"><span class="empty-icon">🎉</span>Your agenda is completely clear.<br>Add a task to get started.</div>`;
+      body.innerHTML = `<div class="empty" style="margin-top:20px"><span class="empty-icon" data-icon="party-popper" data-size="22"></span>Your agenda is completely clear.<br>Add a task to get started.</div>`;
       return;
     }
 
@@ -53,9 +53,9 @@
         row.style.borderLeft = `3px solid ${e.color}`;
         row.innerHTML = `
           <div class="task-main"><div class="task-title">${H(e.icon)} ${H(e.title)}</div>
-          <div class="task-meta"><span class="badge" style="background:var(--green-soft);color:var(--green)">⭐ Event</span>
+          <div class="task-meta"><span class="badge" style="background:var(--green-soft);color:var(--green)"><span data-icon="star" data-size="12"></span>Event</span>
           ${H(Priority.recurrenceLabel(e))}
-          ${e.time ? `<span class="meta-txt">${H(Utils.fmtTime(e.time))}</span>` : ''}${e.location ? `<span class="meta-txt">📍 ${H(e.location)}</span>` : ''}</div></div>`;
+          ${e.time ? `<span class="meta-txt">${H(Utils.fmtTime(e.time))}</span>` : ''}${e.location ? `<span class="meta-txt"><span data-icon="pin" data-size="12"></span>${H(e.location)}</span>` : ''}</div></div>`;
         row.querySelector('.task-main').addEventListener('click', () => App.go('activities'));
         list.appendChild(row);
       });
@@ -65,7 +65,7 @@
     });
 
     if (undated.length) {
-      body.appendChild(groupHeader('📥 No deadline', `${undated.length} task${undated.length === 1 ? '' : 's'} — sorted by smart priority`, null));
+      body.appendChild(groupHeader('No deadline', `${undated.length} task${undated.length === 1 ? '' : 's'} — sorted by smart priority`, null, 'inbox'));
       const list = document.createElement('div');
       list.className = 'task-list';
       undated.forEach(t => list.appendChild(UI.taskItem(t)));
@@ -73,10 +73,10 @@
     }
   }
 
-  function groupHeader(title, sub, color) {
+  function groupHeader(title, sub, color, icon) {
     const el = document.createElement('div');
     el.className = 'agenda-day-head';
-    el.innerHTML = `<span class="agd-date" ${color ? `style="color:${color}"` : ''}>${H(title)}</span><span class="agd-rel">${H(sub)}</span>`;
+    el.innerHTML = `<span class="agd-date" ${color ? `style="color:${color}"` : ''}>${icon ? '<span data-icon="' + icon + '" data-size="13"></span> ' : ''}${H(title)}</span><span class="agd-rel">${H(sub)}</span>`;
     return el;
   }
 

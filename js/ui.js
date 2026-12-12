@@ -25,7 +25,7 @@
         <div class="toast-title">${H(title)}</div>
         ${msg ? `<div class="toast-msg">${H(msg)}</div>` : ''}
       </div>
-      <button class="toast-close" aria-label="Dismiss">✕</button>`;
+      <button class="toast-close" aria-label="Dismiss"><span data-icon="x" data-size="14"></span></button>`;
     const close = () => {
       el.classList.add('leaving');
       setTimeout(() => el.remove(), 220);
@@ -38,6 +38,7 @@
         onClick(); close();
       });
     }
+    if (global.Icon) global.Icon.hydrate(el);
     root.appendChild(el);
     setTimeout(close, 6500);
     return el;
@@ -54,7 +55,7 @@
       <div class="modal ${opts.large ? 'modal-lg' : ''}" role="dialog" aria-modal="true">
         <div class="modal-head">
           <h3>${H(opts.title || '')}</h3>
-          <button class="icon-btn" data-close aria-label="Close">✕</button>
+          <button class="icon-btn" data-close aria-label="Close"><span data-icon="x" data-size="14"></span></button>
         </div>
         <div class="modal-body"></div>
         ${opts.footer === false ? '' : '<div class="modal-foot"></div>'}
@@ -88,6 +89,7 @@
     openModalEl = backdrop;
     const firstInput = body.querySelector('input, select, textarea');
     if (firstInput) setTimeout(() => firstInput.focus(), 60);
+    if (global.Icon) global.Icon.hydrate(backdrop);
     if (opts.onOpen) opts.onOpen(backdrop, body);
     return backdrop;
   }
@@ -173,8 +175,8 @@
     return Store.get().classes.find(c => c.id === task.classId) || null;
   }
 
-  const TYPE_LABELS = { general: '', homework: '📝 Homework', essay: '✍️ Essay', project: '📊 Project', lab: '🧪 Lab', reading: '📖 Reading', revision: '🔄 Revision', 'test-prep': '🧠 Test prep', quiz: '❓ Quiz', test: '📄 Test' };
-  const SUBMISSION_LABELS = { 'not-started': '', working: '◐ working', ready: '✋ ready to submit', submitted: '📮 submitted' };
+  const TYPE_LABELS = { general: '', homework: '<span data-icon="pencil" data-size="12"></span> Homework', essay: '<span data-icon="pencil" data-size="12"></span> Essay', project: '<span data-icon="bar-chart-3" data-size="12"></span> Project', lab: '<span data-icon="flask-conical" data-size="12"></span> Lab', reading: '<span data-icon="book-open" data-size="12"></span> Reading', revision: '<span data-icon="repeat" data-size="12"></span> Revision', 'test-prep': '<span data-icon="brain" data-size="12"></span> Test prep', quiz: '<span data-icon="circle-help" data-size="12"></span> Quiz', test: '<span data-icon="file-text" data-size="12"></span> Test' };
+  const SUBMISSION_LABELS = { 'not-started': '', working: '<span data-icon="circle-dot" data-size="12"></span> working', ready: '<span data-icon="hand" data-size="12"></span> ready to submit', submitted: '<span data-icon="mail" data-size="12"></span> submitted' };
 
   function classBadge(task) {
     const c = classOf(task);
@@ -198,20 +200,20 @@
 
   function prioBadge(task) {
     const p = task.priority;
-    const labels = { urgent: '🔴 Urgent', high: '🟠 High', medium: '🔵 Medium', low: '⚪ Low' };
+    const labels = { urgent: 'Urgent', high: 'High', medium: 'Medium', low: 'Low' };
     return `<span class="badge badge-prio-${p}">${labels[p]}</span>`;
   }
 
   function dueBadge(task) {
     if (!task.dueDate) return '';
     const n = Utils.daysUntil(task.dueDate);
-    if (task.status === 'completed') return `<span class="meta-txt">📅 ${H(Utils.fmtDateSmart(task.dueDate))}</span>`;
-    if (n < 0) return `<span class="badge badge-overdue">⚠ ${Math.abs(n)}d overdue</span>`;
+    if (task.status === 'completed') return `<span class="meta-txt"><span data-icon="calendar" data-size="12"></span>${H(Utils.fmtDateSmart(task.dueDate))}</span>`;
+    if (n < 0) return `<span class="badge badge-overdue"><span data-icon="triangle-alert" data-size="12"></span>${Math.abs(n)}d overdue</span>`;
     if (n === 0) return `<span class="badge badge-today">Today${task.time ? ' · ' + H(Utils.fmtTime(task.time)) : ''}</span>`;
     const when = task.time ? ' · ' + H(Utils.fmtTime(task.time)) : '';
-    if (n === 1) return `<span class="badge badge-soon">⏳ Tomorrow</span><span class="meta-txt">📅 ${H(Utils.fmtDateSmart(task.dueDate))}${when}</span>`;
-    if (n <= 3) return `<span class="badge badge-soon">⏳ in ${n} days</span><span class="meta-txt">📅 ${H(Utils.fmtDateSmart(task.dueDate))}${when}</span>`;
-    return `<span class="meta-txt">📅 ${H(Utils.fmtDateSmart(task.dueDate))}${task.time ? ' · ' + H(Utils.fmtTime(task.time)) : ''}</span>`;
+    if (n === 1) return `<span class="badge badge-soon"><span data-icon="hourglass" data-size="12"></span>Tomorrow</span><span class="meta-txt"><span data-icon="calendar" data-size="12"></span>${H(Utils.fmtDateSmart(task.dueDate))}${when}</span>`;
+    if (n <= 3) return `<span class="badge badge-soon"><span data-icon="hourglass" data-size="12"></span>in ${n} days</span><span class="meta-txt"><span data-icon="calendar" data-size="12"></span>${H(Utils.fmtDateSmart(task.dueDate))}${when}</span>`;
+    return `<span class="meta-txt"><span data-icon="calendar" data-size="12"></span>${H(Utils.fmtDateSmart(task.dueDate))}${task.time ? ' · ' + H(Utils.fmtTime(task.time)) : ''}</span>`;
   }
 
   function catBadge(task) {
@@ -226,10 +228,10 @@
 
   function statusBadge(task) {
     const map = {
-      'not-started': ['○ Not started', ''],
-      'in-progress': ['◐ In progress', 'badge-today'],
-      'waiting': ['⏸ Waiting', 'badge-cat'],
-      'completed': ['✓ Done', 'badge-done']
+      'not-started': ['<span data-icon="circle" data-size="12"></span> Not started', ''],
+      'in-progress': ['<span data-icon="circle-dot" data-size="12"></span> In progress', 'badge-today'],
+      'waiting': ['<span data-icon="pause" data-size="12"></span> Waiting', 'badge-cat'],
+      'completed': ['<span data-icon="check" data-size="12"></span> Done', 'badge-done']
     };
     const [label, cls] = map[task.status] || map['not-started'];
     return `<span class="badge ${cls}">${label}</span>`;
@@ -253,7 +255,7 @@
     const blockNames = Priority.blockingNames(task, Store.get());
 
     el.innerHTML = `
-      <button class="task-check ${task.status === 'completed' ? 'checked' : ''}" title="Toggle complete" aria-label="Toggle complete">✓</button>
+      <button class="task-check ${task.status === 'completed' ? 'checked' : ''}" title="Toggle complete" aria-label="Toggle complete"><span data-icon="check" data-size="14"></span></button>
       <div class="task-main">
         <div class="task-title">${H(task.title)}</div>
         <div class="task-meta">
@@ -265,19 +267,19 @@
           ${submissionBadge(task)}
           ${catBadge(task)}
           ${tagBadges(task)}
-          ${task.estimateMin ? `<span class="meta-txt">⏱ ~${H(Utils.fmtDuration(task.estimateMin))}</span>` : ''}
-          ${subTotal ? `<span class="meta-txt">☑ ${subDone}/${subTotal}</span>` : ''}
-          ${task.sessions && task.sessions.length ? `<span class="meta-txt">🗓 ${task.sessions.filter(s => s.done).length}/${task.sessions.length} sessions</span>` : ''}
-          ${task.recurrence.type !== 'none' ? `<span class="meta-txt">🔁 ${H(recurrenceLabel(task.recurrence))}</span>` : ''}
-          ${task.projectId ? `<span class="meta-txt">📁 ${H((Store.getProject(task.projectId) || {}).name || '')}</span>` : ''}
-          ${blocked ? `<span class="badge badge-overdue" title="Blocked by: ${H(blockNames.join(', '))}">⛔ blocked</span>` : ''}
+          ${task.estimateMin ? `<span class="meta-txt"><span data-icon="clock" data-size="12"></span>~${H(Utils.fmtDuration(task.estimateMin))}</span>` : ''}
+          ${subTotal ? `<span class="meta-txt"><span data-icon="circle-check" data-size="12"></span>${subDone}/${subTotal}</span>` : ''}
+          ${task.sessions && task.sessions.length ? `<span class="meta-txt"><span data-icon="calendar-days" data-size="12"></span>${task.sessions.filter(s => s.done).length}/${task.sessions.length} sessions</span>` : ''}
+          ${task.recurrence.type !== 'none' ? `<span class="meta-txt">${H(recurrenceLabel(task.recurrence))}</span>` : ''}
+          ${task.projectId ? `<span class="meta-txt">${H((Store.getProject(task.projectId) || {}).name || '')}</span>` : ''}
+          ${blocked ? `<span class="badge badge-overdue" title="Blocked by: ${H(blockNames.join(', '))}"><span data-icon="ban" data-size="12"></span>blocked</span>` : ''}
         </div>
         ${subTotal ? `<div class="subtask-track"><div class="progress slim green"><div style="width:${Math.round((subDone / subTotal) * 100)}%"></div></div></div>` : ''}
       </div>
       <div class="task-actions">
-        <button class="icon-btn" data-act="edit" title="Edit task">✏️</button>
+        <button class="icon-btn" data-act="edit" title="Edit task"><span data-icon="pencil" data-size="14"></span></button>
         <button class="icon-btn" data-act="duplicate" title="Duplicate task">⧉</button>
-        <button class="icon-btn" data-act="delete" title="Delete task">🗑️</button>
+        <button class="icon-btn" data-act="delete" title="Delete task"><span data-icon="trash-2" data-size="14"></span></button>
       </div>`;
 
     el.querySelector('.task-check').addEventListener('click', e => {
@@ -311,7 +313,7 @@
     if (r.type === 'custom') {
       const n = Math.max(1, r.interval || 1);
       const unit = { day: n === 1 ? 'day' : n + ' days', week: n === 1 ? 'week' : n + ' weeks', month: n === 1 ? 'month' : n + ' months' }[r.unit || 'week'] || (n + ' weeks');
-      let label = `🔁 every ${unit}`;
+      let label = `every ${unit}`;
       if ((r.unit || 'week') === 'week' && Array.isArray(r.weekdays) && r.weekdays.length) {
         const dnames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         label += ' on ' + r.weekdays.map(d => dnames[d]).join(', ');
@@ -349,7 +351,7 @@
     body.innerHTML = `
       <div class="row-wrap" style="margin-bottom:12px">
         ${prioBadge(t)} ${statusBadge(t)} ${dueBadge(t)} ${catBadge(t)} ${tagBadges(t)}
-        ${t.recurrence.type !== 'none' ? `<span class="badge">🔁 ${H(recurrenceLabel(t.recurrence))}</span>` : ''}
+        ${t.recurrence.type !== 'none' ? `<span class="badge">${H(recurrenceLabel(t.recurrence))}</span>` : ''}
       </div>
       ${t.description ? `<p style="margin:0 0 6px;color:var(--text-2);white-space:pre-wrap">${H(t.description)}</p>` : ''}
       ${t.sessions && t.sessions.length ? `
@@ -358,7 +360,7 @@
           <div class="task-list">
             ${t.sessions.slice().sort((a, b) => a.date.localeCompare(b.date)).map(s => `
               <div class="task-item" style="padding:7px 10px">
-                <button class="task-check ${s.done ? 'checked' : ''}" data-ses="${H(s.id)}">✓</button>
+                <button class="task-check ${s.done ? 'checked' : ''}" data-ses="${H(s.id)}"><span data-icon="check" data-size="14"></span></button>
                 <div class="task-main">
                   <div class="task-title" style="font-size:13.5px;${s.done ? 'text-decoration:line-through;color:var(--text-3)' : ''}">${H(Utils.fmtDateSmart(s.date))}${s.time ? ' · ' + H(Utils.fmtTime(s.time)) : ''} · ${H(Utils.fmtDuration(s.durationMin))}</div>
                   ${s.objective ? `<div class="muted small">${H(s.objective)}</div>` : ''}
@@ -372,7 +374,7 @@
           <div class="task-list">
             ${t.subtasks.map(s => `
               <div class="task-item" style="padding:7px 10px">
-                <button class="task-check ${s.done ? 'checked' : ''}" data-sub="${H(s.id)}">✓</button>
+                <button class="task-check ${s.done ? 'checked' : ''}" data-sub="${H(s.id)}"><span data-icon="check" data-size="14"></span></button>
                 <div class="task-main"><div class="task-title" style="font-size:13.5px;${s.done ? 'text-decoration:line-through;color:var(--text-3)' : ''}">${H(s.title)}</div></div>
               </div>`).join('')}
           </div>
@@ -389,7 +391,7 @@
           ${t.estimateMin ? `<dt>Estimated time</dt><dd>${H(Utils.fmtDuration(t.estimateMin))}</dd>` : ''}
           ${t.actualMin ? `<dt>Time spent</dt><dd>${H(Utils.fmtDuration(t.actualMin))}</dd>` : ''}
           ${project ? `<dt>Project</dt><dd>${H(project.icon)} ${H(project.name)}</dd>` : ''}
-          ${deps.length ? `<dt>Depends on</dt><dd>${deps.map(d => `${d.status === 'completed' ? '✅' : '⬜'} ${H(d.title)}`).join('<br>')}</dd>` : ''}
+          ${deps.length ? `<dt>Depends on</dt><dd>${deps.map(d => `${d.status === 'completed' ? '<span data-icon="circle-check" data-size="12"></span>' : '<span data-icon="square" data-size="12"></span>'} ${H(d.title)}`).join('<br>')}</dd>` : ''}
           ${t.reminders.length ? `<dt>Reminders</dt><dd>${t.reminders.map(m => H(reminderLabel(m))).join('<br>')}</dd>` : ''}
           ${t.links.length ? `<dt>Links</dt><dd>${t.links.map(l => {
             const su = safeUrl(l.url);
@@ -400,7 +402,7 @@
       ${t.notes ? `<div class="detail-section"><h4>Notes</h4><p style="margin:0;color:var(--text-2);white-space:pre-wrap">${H(t.notes)}</p></div>` : ''}
       ${t.attachments && t.attachments.length ? `
       <div class="detail-section">
-        <h4>📎 Attachments (${t.attachments.length})</h4>
+        <h4><span data-icon="paperclip" data-size="13"></span> Attachments (${t.attachments.length})</h4>
         ${t.attachments.map(a => {
           return `<div class="settings-row"><div class="s-label">${H(a.name)}</div><div class="s-desc">${H(Math.max(1, Math.round(a.size / 1024)))} KB</div><button class="btn btn-sm" type="button" data-att-dl="${H(a.id)}">Download</button></div>`;
         }).join('')}
@@ -442,17 +444,17 @@
       });
     });
     const buttons = [
-      { label: '✏️ Edit', class: 'btn-primary', onClick: () => { closeModal(); openTaskEditor(t.id); } },
-      { label: '🧪 Study kit', class: 'btn-ghost', onClick: () => { closeModal(); openStudyKit(t.id); } },
+      { label: 'Edit', class: 'btn-primary', onClick: () => { closeModal(); openTaskEditor(t.id); } },
+      { label: 'Study kit', class: 'btn-ghost', onClick: () => { closeModal(); openStudyKit(t.id); } },
       { label: 'Close', onClick: () => closeModal() }
     ];
     if (t.status !== 'completed' && global.Timer) {
       buttons.unshift({
-        label: '⏱ Study timer', class: 'btn-ghost',
+        label: 'Study timer', class: 'btn-ghost',
         onClick: () => {
           global.Timer.start(t.id);
           closeModal();
-          toast('info', 'Timer started ⏱', `Tracking time for “${t.title}”. Click the timer to pause or finish.`);
+          toast('info', 'Timer started', `Tracking time for “${t.title}”. Click the timer to pause or finish.`);
         }
       });
     }
@@ -500,7 +502,7 @@
       <div class="field">
         <label>Description</label>
         <textarea class="textarea" name="description" placeholder="Details, instructions, links to materials…">${H(base.description)}</textarea>
-        <button class="btn btn-sm btn-ghost" id="aiBreakdownBtn" type="button" style="margin-top:6px">✨ Break into steps</button>
+        <button class="btn btn-sm btn-ghost" id="aiBreakdownBtn" type="button" style="margin-top:6px"><span data-icon="sparkles" data-size="14"></span> Break into steps</button>
         <div id="aiBreakdownOut" style="margin-top:8px"></div>
       </div>
       <div class="field-row-3">
@@ -565,7 +567,7 @@
           <input class="input" type="number" min="0" step="5" name="durationMin" value="${base.durationMin || ''}" placeholder="e.g. 45">
         </div>
         <div class="field">
-          <label>Estimate (min) <button class="link-btn" id="aiEstimateBtn" type="button">✨ estimate for me</button></label>
+          <label>Estimate (min) <button class="link-btn" id="aiEstimateBtn" type="button"><span data-icon="sparkles" data-size="14"></span> estimate for me</button></label>
           <input class="input" type="number" min="0" step="5" name="estimateMin" value="${base.estimateMin || ''}" placeholder="e.g. 60">
           <div class="muted small" id="aiEstimateOut" style="margin-top:4px"></div>
         </div>
@@ -622,7 +624,7 @@
         <label>Attachments <span class="muted">(worksheets, instructions — up to 2 MB per file, stored in your browser)</span></label>
         <div id="attachEditor"></div>
         <input type="file" id="attachFile" multiple class="hidden">
-        <button class="btn btn-sm btn-ghost" id="addAttach" type="button">📎 Attach files</button>
+        <button class="btn btn-sm btn-ghost" id="addAttach" type="button"> Attach files</button>
       </div>
       <div class="field">
         <label>Subtasks / checklist</label>
@@ -647,7 +649,7 @@
       <div class="field">
         <label>Notes</label>
         <textarea class="textarea" name="notes" placeholder="Additional notes…">${H(base.notes)}</textarea>
-        <button class="btn btn-sm btn-ghost" id="aiWritingBtn" type="button" style="margin-top:6px">✍️ Review my writing</button>
+        <button class="btn btn-sm btn-ghost" id="aiWritingBtn" type="button" style="margin-top:6px"> Review my writing</button>
         <div id="aiWritingOut" style="margin-top:6px"></div>
       </div>
       <div class="form-error" id="taskFormError"></div>
@@ -661,7 +663,7 @@
       row.innerHTML = `
         <input type="checkbox" class="sub-done" ${sub && sub.done ? 'checked' : ''}>
         <input class="input" placeholder="Step description" value="${H(sub ? sub.title : '')}">
-        <button class="icon-btn" type="button" aria-label="Remove step">✕</button>`;
+        <button class="icon-btn" type="button" aria-label="Remove step"><span data-icon="x" data-size="14"></span></button>`;
       row.querySelector('button').addEventListener('click', () => row.remove());
       subEd.appendChild(row);
     }
@@ -675,7 +677,7 @@
       row.innerHTML = `
         <input class="input" style="flex:0 0 130px" placeholder="Label" value="${H(link ? link.label : '')}">
         <input class="input link-url" placeholder="https://…" value="${H(link ? link.url : '')}">
-        <button class="icon-btn" type="button" aria-label="Remove link">✕</button>`;
+        <button class="icon-btn" type="button" aria-label="Remove link"><span data-icon="x" data-size="14"></span></button>`;
       row.querySelector('button').addEventListener('click', () => row.remove());
       linkEd.appendChild(row);
     }
@@ -705,8 +707,8 @@
         const row = document.createElement('div');
         row.className = 'subtask-editor-row';
         row.innerHTML = `
-          <span class="grow muted small" style="overflow:hidden;text-overflow:ellipsis">📎 ${H(a.name)} <span>· ${H(Math.max(1, Math.round(a.size / 1024)) + ' KB')}</span></span>
-          <button class="icon-btn" type="button" aria-label="Remove attachment">✕</button>`;
+          <span class="grow muted small" style="overflow:hidden;text-overflow:ellipsis"><span data-icon="paperclip" data-size="12"></span> ${H(a.name)} <span>· ${H(Math.max(1, Math.round(a.size / 1024)) + ' KB')}</span></span>
+          <button class="icon-btn" type="button" aria-label="Remove attachment"><span data-icon="x" data-size="14"></span></button>`;
         row.querySelector('button').addEventListener('click', () => { attachments.splice(i, 1); renderAttachments(); });
         attEd.appendChild(row);
       });
@@ -740,7 +742,7 @@
         <input class="input ses-time" style="flex:0 0 96px" type="time" value="${H(ses && ses.time || '')}">
         <input class="input ses-dur" style="flex:0 0 74px" type="number" min="5" step="5" placeholder="min" value="${ses ? ses.durationMin : 45}">
         <input class="input ses-obj" placeholder="Objective (e.g. research, draft…)" value="${H(ses ? ses.objective : '')}">
-        <button class="icon-btn" type="button" aria-label="Remove session">✕</button>`;
+        <button class="icon-btn" type="button" aria-label="Remove session"><span data-icon="x" data-size="14"></span></button>`;
       row.querySelector('button').addEventListener('click', () => row.remove());
       sesEd.appendChild(row);
     }
@@ -759,17 +761,17 @@
         estimateMin: Number(body.querySelector('[name="estimateMin"]').value) || 0
       };
       if (!draft.title && !draft.description.trim()) { aiOut.innerHTML = '<span class="muted small">Add a title or description first.</span>'; return; }
-      aiOut.innerHTML = '<span class="muted small">⏳ Thinking…</span>';
+      aiOut.innerHTML = '<span class="muted small"><span data-icon="hourglass" data-size="12"></span> Thinking…</span>';
       AI.breakdown(draft).then(res => {
         aiOut.innerHTML = `
-          <div class="muted small" style="margin-bottom:4px">${res.source === 'ai' ? '🤖 Suggested by your AI model' : '✨ Suggested by the built-in smart engine'} — tick what you want:</div>
+          <div class="muted small" style="margin-bottom:4px">${res.source === 'ai' ? '<span data-icon="bot" data-size="12"></span> Suggested by your AI model' : '<span data-icon="sparkles" data-size="12"></span> Suggested by the built-in smart engine'} — tick what you want:</div>
           <div class="row-wrap">${res.steps.map((s, i) => `
             <label class="check-row" style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:5px 10px">
               <input type="checkbox" class="ai-step" data-i="${i}" checked> ${H(s.title)} <span class="muted">· ~${H(Utils.fmtDuration(s.minutes))}</span>
             </label>`).join('')}</div>
           <div class="row" style="margin-top:8px">
             <button class="btn btn-sm btn-primary" id="aiAsSubs" type="button">＋ Add as subtasks</button>
-            <button class="btn btn-sm" id="aiAsSes" type="button">📅 Add as study sessions</button>
+            <button class="btn btn-sm" id="aiAsSes" type="button"><span data-icon="calendar" data-size="14"></span> Add as study sessions</button>
           </div>`;
         const chosen = () => res.steps.filter((_, i) => aiOut.querySelectorAll('.ai-step')[i].checked);
         aiOut.querySelector('#aiAsSubs').addEventListener('click', () => {
@@ -789,7 +791,7 @@
           toast('success', 'Sessions added', sel.length + ' session row(s) added — set dates if empty, then save.');
         });
       }).catch(err => {
-        aiOut.innerHTML = '<span class="muted small">⚠ ' + H(err && err.message || 'Could not generate steps.') + '</span>';
+        aiOut.innerHTML = '<span class="muted small"><span data-icon="triangle-alert" data-size="12"></span>' + H(err && err.message || 'Could not generate steps.') + '</span>';
       });
     });
 
@@ -809,7 +811,7 @@
     body.querySelector('#aiWritingBtn').addEventListener('click', () => {
       const out = body.querySelector('#aiWritingOut');
       const res = AI.writingFeedback(body.querySelector('[name="notes"]').value);
-      if (res.ok) { out.innerHTML = '<span class="muted small">✅ Looks good — no issues found in ' + res.wordCount + ' words.</span>'; return; }
+      if (res.ok) { out.innerHTML = '<span class="muted small"><span data-icon="circle-check" data-size="12"></span>Looks good — no issues found in ' + res.wordCount + ' words.</span>'; return; }
       out.innerHTML = '<div class="muted small" style="margin-bottom:4px">' + res.wordCount + ' words · suggestions:</div>' +
         res.issues.map(i => '<div class="small" style="margin-bottom:3px">' + i.icon + ' <strong>' + H(i.title) + '</strong> — ' + H(i.detail) + '</div>').join('');
     });
@@ -908,15 +910,15 @@
     const renderKit = (kit, source) => {
       const body = document.createElement('div');
       body.innerHTML = `
-        <div class="muted small" style="margin-top:0">${source === 'ai' ? '🤖 Generated by your AI model' : '✨ Built-in smart engine — built from this task’s description and notes'}</div>
-        ${kit.summary ? `<div class="detail-section"><h4>🗒 Summary</h4><p style="margin:0;color:var(--text-2)">${H(kit.summary)}</p></div>` : ''}
-        ${kit.concepts.length ? `<div class="detail-section"><h4>🔑 Key concepts</h4><div class="row-wrap">${kit.concepts.map(c => '<span class="badge">' + H(c) + '</span>').join('')}</div></div>` : ''}
-        ${kit.flashcards.length ? `<div class="detail-section"><h4>🏆 Flashcards (${kit.flashcards.length}) — tap to flip</h4><div class="task-list">${kit.flashcards.map((c, i) => `
+        <div class="muted small" style="margin-top:0">${source === 'ai' ? '<span data-icon="bot" data-size="12"></span> Generated by your AI model' : '<span data-icon="sparkles" data-size="12"></span> Built-in smart engine — built from this task’s description and notes'}</div>
+        ${kit.summary ? `<div class="detail-section"><h4><span data-icon="book-open" data-size="13"></span> Summary</h4><p style="margin:0;color:var(--text-2)">${H(kit.summary)}</p></div>` : ''}
+        ${kit.concepts.length ? `<div class="detail-section"><h4><span data-icon="key-round" data-size="13"></span> Key concepts</h4><div class="row-wrap">${kit.concepts.map(c => '<span class="badge">' + H(c) + '</span>').join('')}</div></div>` : ''}
+        ${kit.flashcards.length ? `<div class="detail-section"><h4><span data-icon="trophy" data-size="13"></span> Flashcards (${kit.flashcards.length}) — tap to flip</h4><div class="task-list">${kit.flashcards.map((c, i) => `
           <div class="task-item" data-fc="${i}" style="cursor:pointer"><div class="task-main"><div class="task-title">${H(c.front)}</div><div class="muted small fc-back" style="display:none">${H(c.back)}</div></div></div>`).join('')}</div></div>` : ''}
-        ${kit.quiz.length ? `<div class="detail-section"><h4>🧠 Practice quiz (${kit.quiz.length}) — pick an answer</h4>${kit.quiz.map((q, qi) => `
+        ${kit.quiz.length ? `<div class="detail-section"><h4><span data-icon="brain" data-size="13"></span> Practice quiz (${kit.quiz.length}) — pick an answer</h4>${kit.quiz.map((q, qi) => `
           <div style="margin-bottom:10px"><div class="task-title" style="font-size:13.5px">${qi + 1}. ${H(q.q)}</div>
           <div class="row-wrap" data-quiz="${qi}" style="margin-top:4px">${q.choices.map((c, ci) => `<button class="btn btn-sm" data-choice="${ci}" type="button">${H(c)}</button>`).join('')}</div></div>`).join('')}</div>` : ''}
-        ${!kit.summary && !kit.concepts.length && !kit.flashcards.length && !kit.quiz.length ? '<div class="empty"><div class="empty-icon">📝</div>Add a description or notes to this task first — the study kit is built from them.</div>' : ''}`;
+        ${!kit.summary && !kit.concepts.length && !kit.flashcards.length && !kit.quiz.length ? '<div class="empty"><div class="empty-icon" data-icon="pencil" data-size="22"></div>Add a description or notes to this task first — the study kit is built from them.</div>' : ''}`;
       body.querySelectorAll('[data-fc]').forEach(el => {
         el.addEventListener('click', () => {
           const back = el.querySelector('.fc-back');
@@ -935,7 +937,7 @@
         });
       });
       openModal({
-        title: '🧪 Study kit — ' + t.title,
+        title: 'Study kit — ' + t.title,
         body,
         large: true,
         buttons: [
@@ -947,7 +949,7 @@
     };
     const generate = () => {
       if (t.studyKit) { renderKit(t.studyKit, t.studyKit.source); return; }
-      openModal({ title: '🧪 Study kit', body: '<p class="muted">⏳ Building your study kit…</p>', buttons: [{ label: 'Cancel', onClick: () => closeModal() }] });
+      openModal({ title: 'Study kit', body: '<p class="muted"><span data-icon="hourglass" data-size="13"></span> Building your study kit…</p>', buttons: [{ label: 'Cancel', onClick: () => closeModal() }] });
       AI.studyKit(t).then(kit => { closeModal(); renderKit(kit, kit.source); })
         .catch(err => { closeModal(); toast('warning', 'No study kit', err && err.message || 'Could not build a study kit.'); });
     };
@@ -966,7 +968,7 @@
       <div class="muted small" style="margin-top:8px">Built-in AI works on this device without setup. Nothing is saved until you confirm.</div>`;
     const previewBtn = document.createElement('button');
     previewBtn.className = 'btn btn-sm btn-primary';
-    previewBtn.textContent = '✨ Preview task';
+    previewBtn.textContent = 'Preview task';
     previewBtn.style.marginTop = '8px';
     body.appendChild(previewBtn);
     previewBtn.addEventListener('click', () => {
@@ -976,13 +978,13 @@
       const cls = state.classes.find(c => c.id === parsed.classId);
       prev.innerHTML = `
         <div class="card" style="padding:12px 16px;margin:10px 0">
-          <div class="card-title" style="margin-bottom:6px"><span>📋 New task preview</span></div>
+          <div class="card-title" style="margin-bottom:6px"><span><span data-icon="clipboard-list" data-size="15"></span>New task preview</span></div>
           <div class="task-title">${H(parsed.title)}</div>
           <div class="task-meta" style="margin-top:4px">
-            <span class="badge">${parsed.dueDate ? '📅 ' + H(Utils.fmtDateSmart(parsed.dueDate)) : '📍 no deadline'}</span>
-            ${parsed.time ? '<span class="badge">⏰ ' + H(Utils.fmtTime(parsed.time)) + '</span>' : ''}
-            <span class="badge">${{ low: '🟢 Low', medium: '🟡 Medium', high: '🔴 High', urgent: '⚡ Urgent' }[parsed.priority]}</span>
-            ${parsed.estimateMin ? '<span class="badge">⏱ ~' + H(Utils.fmtDuration(parsed.estimateMin)) + '</span>' : ''}
+            <span class="badge">${parsed.dueDate ? '<span data-icon="calendar" data-size="12"></span> ' + H(Utils.fmtDateSmart(parsed.dueDate)) : '<span data-icon="pin" data-size="12"></span> no deadline'}</span>
+            ${parsed.time ? '<span class="badge">' + H(Utils.fmtTime(parsed.time)) + '</span>' : ''}
+            <span class="badge">${{ low: 'Low', medium: 'Medium', high: 'High', urgent: 'Urgent' }[parsed.priority]}</span>
+            ${parsed.estimateMin ? '<span class="badge"><span data-icon="clock" data-size="12"></span>~' + H(Utils.fmtDuration(parsed.estimateMin)) + '</span>' : ''}
             ${cls ? '<span class="badge badge-cat"><span class="dot" style="background:' + H(cls.color) + '"></span>' + H(cls.icon + ' ' + cls.name) + '</span>' : ''}
           </div>
           ${parsed.matched.length ? '<div class="muted small" style="margin-top:6px">Understood: ' + H(parsed.matched.join(', ')) + '</div>' : '<div class="muted small" style="margin-top:6px">No date or priority detected — the whole text becomes the title.</div>'}
@@ -1003,7 +1005,7 @@
       });
       const editBtn = document.createElement('button');
       editBtn.className = 'btn btn-sm';
-      editBtn.textContent = '✏️ Open in editor…';
+      editBtn.textContent = 'Open in editor…';
       editBtn.addEventListener('click', () => {
         closeModal();
         openTaskEditor(null, parsed);
@@ -1012,7 +1014,7 @@
       actions.appendChild(editBtn);
       prev.appendChild(actions);
     });
-    openModal({ title: '✨ Describe a task', body, buttons: [{ label: 'Close', onClick: () => closeModal() }] });
+    openModal({ title: 'Describe a task', body, buttons: [{ label: 'Close', onClick: () => closeModal() }] });
   }
 
   /* ================= Quick add ================= */
@@ -1139,7 +1141,7 @@
           <label class="settings-row sug-row" style="cursor:pointer">
             <input type="checkbox" class="sug-check" data-i="${i}" checked style="margin-right:10px">
             <div class="grow">
-              <div class="s-label">${H(s.kind === 'task' ? '📅 ' : '🧠 ')}${H(s.title || s.taskTitle)}${s.objective ? ` — ${H(s.objective)}` : ''}${s.durationMin ? ` <span class="muted">(${H(Utils.fmtDuration(s.durationMin))})</span>` : ''}</div>
+              <div class="s-label">${H(s.kind === 'task' ? '' : '')}${H(s.title || s.taskTitle)}${s.objective ? ` — ${H(s.objective)}` : ''}${s.durationMin ? ` <span class="muted">(${H(Utils.fmtDuration(s.durationMin))})</span>` : ''}</div>
               <div class="s-desc">${H(Utils.fmtDateSmart(s.fromDate))} → <strong>${H(Utils.fmtDateSmart(s.toDate))}</strong> (${H(Utils.relDayLabel(s.toDate))})</div>
             </div>
           </label>`).join('')}

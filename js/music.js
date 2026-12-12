@@ -52,7 +52,7 @@
   function updateButtons() {
     const button = global.document && global.document.getElementById('musicBtn');
     if (button) {
-      button.innerHTML = '<span aria-hidden="true">' + (playing ? '♫' : '♪') + '</span><span class="btn-label">' + (playing ? 'Music on' : 'Music') + '</span>';
+      button.innerHTML = '<span aria-hidden="true">' + (global.Icon ? global.Icon.svg('music', 14) : '') + '</span><span class="btn-label">' + (playing ? 'Music on' : 'Music') + '</span>';
       button.setAttribute('aria-label', playing ? 'Pause study music' : 'Play study music');
       button.setAttribute('aria-pressed', playing ? 'true' : 'false');
       button.title = playing ? 'Pause study music' : 'Play study music';

@@ -136,12 +136,12 @@
   }
 
   const STATUS_LABEL = {
-    completed: ['\u2713 Completed', 'tl-completed'],
+    completed: ['<span data-icon="check" data-size="12"></span> Completed', 'tl-completed'],
     worked: ['\u2022 Worked (unscheduled finish)', 'tl-worked'],
-    missed: ['\u26A0 Missed', 'tl-missed'],
-    delayed: ['\u23F1 Started late', 'tl-delayed'],
-    longer: ['\u2191 Longer than planned', 'tl-longer'],
-    working: ['\u25CF In progress / worked', 'tl-working'],
+    missed: ['<span data-icon="triangle-alert" data-size="12"></span> Missed', 'tl-missed'],
+    delayed: ['<span data-icon="clock" data-size="12"></span> Started late', 'tl-delayed'],
+    longer: ['<span data-icon="trending-up" data-size="12"></span> Longer than planned', 'tl-longer'],
+    working: ['<span data-icon="circle" data-size="12"></span> In progress / worked', 'tl-working'],
     upcoming: ['\u00B7 Ahead', 'tl-upcoming']
   };
 
@@ -208,13 +208,13 @@
 
     wrap.innerHTML = nowLine +
       (day.hasData
-        ? '<div class="tl-heads"><div><strong>\u{1F4CB} Planned</strong></div><div><strong>\u23F1 What actually happened</strong></div></div>' +
+        ? '<div class="tl-heads"><div><strong><span data-icon="clipboard-list" data-size="13"></span> Planned</strong></div><div><strong><span data-icon="timer" data-size="13"></span> What actually happened</strong></div></div>' +
           '<div class="tl-rows">' + day.items.map(i => laneRow(i, dateStr, true)).join('') +
           (day.extraActual.length ? '<div class="tl-extra"><div class="muted small" style="margin:8px 0 4px">Actual time without a planned slot that day:</div>' +
             day.extraActual.map(x => '<div class="tl-row tl-worked"><div class="tl-plan"><span class="tl-when"></span><div><strong>' + esc(x.title) + '</strong></div></div>' +
               '<div class="tl-actual"><span class="tl-when">' + x.actual.intervals.map(iv => fmtRange(Math.max(0, iv[0]), Math.min(1439, iv[1]))).join(', ') + '</span><div><strong>' + Utils.fmtDuration(x.actual.minutes) + '</strong> actual</div></div></div>').join('') + '</div>' : '') +
           '</div>'
-        : '<div class="muted" style="padding:18px 0">\u{1F4C6} Nothing was planned for ' + Utils.fmtDateSmart(dateStr) + '. Plan study sessions or set a time on a task and it will appear here.</div>') +
+        : '<div class="muted" style="padding:18px 0"><span data-icon="calendar" data-size="14"></span> Nothing was planned for ' + Utils.fmtDateSmart(dateStr) + '. Plan study sessions or set a time on a task and it will appear here.</div>') +
       '<div class="muted small" style="margin-top:10px">Actual time comes only from the focus timer and manual entries \u2014 finishing a task never invents time. Historical days stay saved here.</div>';
 
     wrap.querySelectorAll('.tl-log').forEach(btn => btn.addEventListener('click', async () => {
@@ -242,7 +242,7 @@
     }));
 
     UI.openModal({
-      title: '\u{1F4C6} Planned vs actual \u2014 ' + Utils.fmtDate(dateStr, { long: true }),
+      title: 'Planned vs actual \u2014 ' + Utils.fmtDate(dateStr, { long: true }),
       large: true, footer: false, body: wrap
     });
   }
@@ -256,12 +256,13 @@
     const nowLine = day.dayStatus === 'today'
       ? '<div class="tl-now"><span>Current time \u00B7 ' + Utils.fmtTime(pad(Math.floor(day.nowMin / 60)) + ':' + pad(day.nowMin % 60)) + '</span></div>' : '';
     host.innerHTML =
-      '<div class="tl-heads"><div><strong>\u{1F4CB} Planned</strong></div><div><strong>\u23F1 What actually happened</strong></div></div>' + nowLine +
+      '<div class="tl-heads"><div><strong><span data-icon="clipboard-list" data-size="13"></span> Planned</strong></div><div><strong><span data-icon="timer" data-size="13"></span> What actually happened</strong></div></div>' + nowLine +
       (day.hasData
         ? '<div class="tl-rows">' + day.items.map(i => laneRow(i, dateStr, false)).join('') + '</div>'
-        : '<div class="muted" style="padding:10px 0">\u{1F4C6} Nothing planned for ' + esc(Utils.fmtDateSmart(dateStr)) + ' yet. Give a task a time or plan a study session and it shows up here.</div>') +
+        : '<div class="muted" style="padding:10px 0"><span data-icon="calendar" data-size="14"></span> Nothing planned for ' + esc(Utils.fmtDateSmart(dateStr)) + ' yet. Give a task a time or plan a study session and it shows up here.</div>') +
       '<div class="spread" style="margin-top:10px"><span class="muted small">Real time from the focus timer \u2014 finishing a task never invents time.</span>' +
       '<button class="link-btn" data-tl-full>Open full timeline \u2192</button></div>';
+    if (global.Icon) global.Icon.hydrate(host);
     const full = host.querySelector('[data-tl-full]');
     if (full) full.addEventListener('click', () => open(dateStr));
     inlineHost = { host, dateStr };

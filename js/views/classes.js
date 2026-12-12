@@ -10,7 +10,7 @@
     host.innerHTML = `
       <div class="page-head">
         <div><h2>My classes</h2><div class="sub">See your subjects, schoolwork, tests, and class schedule.</div></div>
-        <div class="row"><button class="btn btn-ghost" id="classAssistant">✨ Class help</button><button class="btn btn-primary" id="newClass">＋ New class</button></div>
+        <div class="row"><button class="btn btn-ghost" id="classAssistant"><span data-icon="sparkles" data-size="15"></span> Class help</button><button class="btn btn-primary" id="newClass"><span data-icon="plus" data-size="15"></span> New class</button></div>
       </div>
       <div class="grid grid-3" id="classGrid"></div>
     `;
@@ -24,7 +24,7 @@
 
     const grid = host.querySelector('#classGrid');
     if (!state.classes.length) {
-      grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><span class="empty-icon">📘</span>No classes yet.<br>Add your subjects to organize schoolwork properly.</div>`;
+      grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><span class="empty-icon" data-icon="book-open" data-size="22"></span>No classes yet.<br>Add your subjects to organize schoolwork properly.</div>`;
     }
 
     state.classes.forEach(c => {
@@ -44,25 +44,25 @@
           <div class="grow">
             <div class="proj-name">${H(c.name)}</div>
             <div class="row-wrap" style="margin-top:4px">
-              ${c.teacher ? `<span class="muted small">👩‍🏫 ${H(c.teacher)}</span>` : ''}
-              ${c.room ? `<span class="muted small">📍 ${H(c.room)}</span>` : ''}
+              ${c.teacher ? `<span class="muted small">${H(c.teacher)}</span>` : ''}
+              ${c.room ? `<span class="muted small"><span data-icon="pin" data-size="12"></span>${H(c.room)}</span>` : ''}
             </div>
           </div>
           <div class="task-actions">
-            <button class="icon-btn" data-act="edit" title="Edit class">✏️</button>
-            <button class="icon-btn" data-act="delete" title="Delete class">🗑️</button>
+            <button class="icon-btn" data-act="edit" title="Edit class"><span data-icon="pencil" data-size="15"></span></button>
+            <button class="icon-btn" data-act="delete" title="Delete class"><span data-icon="trash-2" data-size="15"></span></button>
           </div>
         </div>
         <div class="row-wrap">
-          <span class="badge">📚 ${open.length} open</span>
-          ${tests.length ? `<span class="badge badge-today">📄 ${tests.length} test${tests.length === 1 ? '' : 's'} upcoming</span>` : ''}
+          <span class="badge"><span data-icon="book-open" data-size="12"></span>${open.length} open</span>
+          ${tests.length ? `<span class="badge badge-today"><span data-icon="file-text" data-size="12"></span>${tests.length} test${tests.length === 1 ? '' : 's'} upcoming</span>` : ''}
           ${nextDue ? `<span class="badge ${Utils.daysUntil(nextDue.dueDate) < 0 ? 'badge-overdue' : 'badge-cat'}">next: ${H(Utils.fmtDateSmart(nextDue.dueDate))}</span>` : ''}
         </div>
         <div>
           <div class="spread small" style="margin-bottom:5px"><span class="muted">Workload ${load ? '· ~' + Utils.fmtDuration(load) + ' left' : ''}</span><strong>${pct}%</strong></div>
           <div class="progress ${pct === 100 ? 'green' : ''}"><div style="width:${pct}%"></div></div>
         </div>
-        ${c.slots.length ? `<div class="muted small">🗓 ${c.slots.map(s => `${Utils.DOW_SHORT[s.day]} ${Utils.fmtTime(s.start)}–${Utils.fmtTime(s.end)}`).join(' · ')}</div>` : ''}
+        ${c.slots.length ? `<div class="muted small"><span data-icon="calendar-days" data-size="12"></span>${c.slots.map(s => `${Utils.DOW_SHORT[s.day]} ${Utils.fmtTime(s.start)}–${Utils.fmtTime(s.end)}`).join(' · ')}</div>` : ''}
       `;
       card.querySelector('[data-act="edit"]').addEventListener('click', e => { e.stopPropagation(); openClassEditor(c.id); });
       card.querySelector('[data-act="delete"]').addEventListener('click', async e => {
@@ -117,11 +117,11 @@
           <div class="sub">${periodBits}${c.slots.length ? '  \u00b7  ' + c.slots.map(sl => `${Utils.DOW_SHORT[sl.day]} ${Utils.fmtTime(sl.start)}\u2013${Utils.fmtTime(sl.end)}`).join(', ') : ''}</div>
         </div>
         <div class="row">
-          <button class="btn" id="cpBack">← All classes</button>
-          <button class="btn" id="cpEdit">✏️ Edit class</button>
-          <button class="btn btn-primary" id="cpAddWork">＋ Assignment</button>
-          <button class="btn" id="cpAddTest">＋ Test / quiz</button>
-          <button class="btn btn-ghost" id="cpDelete" style="color:var(--red)" title="Delete this class">🗑️ Delete</button>
+          <button class="btn" id="cpBack"><span data-icon="chevron-left" data-size="15"></span> All classes</button>
+          <button class="btn" id="cpEdit"><span data-icon="pencil" data-size="15"></span> Edit class</button>
+          <button class="btn btn-primary" id="cpAddWork"><span data-icon="plus" data-size="15"></span> Assignment</button>
+          <button class="btn" id="cpAddTest"><span data-icon="plus" data-size="15"></span> Test / quiz</button>
+          <button class="btn btn-ghost" id="cpDelete" style="color:var(--red)" title="Delete this class"><span data-icon="trash-2" data-size="15"></span> Delete</button>
         </div>
       </div>
 
@@ -133,35 +133,35 @@
       </div>
 
       <div class="card" style="margin-bottom:16px">
-        <div class="card-title"><span>📚 Assignments & homework (${work.length})</span>
-          <button class="btn btn-sm btn-primary" id="cpAddWork2">＋ Add</button></div>
+        <div class="card-title"><span><span data-icon="book-open" data-size="15"></span>Assignments & homework (${work.length})</span>
+          <button class="btn btn-sm btn-primary" id="cpAddWork2"><span data-icon="plus" data-size="15"></span> Add</button></div>
         <div class="task-list" id="cpWork"></div>
       </div>
 
       <div class="card" style="margin-bottom:16px">
-        <div class="card-title"><span>📄 Tests & quizzes (${tests.length})</span>
-          <button class="btn btn-sm btn-primary" id="cpAddTest2">＋ Add</button></div>
+        <div class="card-title"><span><span data-icon="file-text" data-size="15"></span>Tests & quizzes (${tests.length})</span>
+          <button class="btn btn-sm btn-primary" id="cpAddTest2"><span data-icon="plus" data-size="15"></span> Add</button></div>
         <div class="task-list" id="cpTests"></div>
       </div>
 
       <div class="grid grid-2">
         <div class="card">
-          <div class="card-title"><span>🧠 Planned study sessions (${sessions.length})</span></div>
+          <div class="card-title"><span><span data-icon="brain" data-size="15"></span>Planned study sessions (${sessions.length})</span></div>
           <div class="task-list" id="cpSessions"></div>
         </div>
         <div class="card">
-          <div class="card-title"><span>✅ Completed (${done.length})</span></div>
+          <div class="card-title"><span><span data-icon="circle-check" data-size="15"></span>Completed (${done.length})</span></div>
           <div class="task-list" id="cpDone"></div>
         </div>
       </div>
     `;
 
     const workHost = host.querySelector('#cpWork');
-    if (!work.length) workHost.innerHTML = `<div class="empty"><span class="empty-icon">🎉</span>No open assignments for this class.</div>`;
+    if (!work.length) workHost.innerHTML = `<div class="empty"><span class="empty-icon" data-icon="party-popper" data-size="22"></span>No open assignments for this class.</div>`;
     work.forEach(t => workHost.appendChild(UI.taskItem(t)));
 
     const testHost = host.querySelector('#cpTests');
-    if (!tests.length) testHost.innerHTML = `<div class="empty"><span class="empty-icon">📄</span>No tests or quizzes scheduled. 🎉</div>`;
+    if (!tests.length) testHost.innerHTML = `<div class="empty"><span class="empty-icon" data-icon="file-text" data-size="22"></span>No tests or quizzes scheduled. 🎉</div>`;
     tests.forEach(t => {
       const n = Utils.daysUntil(t.dueDate);
       const el = UI.taskItem(t);
@@ -176,7 +176,7 @@
     });
 
     const sesHost = host.querySelector('#cpSessions');
-    if (!sessions.length) sesHost.innerHTML = `<div class="empty"><span class="empty-icon">🧠</span>No study sessions planned. Open an assignment and “Plan a session”.</div>`;
+    if (!sessions.length) sesHost.innerHTML = `<div class="empty"><span class="empty-icon" data-icon="brain" data-size="22"></span>No study sessions planned. Open an assignment and “Plan a session”.</div>`;
     sessions.slice(0, 8).forEach(({ session: s2, task: t }) => {
       const row = document.createElement('div');
       row.className = 'task-item';
@@ -184,10 +184,10 @@
         <div class="task-main">
           <div class="task-title">${H(t.title)}</div>
           <div class="task-meta">
-            <span class="meta-txt">📅 ${H(Utils.fmtDateSmart(s2.date))}</span>
-            ${s2.time ? `<span class="meta-txt">🕐 ${H(Utils.fmtTime(s2.time))}</span>` : ''}
-            <span class="meta-txt">⏱ ${H(Utils.fmtDuration(s2.durationMin))}</span>
-            ${s2.objective ? `<span class="meta-txt">🎯 ${H(s2.objective)}</span>` : ''}
+            <span class="meta-txt"><span data-icon="calendar" data-size="12"></span>${H(Utils.fmtDateSmart(s2.date))}</span>
+            ${s2.time ? `<span class="meta-txt"><span data-icon="clock" data-size="12"></span>${H(Utils.fmtTime(s2.time))}</span>` : ''}
+            <span class="meta-txt"><span data-icon="timer" data-size="12"></span>${H(Utils.fmtDuration(s2.durationMin))}</span>
+            ${s2.objective ? `<span class="meta-txt"><span data-icon="target" data-size="12"></span>${H(s2.objective)}</span>` : ''}
           </div>
         </div>`;
       row.querySelector('.task-main').addEventListener('click', () => UI.openTaskViewer(t.id));
@@ -195,7 +195,7 @@
     });
 
     const doneHost = host.querySelector('#cpDone');
-    if (!done.length) doneHost.innerHTML = `<div class="empty"><span class="empty-icon">✅</span>Nothing completed yet for this class.</div>`;
+    if (!done.length) doneHost.innerHTML = `<div class="empty"><span class="empty-icon" data-icon="circle-check" data-size="22"></span>Nothing completed yet for this class.</div>`;
     done.slice(0, 8).forEach(t => doneHost.appendChild(UI.taskItem(t)));
 
     host.querySelector('#cpBack').addEventListener('click', () => { selectedClassId = null; render(host); });
@@ -245,7 +245,7 @@
       <div class="field">
         <label>Weekly schedule <span class="muted">(when this class meets)</span></label>
         <div id="clSlots"></div>
-        <button class="btn btn-sm btn-ghost" type="button" id="clAddSlot">＋ Add time slot</button>
+        <button class="btn btn-sm btn-ghost" type="button" id="clAddSlot"><span data-icon="plus" data-size="15"></span> Add time slot</button>
       </div>
       <div class="form-error" id="clError"></div>`;
 
@@ -258,7 +258,7 @@
         <select class="select" style="flex:0 0 110px">${Utils.DOW.map((d, i) => `<option value="${i}" ${slot && slot.day === i ? 'selected' : ''}>${d}</option>`).join('')}</select>
         <input class="input slot-start" style="flex:0 0 96px" type="time" value="${H(slot ? slot.start : '09:00')}">
         <input class="input slot-end" style="flex:0 0 96px" type="time" value="${H(slot ? slot.end : '10:00')}">
-        <button class="icon-btn" type="button">✕</button>`;
+        <button class="icon-btn" type="button"><span data-icon="x" data-size="14"></span></button>`;
       row.querySelector('button').addEventListener('click', () => row.remove());
       slotHost.appendChild(row);
     }

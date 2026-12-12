@@ -405,7 +405,7 @@
         </div>`;
       }).join('');
     UI.openModal({
-      title: '\ud83d\udcf7 Assignments from your screenshot',
+      title: 'Assignments from your screenshot',
       body,
       buttons: [
         { label: 'Cancel', class: 'btn-ghost', onClick: () => UI.closeModal() },
@@ -458,7 +458,7 @@
       }
     }
     const many = list.length > 1;
-    messages.push({ role: 'user', text: '\ud83d\udcf7 ' + (many ? list.length + ' screenshots' : (list[0].name || 'screenshot')) });
+    messages.push({ role: 'user', text: (many ? list.length + ' screenshots' : (list[0].name || 'screenshot')) });
     const busy = { role: 'assistant', text: many ? 'Reading ' + list.length + ' screenshots\u2026' : 'Reading your screenshot\u2026', busy: true };
     messages.push(busy);
     renderTranscript();
@@ -586,7 +586,7 @@
         cls ? cls.icon + ' ' + cls.name : '',
         f.estimateMin ? Utils.fmtDuration(f.estimateMin) : ''
       ].filter(Boolean).join(' · ');
-      details.textContent = `✅ ${f.title}\n${meta}`;
+      details.textContent = `${f.title}\n${meta}`;
     } else if (draft.type === 'class') {
       const f = draft.fields;
       details.textContent = `${f.icon} ${f.name}${f.teacher ? ` · ${f.teacher}` : ''}${f.room ? ` · Room ${f.room}` : ''}`;
@@ -595,7 +595,7 @@
       details.textContent = `${f.icon} ${f.title}\n${Utils.fmtDateSmart(f.date)}${f.time ? ' · ' + Utils.fmtTime(f.time) : ''}`;
     } else if (draft.type === 'subtasks') {
       const task = Store.getTask(draft.taskId);
-      details.textContent = `📋 ${task ? task.title : 'Task'}\n${(message.steps || []).map((step, i) => `${i + 1}. ${step.title}`).join('\n')}`;
+      details.textContent = `${task ? task.title : 'Task'}\n${(message.steps || []).map((step, i) => `${i + 1}. ${step.title}`).join('\n')}`;
     }
     details.className = 'assistant-draft-details';
     card.appendChild(details);
@@ -703,7 +703,7 @@
         <button type="button" class="btn btn-sm" data-assistant-prompt="What’s due this week?">What’s due?</button>
         <button type="button" class="btn btn-sm" data-assistant-prompt="Add a task: ">Add a task</button>
         <button type="button" class="btn btn-sm" data-assistant-prompt="Create a class: ">Add a class</button>
-        <button type="button" class="btn btn-sm" id="assistantScreenshot">\ud83d\udcf7 From a screenshot</button>
+        <button type="button" class="btn btn-sm" id="assistantScreenshot"><span data-icon="camera" data-size="14"></span> From a screenshot</button>
       </div>
       <div id="assistantTranscript" class="assistant-transcript" role="log" aria-live="polite"></div>
       <form id="assistantForm" class="assistant-composer">
@@ -711,7 +711,7 @@
         <button class="btn btn-primary" type="submit">Send</button>
       </form>
       <input type="file" id="assistantShotFile" accept="image/*" multiple style="display:none">
-      <div class="muted small" id="assistantDropHint">\ud83d\udcf7 You can also drag screenshots onto this window, or paste one with Ctrl+V.</div>
+      <div class="muted small" id="assistantDropHint">You can also drag screenshots onto this window, or paste one with Ctrl+V.</div>
       <div class="muted small assistant-private-note">Quick task and class shortcuts stay on this device. Open-ended questions \u2014 plus task and class details needed to answer them \u2014 are sent to Velocity\u2019s external AI provider for a reply. A screenshot you attach is uploaded to that provider so it can read the assignments on it; you\u2019ll be asked first. Turn confirmations on or off in Settings \u2192 AI privacy.</div>`;
     let coachName = 'Velocity', coachAvatar = '⚡';
     try {

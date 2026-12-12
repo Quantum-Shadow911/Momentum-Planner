@@ -157,11 +157,11 @@
   /* ---------- card rendering ---------- */
 
   const CHIP = {
-    NOW: { label: 'NOW', cls: 'nn-chip nn-now', icon: '\u25B6' },
-    NEXT: { label: 'NEXT', cls: 'nn-chip nn-next', icon: '\u23ED' },
-    UPCOMING: { label: 'UPCOMING', cls: 'nn-chip nn-upcoming', icon: '\u{1F4C5}' },
-    OVERDUE: { label: 'OVERDUE', cls: 'nn-chip nn-overdue', icon: '\u26A0\uFE0F' },
-    ANYTIME: { label: 'ANYTIME', cls: 'nn-chip nn-anytime', icon: '\u{1F4CC}' }
+    NOW: { label: 'NOW', cls: 'nn-chip nn-now', icon: '<span data-icon="play" data-size="12"></span>' },
+    NEXT: { label: 'NEXT', cls: 'nn-chip nn-next', icon: '<span data-icon="fast-forward" data-size="12"></span>' },
+    UPCOMING: { label: 'UPCOMING', cls: 'nn-chip nn-upcoming', icon: '<span data-icon="calendar" data-size="12"></span>' },
+    OVERDUE: { label: 'OVERDUE', cls: 'nn-chip nn-overdue', icon: '<span data-icon="triangle-alert" data-size="12"></span>' },
+    ANYTIME: { label: 'ANYTIME', cls: 'nn-chip nn-anytime', icon: '<span data-icon="pin" data-size="12"></span>' }
   };
 
   function metaLine(p, upcoming) {
@@ -189,12 +189,12 @@
       b.push('<button class="btn btn-sm btn-primary" data-nn="pause">Pause</button>');
       b.push('<button class="btn btn-sm" data-nn="finish">Finish focus</button>');
     } else if (p.taskId && p.status !== 'UPCOMING') {
-      b.push('<button class="btn btn-sm btn-primary" data-nn="start">' + (p.status === 'NOW' ? '\u25B6 Start focus' : 'Start focus') + '</button>');
+      b.push('<button class="btn btn-sm btn-primary" data-nn="start">' + (p.status === 'NOW' ? '<span data-icon="play" data-size="12"></span> Start focus' : 'Start focus') + '</button>');
     }
-    if (p.kind === 'session' && p.sessionId) b.push('<button class="btn btn-sm" data-nn="doneSession">\u2713 Done</button>');
-    else if (p.taskId && p.status !== 'UPCOMING') b.push('<button class="btn btn-sm" data-nn="doneTask">\u2713 Done</button>');
-    if (p.taskId && p.status !== 'UPCOMING') b.push('<button class="btn btn-sm btn-ghost" data-nn="snooze">\u{1F4A4} Snooze 30m</button>');
-    if (p.taskId && (p.status === 'OVERDUE' || p.status === 'NEXT' || p.status === 'NOW')) b.push('<button class="btn btn-sm btn-ghost" data-nn="reschedule">\u{1F4C5} Reschedule</button>');
+    if (p.kind === 'session' && p.sessionId) b.push('<button class="btn btn-sm" data-nn="doneSession"><span data-icon="check" data-size="12"></span> Done</button>');
+    else if (p.taskId && p.status !== 'UPCOMING') b.push('<button class="btn btn-sm" data-nn="doneTask"><span data-icon="check" data-size="12"></span> Done</button>');
+    if (p.taskId && p.status !== 'UPCOMING') b.push('<button class="btn btn-sm btn-ghost" data-nn="snooze">Snooze 30m</button>');
+    if (p.taskId && (p.status === 'OVERDUE' || p.status === 'NEXT' || p.status === 'NOW')) b.push('<button class="btn btn-sm btn-ghost" data-nn="reschedule"><span data-icon="calendar" data-size="12"></span> Reschedule</button>');
     return b.join(' ');
   }
 
@@ -209,7 +209,7 @@
     let timerBit = '';
     if (p.status === 'NOW' && p.reason === 'focus') {
       const s = Math.floor((p.elapsedSec || 0) % 60), m = Math.floor((p.elapsedSec || 0) / 60);
-      timerBit = '<span class="nn-live">\u25CF ' + m + ':' + pad(s) + ' focus running</span>';
+      timerBit = '<span class="nn-live"><span data-icon="circle" data-size="12"></span> ' + m + ':' + pad(s) + ' focus running</span>';
     }
     return '<div class="card nn-card" id="nnCard">' +
       '<div class="nn-head"><span class="' + c.cls + '">' + c.icon + ' ' + c.label + '</span>' + timerBit +
@@ -293,6 +293,7 @@
     try {
       const res = compute(Store.get());
       box.innerHTML = cardHtml(res);
+      if (global.Icon) global.Icon.hydrate(box);
       wire(box, res);
     } catch (e) {
       box.innerHTML = '<div class="card nn-card"><div class="muted small">Could not load the Now / Next card.</div></div>';

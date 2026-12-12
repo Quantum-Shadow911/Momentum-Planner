@@ -1554,6 +1554,12 @@ html[data-cursor-glow="off"] body::after { display: none; }
 .streak-chip{margin-bottom:12px}
 
 /* ---------- Shell polish (v2.20.0): icons, collapsible nav, compact sidebar, tooltips ---------- */
+
+/* Brand mark (v2.21.0 Phase A): one original SVG bolt tile everywhere */
+.brand-mark svg { display: block; width: 100%; height: 100%; }
+[data-icon] { display: inline-flex; align-items: center; vertical-align: -0.18em; line-height: 1; }
+.card-title [data-icon] { color: var(--accent); }
+.empty-icon svg { display: block; margin: 0 auto 6px; }
 .nav-icon svg, [data-icon] svg { display: block; }
 .nav-icon { display: grid; place-items: center; }
 .nav-section-chevron { display: grid; place-items: center; opacity: .65; }

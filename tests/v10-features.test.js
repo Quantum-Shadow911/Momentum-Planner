@@ -17,7 +17,7 @@ describe('v2.10.0 features', () => {
     App.go('notes');
     const html = document.getElementById('viewHost').innerHTML;
     expect(html).toContain('Essay draft');
-    expect(html).toContain('📌');
+    expect(html).toContain('data-icon="pin"');
     const before = Store.get().notes.length;
     Views.notes.openEditor(saved.id);
     expect(UI.modalIsOpen()).toBe(true);

@@ -73,11 +73,11 @@
 
       <div class="grid grid-2" style="margin-bottom:16px">
         <div class="card">
-          <div class="card-title"><span>📈 Completion trend — last 14 days</span></div>
+          <div class="card-title"><span><span data-icon="trending-up" data-size="15"></span>Completion trend — last 14 days</span></div>
           <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
         </div>
         <div class="card">
-          <div class="card-title"><span>🥧 Overall completion</span></div>
+          <div class="card-title"><span><span data-icon="chart-pie" data-size="15"></span>Overall completion</span></div>
           <div class="chart-wrap" style="max-width:260px;margin:0 auto"><canvas id="donutChart"></canvas></div>
           <div class="legend" style="justify-content:center">
             <span class="lg-item"><span class="dot" style="background:var(--green)"></span>Completed (${st.completed})</span>
@@ -88,39 +88,39 @@
 
       <div class="grid grid-2" style="margin-bottom:16px">
         <div class="card">
-          <div class="card-title"><span>🗂 Category progress</span></div>
+          <div class="card-title"><span><span data-icon="folder-open" data-size="15"></span>Category progress</span></div>
           ${catData.length ? '<div class="chart-wrap"><canvas id="catChart"></canvas></div><div class="muted small" style="margin-top:8px">Completed / total tasks per category</div>'
-            : '<div class="empty"><span class="empty-icon">🗂️</span>Add tasks with categories to see progress.</div>'}
+            : '<div class="empty"><span class="empty-icon" data-icon="folder-open" data-size="22"></span>Add tasks with categories to see progress.</div>'}
         </div>
       </div>
 
       <div class="card" style="margin-bottom:16px">
-        <div class="card-title"><span>🎓 School progress</span></div>
+        <div class="card-title"><span><span data-icon="graduation-cap" data-size="15"></span>School progress</span></div>
         ${classData.length ? '<div class="chart-wrap"><canvas id="clsChart"></canvas></div><div class="muted small" style="margin-top:8px">Completed or submitted work per class</div>'
-          : '<div class="empty"><span class="empty-icon">📚</span>Add classes in My classes and assign schoolwork to see per-subject progress.</div>'}
+          : '<div class="empty"><span class="empty-icon" data-icon="book-open" data-size="22"></span>Add classes in My classes and assign schoolwork to see per-subject progress.</div>'}
       </div>
 
       <div class="grid grid-2" style="margin-bottom:16px">
         <div class="card">
-          <div class="card-title"><span>🧠 Study time — last 14 days</span></div>
+          <div class="card-title"><span><span data-icon="brain" data-size="15"></span>Study time — last 14 days</span></div>
           <div class="chart-wrap"><canvas id="sesChart"></canvas></div>
           <div class="muted small" style="margin-top:8px">Hours of completed study sessions per day</div>
         </div>
         <div class="card">
-          <div class="card-title"><span>⚖ Workload — next 7 days</span></div>
+          <div class="card-title"><span><span data-icon="scale" data-size="15"></span>Workload — next 7 days</span></div>
           <div class="heat-row" style="height:120px;align-items:flex-end">
             ${(() => {
               const max = Math.max(60, ...workloadWeek.map(w => w.value));
               return workloadWeek.map(w => `<div class="heat-cell" style="height:${Math.max(4, Math.round((w.value / max) * 100))}%;${w.value > (state.settings.dailyLoadLimit || 180) ? 'background:var(--red)' : ''}" title="${w.label}: ${Utils.fmtDuration(w.value)}"><strong>${w.label}</strong></div>`).join('');
             })()}
           </div>
-          <div class="muted small" style="margin-top:8px">Red bars exceed your ${Utils.fmtDuration(state.settings.dailyLoadLimit || 180)} daily limit — use ⚖ Balance workload in the weekly planner.</div>
+          <div class="muted small" style="margin-top:8px">Red bars exceed your ${Utils.fmtDuration(state.settings.dailyLoadLimit || 180)} daily limit — use Balance workload in the weekly planner.</div>
         </div>
       </div>
 
       <div class="grid grid-2">
         <div class="card">
-          <div class="card-title"><span>📊 Historical completion by weekday</span></div>
+          <div class="card-title"><span><span data-icon="bar-chart-3" data-size="15"></span>Historical completion by weekday</span></div>
           <div class="heat-row" style="height:120px;align-items:flex-end">
             ${Utils.DOW_SHORT.map((d, i) => {
               const max = Math.max(1, ...dowCounts);
@@ -131,14 +131,14 @@
           <div class="muted small" style="margin-top:8px">Most productive day: <strong>${busiestDow >= 0 && dowCounts[busiestDow] > 0 ? Utils.DOW[busiestDow] : '—'}</strong></div>
         </div>
         <div class="card">
-          <div class="card-title"><span>🎯 Open tasks by priority</span></div>
+          <div class="card-title"><span><span data-icon="target" data-size="15"></span>Open tasks by priority</span></div>
           <div class="chart-wrap"><canvas id="prioChart"></canvas></div>
           <div class="muted small" style="margin-top:8px">Keep “Urgent” rare — if everything is urgent, nothing is.</div>
         </div>
       </div>
 
       <div class="card" style="margin-top:16px">
-        <div class="card-title"><span>📮 Submission pipeline (open assignments)</span></div>
+        <div class="card-title"><span><span data-icon="mail" data-size="15"></span>Submission pipeline (open assignments)</span></div>
         <div class="heat-row" style="height:90px;align-items:flex-end">
           ${(() => {
             const max = Math.max(1, ...subCounts.map(s => s.value));

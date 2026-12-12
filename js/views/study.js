@@ -7,12 +7,12 @@
   let reviewKeys = null;
   let roundSummary = null;
   const ESSENTIALS = [
-    { id: 'plan', icon: '🎯', label: 'I picked one thing to work on' },
-    { id: 'phone', icon: '📵', label: 'My phone is quiet or away' },
-    { id: 'water', icon: '💧', label: 'I have a drink nearby' },
-    { id: 'materials', icon: '📚', label: 'I have the things I need' },
-    { id: 'spot', icon: '🪑', label: 'I found a comfy place to sit' },
-    { id: 'snack', icon: '🌿', label: 'I planned a short break' }
+    { id: 'plan', icon: 'target', label: 'I picked one thing to work on' },
+    { id: 'phone', icon: 'smartphone', label: 'My phone is quiet or away' },
+    { id: 'water', icon: 'droplet', label: 'I have a drink nearby' },
+    { id: 'materials', icon: 'book-open', label: 'I have the things I need' },
+    { id: 'spot', icon: 'armchair', label: 'I found a comfy place to sit' },
+    { id: 'snack', icon: 'leaf', label: 'I planned a short break' }
   ];
   const H = s => Utils.escapeHtml(s || '');
 
@@ -30,7 +30,8 @@
       if (!el) return;
       el.textContent = clockText(st.elapsedSec);
       const btn = document.getElementById('studyToggle');
-      if (btn && st.active) btn.textContent = st.running ? '⏸ Pause' : '▶ Resume';
+      if (btn && st.active) btn.innerHTML = st.running ? '<span data-icon="pause" data-size="13"></span> Pause' : '<span data-icon="play" data-size="13"></span> Resume';
+      if (global.Icon) global.Icon.hydrate(btn);
     });
   }
 
@@ -111,13 +112,13 @@
   function openAIFlashcards(host) {
     const state = Store.get();
     const body = document.createElement('div');
-    const options = ['<option value="topic">🌍 A topic — the AI researches it</option>', '<option value="paste">✍️ My own notes (paste below)</option>']
+    const options = ['<option value="topic">A topic — the AI researches it</option>', '<option value="paste">My own notes (paste below)</option>']
       .concat(state.classes.map(c => {
         const src = state.tasks.filter(t => t.classId === c.id).map(sourceForTask).join('\n');
         return src.trim() ? `<option value="class:${H(c.id)}">${H(c.icon)} ${H(c.name)} — from my assignments</option>` : '';
       }))
       .concat(state.tasks.filter(t => t.status !== 'completed' && sourceForTask(t).trim().length > 40)
-        .slice(0, 30).map(t => `<option value="task:${H(t.id)}">📄 ${H(t.title)}</option>`));
+        .slice(0, 30).map(t => `<option value="task:${H(t.id)}">${H(t.title)}</option>`));
     body.innerHTML = `
       <div class="field"><label for="fcSource">Make flashcards from</label><select class="select" id="fcSource">${options.join('')}</select></div>
       <div class="field" id="fcPasteWrap" style="display:none"><label for="fcPaste">Paste your notes</label><textarea class="input" id="fcPaste" rows="6" placeholder="Paste textbook notes, a summary, anything you need to learn…"></textarea></div>
@@ -155,7 +156,7 @@
     let previewClassId = null;
 
     const backdrop = UI.openModal({
-      title: '✨ Make flashcards with AI',
+      title: 'Make flashcards with AI',
       large: true,
       body,
       buttons: [
@@ -203,13 +204,13 @@
             classId = classId || body.querySelector('#fcClass').value || null;
             const desc = body.querySelector('#fcDesc').value.trim();
             const result = body.querySelector('#fcResult');
-            result.innerHTML = '<div class="muted">🧠 Thinking…</div>';
+            result.innerHTML = '<div class="muted"><span data-icon="brain" data-size="13"></span> Thinking…</div>';
             const finishWith = (pairs, how) => {
               previewPairs = pairs;
               previewClassId = classId;
               result.innerHTML = `<p class="muted small" style="margin:0 0 6px">Made ${pairs.length} cards (${how}). Uncheck any you don't want:</p><div class="fc-preview">${pairs.map((p, i) => `<label class="check-row fc-pair"><input type="checkbox" checked data-i="${i}"><span><strong>${H(p.q)}</strong><br><span class="muted small">${H(p.a)}</span></span></label>`).join('')}</div><div class="small muted" style="margin-top:6px">Now press the green button below to add them.</div>`;
               const genBtn = [...backdrop.querySelectorAll('.modal-foot .btn')].find(b => b.textContent === 'Generate');
-              if (genBtn) genBtn.textContent = '✅ Add ' + pairs.length + ' cards to my library';
+              if (genBtn) genBtn.textContent = 'Add ' + pairs.length + ' cards to my library';
             };
             groqFlashcards(source, count, desc, researchTopic)
               .then(pairs => finishWith(pairs, 'with Groq AI'))
@@ -239,7 +240,7 @@
       <div class="field"><label for="ceQuestion">Question or prompt</label><textarea class="input" id="ceQuestion" rows="2" required>${H(card.question)}</textarea></div>
       <div class="field"><label for="ceAnswer">Answer or explanation</label><textarea class="input" id="ceAnswer" rows="3" required>${H(card.answer)}</textarea></div>`;
     UI.openModal({
-      title: '✏️ Edit card',
+      title: 'Edit card',
       body,
       buttons: [
         { label: 'Cancel', class: 'btn-ghost', onClick: () => UI.closeModal() },
@@ -300,7 +301,7 @@
       <div id="aqResult" aria-live="polite"></div>
       <div class="small muted" style="margin-top:8px">The AI researches the topic and writes fresh questions — they don\u2019t have to be in your library. Quiz scores aren\u2019t saved to your review schedule.</div>`;
     UI.openModal({
-      title: '🌍 AI quiz on a topic',
+      title: 'AI quiz on a topic',
       large: true,
       body,
       buttons: [
@@ -310,15 +311,15 @@
           const count = Number(body.querySelector('#aqCount').value) || 8;
           const result = body.querySelector('#aqResult');
           if (!topic) { result.innerHTML = '<div class="form-error">Type a topic first.</div>'; return false; }
-          result.innerHTML = '<div class="muted">🧠 Researching ' + H(topic) + '…</div>';
+          result.innerHTML = '<div class="muted"><span data-icon="brain" data-size="13"></span> Researching ' + H(topic) + '…</div>';
           groqQuiz(topic, count)
             .then(qs => {
               UI.closeModal();
-              runQuizModal(host, qs, { title: '🌍 ' + topic });
+              runQuizModal(host, qs, { title: '' + topic });
             })
             .catch((error) => {
               const why = error && error.message && ['no assistant', 'no json', 'empty'].indexOf(error.message) === -1 ? ' ' + error.message : '';
-              result.innerHTML = '<div class="form-error">The AI helper couldn\u2019t be reached.' + H(why) + ' Try again in a moment \u2014 🧠 Recall practice on your own cards still works offline.</div>';
+              result.innerHTML = '<div class="form-error">The AI helper couldn\u2019t be reached.' + H(why) + ' Try again in a moment \u2014 Recall practice on your own cards still works offline.</div>';
             });
           return false;
         } }
@@ -340,7 +341,7 @@
         body.querySelector('#quizQ').textContent = `You got ${correct} of ${qs.length} right! 🎉`;
         body.querySelector('#quizChoices').innerHTML = '';
         const again = missed.length
-          ? `<button class="btn btn-primary" type="button" id="quizRetry">\u21bb Try the ${missed.length} you missed</button> `
+          ? `<button class="btn btn-primary" type="button" id="quizRetry"><span data-icon="rotate-ccw" data-size="13"></span> Try the ${missed.length} you missed</button> `
           : '';
         body.querySelector('#quizFeedback').innerHTML = (correct === qs.length
           ? 'Perfect score \u2014 you know this cold. \u2728'
@@ -382,7 +383,7 @@
       }
       if (right) correct++; else if (!missed.includes(cur)) missed.push(cur);
       if (btn) btn.style.borderColor = right ? 'var(--green)' : 'var(--red)';
-      body.querySelector('#quizFeedback').textContent = right ? '\u2705 Correct!' : '\u274c It was: ' + cur.answer;
+      body.querySelector('#quizFeedback').textContent = right ? 'Correct!' : 'It was: ' + cur.answer;
       body.querySelectorAll('#quizChoices button').forEach(x => { x.disabled = true; });
       setTimeout(() => { idx++; draw(); }, right ? 700 : 1600);
     }
@@ -398,17 +399,17 @@
     document.addEventListener('keydown', onKey);
 
     draw();
-    UI.openModal({ title: opts.title || '🌍 AI quiz', large: true, body, buttons: [{ label: 'Close', class: 'btn-primary', onClick: () => { document.removeEventListener('keydown', onKey); UI.closeModal(); render(host); } }] });
+    UI.openModal({ title: opts.title || 'AI quiz', large: true, body, buttons: [{ label: 'Close', class: 'btn-primary', onClick: () => { document.removeEventListener('keydown', onKey); UI.closeModal(); render(host); } }] });
   }
 
   function renderRoundSummary() {
     const reviewed = roundSummary.ids.map(id => cards().find(c => c.id === id)).filter(Boolean);
     const rows = reviewed.map(card => {
       const cls = Store.get().classes.find(c => c.id === card.classId);
-      return `<div class="task-item"><div class="task-main"><div class="task-title">${H(card.question)}</div><div class="task-meta"><span class="meta-txt">${cls ? `${H(cls.icon)} ${H(cls.name)} \u00b7 ` : ''}${H(card.topic)}</span></div></div><div class="task-actions"><button class="icon-btn" data-round-delete="${H(card.id)}" title="Delete card" aria-label="Delete card ${H(card.question.slice(0, 60))}">🗑</button></div></div>`;
+      return `<div class="task-item"><div class="task-main"><div class="task-title">${H(card.question)}</div><div class="task-meta"><span class="meta-txt">${cls ? `${H(cls.icon)} ${H(cls.name)} \u00b7 ` : ''}${H(card.topic)}</span></div></div><div class="task-actions"><button class="icon-btn" data-round-delete="${H(card.id)}" title="Delete card" aria-label="Delete card ${H(card.question.slice(0, 60))}"><span data-icon="trash-2" data-size="15"></span></button></div></div>`;
     }).join('');
     return `<section class="card" id="roundSummary" style="margin-bottom:16px;border:2px solid var(--accent)" aria-label="Practice round finished">
-      <div class="card-title"><span>🎉 Practice round complete</span><span class="small muted">${roundSummary.total} card${roundSummary.total === 1 ? '' : 's'} reviewed</span></div>
+      <div class="card-title"><span><span data-icon="party-popper" data-size="15"></span>Practice round complete</span><span class="small muted">${roundSummary.total} card${roundSummary.total === 1 ? '' : 's'} reviewed</span></div>
       <p class="small muted" style="margin:0 0 8px">Nice work! Delete any of these cards you don\u2019t want to keep:</p>
       ${reviewed.length ? `<div class="stack" style="gap:6px">${rows}</div>` : '<div class="small muted">Every card from this round has been deleted.</div>'}
       <div style="margin-top:12px"><button class="btn btn-primary btn-sm" id="roundDone">Back to my deck</button></div>
@@ -422,7 +423,7 @@
     if (!card) { reviewState = null; return ''; }
     const cls = Store.get().classes.find(c => c.id === card.classId);
     return `<section class="card" id="reviewCard" style="margin-bottom:16px;border:2px solid var(--accent)" aria-label="Recall practice card ${reviewState.index + 1} of ${reviewState.total}">
-      <div class="card-title"><span>🧠 Recall practice</span><span class="small muted">${reviewState.index + 1} of ${reviewState.total}</span></div>
+      <div class="card-title"><span><span data-icon="brain" data-size="15"></span>Recall practice</span><span class="small muted">${reviewState.index + 1} of ${reviewState.total}</span></div>
       <div class="small muted">${cls ? `${H(cls.icon)} ${H(cls.name)} · ` : ''}${H(card.topic)}</div>
       <div style="font-size:22px;font-weight:700;line-height:1.4;margin:20px 0" role="heading" aria-level="3">${H(card.question)}</div>
       ${reviewState.revealed ? `<div class="review-sect" id="reviewAnswer" tabindex="-1" style="font-size:17px;line-height:1.55;white-space:pre-wrap" aria-live="polite">${H(card.answer)}</div>
@@ -457,7 +458,7 @@
     host.innerHTML = `
       <section class="study-welcome">
         <div class="study-welcome-copy">
-          <div class="study-welcome-mark" aria-hidden="true">🧠</div>
+          <div class="study-welcome-mark" aria-hidden="true"><span data-icon="brain" data-size="52"></span></div>
           <div>
             <div class="eyebrow">Your quiet place to focus</div>
             <h2>Welcome to Study Studio</h2>
@@ -465,8 +466,8 @@
           </div>
         </div>
         <div class="study-welcome-actions">
-          <button class="btn btn-ghost" id="studyVoice" type="button">🎤 Talk to Velocity</button>
-          <button class="btn btn-ghost" id="studyAskAI" type="button">⚡ Ask Velocity what to study</button>
+          <button class="btn btn-ghost" id="studyVoice" type="button"><span data-icon="mic" data-size="15"></span> Talk to Velocity</button>
+          <button class="btn btn-ghost" id="studyAskAI" type="button"><span data-icon="zap" data-size="15"></span> Ask Velocity what to study</button>
           <button class="btn btn-ghost" id="studyMusicToggle" data-music-label type="button">Play study music</button>
           <span class="small muted">Soft sounds, only when you choose.</span>
         </div>
@@ -479,43 +480,43 @@
       ${renderReview()}
       <div class="grid grid-2" style="margin-bottom:16px">
         <div class="card" style="border-color:var(--accent)">
-          <div class="card-title"><span>🎯 Your next study session</span></div>
+          <div class="card-title"><span><span data-icon="target" data-size="15"></span>Your next study session</span></div>
           <p class="muted">${due.length ? `${due.length} card${due.length === 1 ? '' : 's'} are ready. Try to answer from memory before revealing each one.` : allCards.length ? 'You’re caught up on reviews. Keep the ideas fresh with a quick practice round.' : 'Add a few question and answer cards to start building recall practice.'}</p>
-          <div class="row-wrap"><button class="btn btn-primary" id="reviewDue" ${due.length ? '' : 'disabled'}>🧠 Review due cards${due.length ? ` (${due.length})` : ''}</button><button class="btn" id="practiceAll" ${libraryAvailable ? '' : 'disabled'}>↻ Practice library</button></div>
+          <div class="row-wrap"><button class="btn btn-primary" id="reviewDue" ${due.length ? '' : 'disabled'}><span data-icon="brain" data-size="15"></span> Review due cards${due.length ? ` (${due.length})` : ''}</button><button class="btn" id="practiceAll" ${libraryAvailable ? '' : 'disabled'}> Practice library</button></div>
           ${allCards.length && !libraryAvailable ? '<div class="small muted" style="margin-top:10px">You practiced every card today—nice work! New reviews will be ready when they are due.</div>' : ''}
           ${topics.length ? `<div class="small muted" style="margin-top:12px">Topics: ${topics.slice(0, 6).map(H).join(' · ')}</div>` : ''}
         </div>
         <div class="card">
-          <div class="card-title"><span>⏱️ Focus timer</span></div>
+          <div class="card-title"><span><span data-icon="timer" data-size="15"></span> Focus timer</span></div>
           <label class="small muted" for="studyTask">Choose an assignment if you want to track time there, or use quiet focus.</label>
           <select class="select" id="studyTask" style="margin:6px 0 12px">${taskOptions}</select>
           <div id="studyClock" role="timer" aria-live="off" style="font-size:42px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;margin:8px 0">${clockText(st.active ? st.elapsedSec : 0)}</div>
-          <div class="row-wrap" style="justify-content:center">${st.active ? `<button class="btn btn-primary" id="studyToggle">${st.running ? '⏸ Pause' : '▶ Resume'}</button><button class="btn" id="studyFinish">Finish &amp; save</button><button class="btn btn-ghost" id="studyCancel">Discard</button>` : `<button class="btn btn-primary" id="studyToggle">▶ Start focus block</button>`}</div>
+          <div class="row-wrap" style="justify-content:center">${st.active ? `<button class="btn btn-primary" id="studyToggle">${st.running ? '<span data-icon="pause" data-size="13"></span> Pause' : '<span data-icon="play" data-size="13"></span> Resume'}</button><button class="btn" id="studyFinish">Finish &amp; save</button><button class="btn btn-ghost" id="studyCancel">Discard</button>` : `<button class="btn btn-primary" id="studyToggle"><span data-icon="play" data-size="13"></span> Start focus block</button>`}</div>
         </div>
       </div>
       <div class="grid grid-2" style="margin-bottom:16px">
         <div class="card">
-          <div class="card-title"><span>＋ Build your recall deck</span></div>
+          <div class="card-title"><span><span data-icon="plus" data-size="15"></span>Build your recall deck</span></div>
           <form id="cardForm" class="stack" style="gap:10px">
             <div class="grid grid-2" style="gap:10px"><div><label class="small muted" for="cardClass">Subject</label><select class="select" id="cardClass"><option value="">No subject</option>${subjects.map(c => `<option value="${H(c.id)}">${H(c.icon)} ${H(c.name)}</option>`).join('')}</select></div><div><label class="small muted" for="cardTopic">Topic</label><input class="input" id="cardTopic" placeholder="e.g. Cell division" maxlength="120"></div></div>
             <div><label class="small muted" for="cardQuestion">Question or prompt</label><textarea class="input" id="cardQuestion" rows="2" required placeholder="What should you be able to explain from memory?"></textarea></div>
             <div><label class="small muted" for="cardAnswer">Answer or explanation</label><textarea class="input" id="cardAnswer" rows="3" required placeholder="Write the answer in your own words"></textarea></div>
-            <div class="row-wrap"><button class="btn btn-primary" type="submit">Add to study library</button><button class="btn" type="button" id="aiFlashcards">✨ Make recall cards with AI</button><button class="btn" type="button" id="aiQuiz" title="The AI researches any topic and writes fresh quiz questions">🌍 AI quiz on a topic</button>${kitTasks.length ? `<select class="select" id="kitImport" style="max-width:250px"><option value="">Import a task study kit…</option>${kitTasks.map(t => `<option value="${H(t.id)}">${H(t.title)}</option>`).join('')}</select><button class="btn" type="button" id="importKit">Import cards</button>` : ''}</div>
+            <div class="row-wrap"><button class="btn btn-primary" type="submit">Add to study library</button><button class="btn" type="button" id="aiFlashcards"><span data-icon="sparkles" data-size="15"></span> Make recall cards with AI</button><button class="btn" type="button" id="aiQuiz" title="The AI researches any topic and writes fresh quiz questions"> AI quiz on a topic</button>${kitTasks.length ? `<select class="select" id="kitImport" style="max-width:250px"><option value="">Import a task study kit…</option>${kitTasks.map(t => `<option value="${H(t.id)}">${H(t.title)}</option>`).join('')}</select><button class="btn" type="button" id="importKit">Import cards</button>` : ''}</div>
           </form>
         </div>
         <div class="card">
-          <div class="card-title"><span>🗓️ Today’s planned sessions</span><span class="small muted">${sessions.filter(e => e.session.done).length}/${sessions.length} done</span></div>
+          <div class="card-title"><span><span data-icon="calendar-days" data-size="15"></span>Today’s planned sessions</span><span class="small muted">${sessions.filter(e => e.session.done).length}/${sessions.length} done</span></div>
           <div id="studySessions"></div>
         </div>
       </div>
       <div class="grid grid-2" style="margin-bottom:16px">
         <div class="card">
-          <div class="card-title"><span>✅ Ready to start?</span><span class="small muted" id="essCount"></span></div>
+          <div class="card-title"><span><span data-icon="circle-check" data-size="15"></span>Ready to start?</span><span class="small muted" id="essCount"></span></div>
           <div id="essList"></div>
-          <button class="btn btn-sm btn-ghost" id="essReset" type="button">↩ Reset checklist</button>
+          <button class="btn btn-sm btn-ghost" id="essReset" type="button"><span data-icon="rotate-ccw" data-size="15"></span> Reset checklist</button>
         </div>
         <div class="card">
-          <div class="card-title"><span>💡 Small study tips</span></div>
+          <div class="card-title"><span><span data-icon="lightbulb" data-size="15"></span>Small study tips</span></div>
           <div class="study-tips">
             <div class="review-sect"><strong>Try to remember first</strong><div class="small muted">Close your notes and say what you know.</div></div>
             <div class="review-sect"><strong>Take a short break</strong><div class="small muted">Stand up, stretch, and rest your eyes.</div></div>
@@ -524,7 +525,7 @@
         </div>
       </div>
       <div class="card">
-        <div class="card-title"><span>📚 Your study library</span><span class="small muted">${allCards.length} cards · schedules update after each review</span></div>
+        <div class="card-title"><span><span data-icon="book-open" data-size="15"></span>Your study library</span><span class="small muted">${allCards.length} cards · schedules update after each review</span></div>
         <div id="cardLibrary"></div>
       </div>`;
 
@@ -604,7 +605,7 @@
     if (cancel) cancel.addEventListener('click', () => { Timer.cancel(); render(host); });
 
     const sesHost = host.querySelector('#studySessions');
-    if (!sessions.length) sesHost.innerHTML = '<div class="empty"><span class="empty-icon">🌱</span>No sessions planned for today. You can start with a short review above.</div>';
+    if (!sessions.length) sesHost.innerHTML = '<div class="empty"><span class="empty-icon" data-icon="sprout" data-size="22"></span>No sessions planned for today. You can start with a short review above.</div>';
     else sessions.forEach(({ session, task }) => {
       const row = document.createElement('div'); row.className = 'task-item';
       row.innerHTML = `<div class="task-main"><div class="task-title">${H(task.title)}</div><div class="task-meta"><span class="meta-txt">${H(session.objective || 'Study session')}</span><span class="meta-txt">${H(Utils.fmtDuration(session.durationMin || 30))}</span></div></div><div class="task-actions"><button class="btn btn-sm" data-done>${session.done ? 'Undo' : 'Done'}</button>${session.done ? '' : '<button class="btn btn-sm btn-primary" data-start>Study</button>'}</div>`;
@@ -618,7 +619,7 @@
     ESSENTIALS.forEach(item => {
       const row = document.createElement('label');
       row.className = 'check-row study-essential';
-      row.innerHTML = '<input type="checkbox"' + (essentials[item.id] ? ' checked' : '') + '><span aria-hidden="true">' + H(item.icon) + '</span><span>' + H(item.label) + '</span>';
+      row.innerHTML = '<input type="checkbox"' + (essentials[item.id] ? ' checked' : '') + '><span aria-hidden="true"><span data-icon="' + H(item.icon) + '" data-size="15"></span></span><span>' + H(item.label) + '</span>';
       row.querySelector('input').addEventListener('change', e => {
         const next = { ...(Store.get().settings.studyEssentials || {}), [item.id]: e.target.checked };
         Store.updateSettings({ studyEssentials: next });
@@ -639,11 +640,11 @@
     if (aiQuizBtn) aiQuizBtn.addEventListener('click', () => openAIQuiz(host));
 
     const lib = host.querySelector('#cardLibrary');
-    if (!allCards.length) lib.innerHTML = '<div class="empty"><span class="empty-icon">🧠</span>Your library is empty. Add prompts for the ideas you want to remember, or import cards from a task study kit.</div>';
+    if (!allCards.length) lib.innerHTML = '<div class="empty"><span class="empty-icon" data-icon="brain" data-size="22"></span>Your library is empty. Add prompts for the ideas you want to remember, or import cards from a task study kit.</div>';
     else allCards.slice().sort((a, b) => a.dueDate.localeCompare(b.dueDate)).forEach(card => {
       const cls = subjects.find(c => c.id === card.classId);
       const row = document.createElement('div'); row.className = 'task-item';
-      row.innerHTML = `<div class="task-main"><div class="task-title">${H(card.question)}</div><div class="task-meta"><span class="meta-txt">${cls ? `${H(cls.icon)} ${H(cls.name)} · ` : ''}${H(card.topic)}</span><span class="meta-txt">${card.dueDate <= today() ? 'Due now' : `Next review ${H(Utils.fmtDateSmart(card.dueDate))}`}</span></div></div><div class="task-actions"><button class="icon-btn" data-edit title="Edit card" aria-label="Edit card ${H(card.question.slice(0, 60))}">✏️</button><button class="icon-btn" data-delete title="Delete card" aria-label="Delete card ${H(card.question.slice(0, 60))}">🗑</button></div>`;
+      row.innerHTML = `<div class="task-main"><div class="task-title">${H(card.question)}</div><div class="task-meta"><span class="meta-txt">${cls ? `${H(cls.icon)} ${H(cls.name)} · ` : ''}${H(card.topic)}</span><span class="meta-txt">${card.dueDate <= today() ? 'Due now' : `Next review ${H(Utils.fmtDateSmart(card.dueDate))}`}</span></div></div><div class="task-actions"><button class="icon-btn" data-edit title="Edit card" aria-label="Edit card ${H(card.question.slice(0, 60))}"><span data-icon="pencil" data-size="15"></span></button><button class="icon-btn" data-delete title="Delete card" aria-label="Delete card ${H(card.question.slice(0, 60))}"><span data-icon="trash-2" data-size="15"></span></button></div>`;
       row.querySelector('[data-edit]').addEventListener('click', () => openCardEditor(card, host));
       row.querySelector('[data-delete]').addEventListener('click', () => { saveCards(cards().filter(c => c.id !== card.id)); UI.toast('info', 'Card removed', ''); });
       lib.appendChild(row);

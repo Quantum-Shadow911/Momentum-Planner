@@ -16,18 +16,18 @@
 
     host.innerHTML = `
       <div class="page-head">
-        <div><h2>Monthly Calendar</h2><div class="sub">${monthTasks.length} task${monthTasks.length === 1 ? '' : 's'} this month · ✏️ = scheduled work day · 🔁 = repeats · deadlines highlighted in red</div></div>
+        <div><h2>Monthly Calendar</h2><div class="sub">${monthTasks.length} task${monthTasks.length === 1 ? '' : 's'} this month · <span data-icon="pencil" data-size="12"></span> = scheduled work day · <span data-icon="repeat" data-size="12"></span> = repeats · deadlines highlighted in red</div></div>
         <div class="row">
           <button class="btn" id="mToday">Today</button>
-          <button class="icon-btn" id="mPrev" aria-label="Previous month">←</button>
+          <button class="icon-btn" id="mPrev" aria-label="Previous month"><span data-icon="chevron-left" data-size="15"></span></button>
           <div style="font-weight:700;min-width:150px;text-align:center">${Utils.monthLabel(viewYear, viewMonth)}</div>
-          <button class="icon-btn" id="mNext" aria-label="Next month">→</button>
+          <button class="icon-btn" id="mNext" aria-label="Next month"><span data-icon="chevron-right" data-size="15"></span></button>
         </div>
       </div>
       <div class="cal-header">${Utils.DOW_SHORT.map((d, i) => `<div>${Utils.DOW_SHORT[(i + state.settings.weekStartsOn) % 7]}</div>`).join('')}</div>
       <div class="cal-grid" id="calGrid"></div>
       <div class="detail-section" style="margin-top:18px">
-        <h4>📚 Term overview — the next 3 months</h4>
+        <h4><span data-icon="book-open" data-size="13"></span> Term overview — the next 3 months</h4>
         <div class="grid grid-3" id="termStrip"></div>
       </div>
     `;
@@ -57,7 +57,7 @@
       if (brk && (d === brk.start || Number(d.slice(8, 10)) === 1 || i === 0)) {
         const bTag = document.createElement('div');
         bTag.className = 'cal-ev cal-ev-break';
-        bTag.textContent = `🏖 ${brk.name}`;
+        bTag.innerHTML = `<span data-icon="palmtree" data-size="12"></span> ${Utils.escapeHtml(brk.name)}`;
         evHost.appendChild(bTag);
       }
       const entries = [
@@ -82,11 +82,11 @@
           if (en.kind === 'work') {
             ev.className = 'cal-ev cal-ev-work';
             ev.title = 'Scheduled work day' + (Priority.recurrenceLabel(t) ? ' \u00b7 ' + Priority.recurrenceLabel(t) : '');
-            ev.innerHTML = `<span class="ev-time">${t.startTime ? H(Utils.fmtTime(t.startTime)) : '✏️'}</span> ${H(t.title)}`;
+            ev.innerHTML = `<span class="ev-time">${t.startTime ? H(Utils.fmtTime(t.startTime)) : '<span data-icon="pencil" data-size="11"></span>'}</span> ${H(t.title)}`;
           } else if (en.kind === 'repeat') {
             ev.className = 'cal-ev cal-ev-repeat';
             ev.title = Priority.recurrenceLabel(t) || 'Repeats';
-            ev.innerHTML = `🔁 ${H(t.title)}`;
+            ev.innerHTML = `<span data-icon="repeat" data-size="11"></span> ${H(t.title)}`;
           } else {
             ev.className = 'cal-ev' + (t.status === 'completed' ? ' ev-done' : '');
             ev.innerHTML = `${t.time ? `<span class="ev-time">${H(Utils.fmtTime(t.time))}</span> ` : ''}${H(t.title)}`;
@@ -126,10 +126,10 @@
       card.innerHTML = `
         <div class="card-title"><span>${Utils.monthLabel(y, mo)}</span></div>
         <div class="row-wrap">
-          <span class="badge">📋 ${mOpen.length} open</span>
-          ${mTests.length ? `<span class="badge badge-today">📄 ${mTests.length} test${mTests.length === 1 ? '' : 's'}</span>` : ''}
-          ${mEvts.length ? `<span class="badge" style="background:var(--green-soft);color:var(--green)">⭐ ${mEvts.length}</span>` : ''}
-          ${brks.length ? `<span class="badge">🏖 ${brks.length} break${brks.length === 1 ? '' : 's'}</span>` : ''}
+          <span class="badge"><span data-icon="clipboard-list" data-size="12"></span> ${mOpen.length} open</span>
+          ${mTests.length ? `<span class="badge badge-today"><span data-icon="file-text" data-size="12"></span> ${mTests.length} test${mTests.length === 1 ? '' : 's'}</span>` : ''}
+          ${mEvts.length ? `<span class="badge" style="background:var(--green-soft);color:var(--green)"><span data-icon="star" data-size="12"></span> ${mEvts.length}</span>` : ''}
+          ${brks.length ? `<span class="badge"><span data-icon="palmtree" data-size="12"></span> ${brks.length} break${brks.length === 1 ? '' : 's'}</span>` : ''}
         </div>
         ${mTasks.length ? `<div><div class="spread small" style="margin:6px 0 4px"><span class="muted">completed</span><strong>${done}%</strong></div>
           <div class="progress slim ${done === 100 ? 'green' : ''}"><div style="width:${done}%"></div></div></div>` : '<div class="muted small">Nothing scheduled yet.</div>'}
@@ -148,10 +148,10 @@
     const wrap = document.createElement('div');
     wrap.innerHTML = `
       <div id="dayEvents"></div>
-      ${work.length ? `<h4 class="detail-section">✏️ Work on it this day</h4><div class="task-list" id="dayWork"></div>` : ''}
-      ${reps.length ? `<h4 class="detail-section">🔁 Repeat schedule</h4><div class="task-list" id="dayRepeats"></div>` : ''}
+      ${work.length ? `<h4 class="detail-section"><span data-icon="pencil" data-size="13"></span> Work on it this day</h4><div class="task-list" id="dayWork"></div>` : ''}
+      ${reps.length ? `<h4 class="detail-section"><span data-icon="repeat" data-size="13"></span> Repeat schedule</h4><div class="task-list" id="dayRepeats"></div>` : ''}
       <div class="task-list" id="dayList"></div>
-      <button class="btn btn-primary btn-block" id="dayAdd" style="margin-top:12px">＋ Add task on ${H(Utils.fmtDate(d))}</button>`;
+      <button class="btn btn-primary btn-block" id="dayAdd" style="margin-top:12px"><span data-icon="plus" data-size="14"></span> Add task on ${H(Utils.fmtDate(d))}</button>`;
     const evHost = wrap.querySelector('#dayEvents');
     if (evts.length) {
       evts.forEach(e => {
@@ -160,7 +160,7 @@
         row.style.borderLeft = `3px solid ${e.color}`;
         row.innerHTML = `
           <div class="task-main"><div class="task-title">${H(e.icon)} ${H(e.title)}</div>
-          <div class="task-meta"><span class="meta-txt">⭐ Event</span>${e.time ? `<span class="meta-txt">${H(Utils.fmtTime(e.time))}${e.endTime ? '–' + H(Utils.fmtTime(e.endTime)) : ''}</span>` : ''}${e.location ? `<span class="meta-txt">📍 ${H(e.location)}</span>` : ''}</div></div>`;
+          <div class="task-meta"><span class="meta-txt"><span data-icon="star" data-size="12"></span> Event</span>${e.time ? `<span class="meta-txt">${H(Utils.fmtTime(e.time))}${e.endTime ? '–' + H(Utils.fmtTime(e.endTime)) : ''}</span>` : ''}${e.location ? `<span class="meta-txt"><span data-icon="pin" data-size="12"></span> ${H(e.location)}</span>` : ''}</div></div>`;
         evHost.appendChild(row);
       });
     }
@@ -169,8 +169,9 @@
     const repsHost = wrap.querySelector('#dayRepeats');
     if (repsHost) reps.forEach(t => repsHost.appendChild(UI.taskItem(t)));
     const list = wrap.querySelector('#dayList');
-    if (!items.length && !evts.length && !sessions.length && !work.length && !reps.length) list.innerHTML = `<div class="empty"><span class="empty-icon">🗓️</span>Nothing scheduled on this day.</div>`;
+    if (!items.length && !evts.length && !sessions.length && !work.length && !reps.length) list.innerHTML = `<div class="empty"><span class="empty-icon" data-icon="calendar-days" data-size="22"></span>Nothing scheduled on this day.</div>`;
     items.forEach(t => list.appendChild(UI.taskItem(t)));
+    if (global.Icon) global.Icon.hydrate(wrap);
     wrap.querySelector('#dayAdd').addEventListener('click', () => { UI.closeModal(); UI.openTaskEditor(null, { dueDate: d }); });
     UI.openModal({ title: Utils.fmtDate(d, { long: true }), body: wrap, large: true, buttons: [{ label: 'Close', onClick: () => UI.closeModal() }] });
   }

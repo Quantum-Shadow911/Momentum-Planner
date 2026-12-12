@@ -1,4 +1,4 @@
-/* Momentum — Lucide icon system (v2.21.0 Phase 2 of the UI transformation).
+/* Momentum — Lucide icon system (v2.22.0 Phase 2 of the UI transformation).
    Outline icons vendored from Lucide (https://lucide.dev, ISC license) as
    inline SVG: no runtime dependency, no icon CDN, works fully offline.
    Every icon: 24x24 viewBox, stroke = currentColor, stroke-width 2, round
@@ -53,7 +53,7 @@
     'pause': '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
     'panel-left-close': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m16 15-3-3 3-3"/>',
     'panel-left-open': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="m14 9 3 3-3 3"/>',
-    /* v2.21.0 Phase A additions */
+    /* v2.22.0 Phase A additions */
     'paperclip': '<path d="m16 6-8.414 8.586a2 2 0 0 0 0 2.828 2 2 0 0 0 2.828 0l8.414-8.586a4 4 0 0 0 0-5.656 4 4 0 0 0-5.656 0l-8.415 8.585a6 6 0 1 0 8.486 8.486"/>',
     'brain': '<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/><path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M12 18v-2"/>',
     'bot': '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/>',
@@ -84,7 +84,7 @@
     'ban': '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
     'flask-conical': '<path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/>',
     'circle-help': '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
-    /* v2.21.0 Phase A additions, batch 3 */
+    /* v2.22.0 Phase A additions, batch 3 */
     'circle': '<circle cx="12" cy="12" r="10"/>',
     'circle-dot': '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/>',
     'list': '<line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/>',
@@ -95,7 +95,7 @@
     'image': '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
     'camera': '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
     'layers': '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
-    /* v2.21.0 Phase A additions, batch 2 */
+    /* v2.22.0 Phase A additions, batch 2 */
     'hand': '<path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
     'mail': '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
     'lightbulb': '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
@@ -133,12 +133,18 @@
   /* Momentum brand mark: an original lightning-bolt tile in the app's indigo.
      Used by the sidebar, login screen, favicon, PWA and desktop icons. */
   const MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="{S}" height="{S}" role="img" aria-label="Momentum">' +
-    '<defs><linearGradient id="momentum-mark-g" x1="0" y1="0" x2="1" y2="1">' +
+    '<defs><linearGradient id="{G}" x1="0" y1="0" x2="1" y2="1">' +
     '<stop offset="0" stop-color="#6d70f2"/><stop offset="1" stop-color="#4f46e5"/></linearGradient></defs>' +
-    '<rect width="48" height="48" rx="12" fill="url(#momentum-mark-g)"/>' +
+    '<rect width="48" height="48" rx="12" fill="url(#{G})"/>' +
     '<path d="M27.5 8 15 27h7.6L20 40l13-19.2h-7.7L30.2 8Z" fill="#fff"/></svg>';
 
-  function mark(size) { return MARK.replace(/\{S\}/g, String(size || 38)); }
+  /* Unique gradient id per instance so several marks on one page never
+     produce duplicate HTML ids (a11y + the duplicate-id test). */
+  let markSeq = 0;
+  function mark(size) {
+    const g = 'momentum-mark-g-' + (++markSeq);
+    return MARK.replace(/\{G\}/g, g).replace(/\{S\}/g, String(size || 38));
+  }
 
   function hydrate(root) {
     const scope = root && root.querySelectorAll ? root : document;

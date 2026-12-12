@@ -19,8 +19,8 @@ describe('app boot', () => {
     expect(Store.get().classes.length).toBe(7);
     expect(Store.get().events.length).toBe(0);
     expect(Store.get().breaks.length).toBe(1);
-    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.21.0');
-    expect(Store.get().settings.lastVersion).toBe('2.21.0');
+    expect(document.getElementById('appVersion').textContent).toBe('Momentum v2.22.0');
+    expect(Store.get().settings.lastVersion).toBe('2.22.0');
     expect(document.getElementById('modalRoot').children.length).toBe(0);
     expect(document.querySelectorAll('.nav-item').length).toBe(13);
     const navViews = [...document.querySelectorAll('.nav-item')].map(b => b.dataset.view);
@@ -28,7 +28,7 @@ describe('app boot', () => {
     expect(navViews).toContain('study');
     expect(navViews).toContain('notes');
     expect(navViews).not.toContain('monthly');
-    expect(document.getElementById('viewHost').innerHTML).toContain('Your next step');
+    expect(document.getElementById('viewHost').querySelector('#nnCard')).toBeTruthy(); /* v2.22.0: next-step reco lives in the Now/Next card */
     expect(document.getElementById('viewHost').innerHTML).toContain('Today’s to-do list');
     expect(document.getElementById('viewHost').innerHTML).toContain('Dates &amp; events');
   });

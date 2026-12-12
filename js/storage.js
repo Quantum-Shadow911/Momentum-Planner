@@ -64,7 +64,10 @@
         studyEssentials: {},
         practiceSets: [],
         velocity: { name: 'Velocity', avatar: '\u26a1' },
-        cursorGlow: true,
+        /* v2.22.0 Phase B: the cursor glow and animated aurora default OFF for a
+           calm, premium look; both stay available in Settings → Appearance. */
+        cursorGlow: false,
+        aurora: false,
         aiConfirmScreenshots: true,
         aiConfirmDocuments: true,
         seeded: false
@@ -516,7 +519,8 @@
         avatar: VELOCITY_AVATARS.includes(s.velocity.avatar) ? s.velocity.avatar : out.velocity.avatar
       };
     }
-    out.cursorGlow = bool(s.cursorGlow, out.cursorGlow !== false);
+    out.cursorGlow = bool(s.cursorGlow, false);
+    out.aurora = bool(s.aurora, false);
     if (typeof s.lastVersion === 'string') out.lastVersion = s.lastVersion.slice(0, 40);
     return out;
   }

@@ -4,9 +4,9 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.21.0';
+  const APP_VERSION = '2.22.0';
 
-  /* v2.21.0: navigation groups follow the approved design spec and use
+  /* v2.22.0: navigation groups follow the approved design spec and use
      Lucide icon names (rendered by js/icons.js) instead of emoji. */
   const NAV = [
     { section: 'Overview' },
@@ -262,9 +262,9 @@
       'accent': main,
       'accent-strong': strong,
       'accent-soft': soft,
-      'aurora-1': 'hsla(' + h1 + ', 85%, 65%, .32)',
-      'aurora-2': 'hsla(' + blendHue + ', 85%, 65%, .22)',
-      'aurora-3': 'hsla(' + ((blendHue + 60) % 360) + ', 80%, 62%, .24)',
+      'aurora-1': 'hsla(' + h1 + ', 85%, 65%, .18)',
+      'aurora-2': 'hsla(' + blendHue + ', 85%, 65%, .12)',
+      'aurora-3': 'hsla(' + ((blendHue + 60) % 360) + ', 80%, 62%, .13)',
       'glow': dark ? 'hsla(' + h1 + ', 90%, 75%, .13)' : 'hsla(' + h1 + ', 85%, 60%, .11)',
       'grad-a': 'hsl(' + h1 + ', 85%, 62%)',
       'grad-b': 'hsl(' + (ca.gradient ? h2 : h1) + ', ' + (ca.gradient ? 85 : 90) + '%, ' + (ca.gradient ? 62 : 78) + '%)'
@@ -278,7 +278,8 @@
     root.dataset.theme = effectiveTheme();
     const accent = settings.accent || 'indigo';
     root.dataset.accent = accent;
-    root.dataset.cursorGlow = settings.cursorGlow === false ? 'off' : 'on';
+    root.dataset.cursorGlow = settings.cursorGlow === true ? 'on' : 'off';
+    root.dataset.aurora = settings.aurora === true ? 'on' : 'off';
     const CUSTOM_PROPS = ['--accent', '--accent-strong', '--accent-soft', '--aurora-1', '--aurora-2', '--aurora-3', '--glow', '--grad-a', '--grad-b'];
     if (accent === 'custom') {
       const cv = customAccentVars();

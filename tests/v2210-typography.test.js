@@ -68,9 +68,9 @@ describe('v2.21.0 readability floor and loading', () => {
     expect(html).toMatch(/<link rel="preload" href="assets\/fonts\/plus-jakarta-sans-latin-wght-normal\.woff2" as="font"[^>]*crossorigin>/);
   });
 
-  it('stylesheet and asset cache are version-stamped to 2.21.0', () => {
-    expect(html).toMatch(/css\/styles\.css\?v=2.21.0/);
+  it('stylesheet and asset cache are version-stamped to 2.22.0', () => {
+    expect(html).toMatch(/css\/styles\.css\?v=2.22.0/);
     const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-    expect(sw).toMatch(/momentum-v2.21.0/);
+    expect(sw).toMatch(/momentum-v2.22.0/);
   });
 });

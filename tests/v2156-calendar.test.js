@@ -47,7 +47,7 @@ describe('v2.15.6 calendar scheduling + repeat schedule', () => {
     await sleep(30);
     const grid = document.getElementById('calGrid');
     expect(grid.textContent).toContain('Zebra weekly quiz');
-    expect((grid.textContent.match(/\u{1F501}/gu) || []).length, 'multiple repeat occurrences').toBeGreaterThanOrEqual(2);
+    expect((grid.innerHTML.match(/data-icon="repeat"/g) || []).length, 'multiple repeat occurrences').toBeGreaterThanOrEqual(2);
     const dueCell = cellForDay(2);
     expect(dueCell, 'due-day cell exists').toBeTruthy();
     click(dueCell);

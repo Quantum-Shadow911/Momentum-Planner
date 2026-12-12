@@ -155,7 +155,7 @@ describe('v2.12.0 Velocity speaking coach', () => {
     App.go('dashboard'); /* v2.15.5: practice mode removed, Velocity is the AI coach */
     expect(document.getElementById('practiceCardHost'), 'practice card removed').toBeFalsy();
     expect(document.getElementById('dashPractice'), 'practice button removed').toBeFalsy();
-    document.getElementById('dashAskAI').click();
+    document.getElementById('assistantBtn').click(); /* v2.22.0: dashboard shortcut consolidated into the topbar Velocity button */
     expect(UI.modalIsOpen()).toBe(true);
     expect(document.getElementById('modalRoot').textContent).toContain('Velocity');
     UI.closeModal();

@@ -119,6 +119,7 @@
         const t = rec.task;
         primary = {
           status: 'ANYTIME', kind: 'task', refId: t.id, taskId: t.id, sessionId: null,
+          why: rec.why || null,
           title: t.title, className: (state.classes.find(c => c.id === t.classId) || {}).name || null,
           planned: t.durationMin || 60, actualMin: Math.round(t.actualMin || 0),
           running: false, startMin: null, dueDate: t.dueDate, task: t, session: null
@@ -201,7 +202,7 @@
   function cardHtml(res) {
     const p = res.primary;
     if (!p) {
-      return '<div class="card nn-card" id="nnCard"><div class="nn-head"><span class="nn-chip nn-anytime">\u{1F4CC} ANYTIME</span></div>' +
+      return '<div class="card nn-card" id="nnCard"><div class="nn-head"><span class="nn-chip nn-anytime"><span data-icon="pin" data-size="12"></span> ANYTIME</span></div>' +
         '<div class="nn-title">Nothing scheduled yet</div>' +
         '<div class="muted small">Add a task or plan study sessions \u2014 this card will show you what to do next.</div></div>';
     }
@@ -215,6 +216,7 @@
       '<div class="nn-head"><span class="' + c.cls + '">' + c.icon + ' ' + c.label + '</span>' + timerBit +
       '<span class="nn-when muted small">' + Utils.fmtTime(pad(Math.floor(res.nowMin / 60)) + ':' + pad(res.nowMin % 60)) + '</span></div>' +
       '<div class="nn-title">' + esc(p.title) + '</div>' +
+      (p.status === 'ANYTIME' && p.why ? '<div class="nn-meta small">' + esc(p.why) + '</div>' : '') +
       '<div class="nn-meta small">' + metaLine(p, res.upcoming) + '</div>' +
       '<div class="row nn-actions">' + buttonsHtml(p) + '</div></div>';
   }

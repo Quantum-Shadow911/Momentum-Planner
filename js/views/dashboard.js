@@ -45,7 +45,6 @@
     const aiDay = global.Assistant ? Assistant.dayInfo() : { summary: 'Pick one small task to start with today.' };
     const name = state.settings.userName ? ', ' + state.settings.userName : '';
 
-    const reco = Priority.recommended(state);
     const todays = Priority.allOn(state, today);
     const overdue = Priority.overdueTasks(state);
     const dueSoon = Priority.upcoming(state, 7).filter(t => t.dueDate !== today);
@@ -63,26 +62,20 @@
           <h1>${Utils.greeting(now.getHours())}${H(name)}</h1>
           <div class="date-line">${Utils.fmtDate(today, { long: true })} · <span id="dashQuote">${q.icon} ${H(q.text)}</span></div>
           <div class="dash-quick-links">
-            <button class="btn btn-primary" data-go="study"><span data-icon="brain" data-size="15"></span> Study Studio</button>
-            <button class="btn" data-go="daily"><span data-icon="calendar" data-size="15"></span> Plan my day</button>
-            <button class="btn btn-ghost" id="dashBriefing"><span data-icon="bot" data-size="15"></span> Today's game plan</button>
-            
-            <button class="btn btn-ghost" id="dashReview"><span data-icon="clipboard-list" data-size="15"></span> Weekly check-in</button>
-            <button class="btn btn-ghost" id="dashPlanWeek"><span data-icon="sparkles" data-size="15"></span> Plan my whole week</button>
-            <button class="btn btn-ghost" id="dashTimeline"><span data-icon="timer" data-size="15"></span> Planned vs actual</button>
+            <button class="btn btn-primary" data-go="daily"><span data-icon="calendar" data-size="15"></span> Plan my day</button>
+            <button class="btn" data-go="study"><span data-icon="brain" data-size="15"></span> Study Studio</button>
           </div>
         </div>
-        <div class="dash-welcome-art" aria-hidden="true">🌱</div>
+        <div class="dash-welcome-art" aria-hidden="true"><span class="brand-mark" data-mark data-size="76"></span></div>
       </section>
 
       <section class="card quick-capture" aria-label="Quick add a task">
-        <div class="quick-capture-title"><strong>Quick add</strong><span>School, home, clubs—anything you want to remember.</span></div>
-        <label class="sr-only" for="dashQuickTitle">What do you need to do?</label>
-        <input class="input" id="dashQuickTitle" placeholder="What do you need to do?" maxlength="300">
+        <label class="sr-only" for="dashQuickTitle">Add a task — school, home, clubs, anything you want to remember. Try “math test friday !!”</label>
+        <input class="input" id="dashQuickTitle" placeholder="Add a task — try “math test friday !!”" maxlength="300">
         <label class="sr-only" for="dashQuickDate">Due date</label>
         <input class="input" id="dashQuickDate" type="date" value="${today}" aria-label="Due date" title="Optional due date — clear it if this task has no deadline">
-        <button class="btn btn-primary" id="dashQuickBtn"><span data-icon="plus" data-size="15"></span> Add task</button>
-        <button class="btn btn-ghost quick-help" id="dashDescribe" title="Describe it and get help turning it into steps"><span data-icon="sparkles" data-size="15"></span> Help me plan</button>
+        <button class="btn btn-primary" id="dashQuickBtn"><span data-icon="plus" data-size="15"></span> Add</button>
+        <button class="icon-btn" id="dashDescribe" aria-label="Help me plan — describe it and get help turning it into steps" title="Help me plan — describe it and get help turning it into steps"><span data-icon="sparkles" data-size="16"></span></button>
       </section>
 
 
@@ -92,7 +85,7 @@
         <div class="stat"><span class="stat-label">Today</span><span class="stat-value tone-amber">${todays.length}</span><span class="stat-sub">${todays.filter(t => t.status === 'completed').length} of ${todays.length} done${todays.length ? ' (' + Math.round(todays.filter(t => t.status === 'completed').length / todays.length * 100) + '%)' : ''}</span></div>
         <div class="stat"><span class="stat-label">Coming up</span><span class="stat-value tone-accent">${sch.dueSoon}</span><span class="stat-sub">tasks due this week</span></div>
         <div class="stat"><span class="stat-label">Cards to review</span><span class="stat-value tone-accent">${reviewDue}</span><span class="stat-sub">${reviewDue ? 'ready in Study Studio' : 'you’re all caught up'}</span></div>
-        <div class="stat"><span class="stat-label">Needs a new date</span><span class="stat-value ${st.overdue ? 'tone-red' : 'tone-green'}">${st.overdue}</span><span class="stat-sub">${st.overdue ? 'you can reschedule these' : 'nothing overdue'}</span></div>
+        <div class="stat"><span class="stat-label">Overdue</span><span class="stat-value ${st.overdue ? 'tone-red' : 'tone-green'}">${st.overdue}</span><span class="stat-sub">${st.overdue ? 'you can reschedule these' : 'nothing overdue'}</span></div>
       </div>
 
       <section class="card dashboard-day-summary" aria-labelledby="daySummaryTitle">
@@ -101,26 +94,10 @@
           <div class="eyebrow" id="daySummaryTitle">Your day at a glance</div>
           <p>${H(aiDay.summary)}</p>
         </div>
-        <button class="btn btn-primary" id="dashAskAI" type="button">Ask Velocity to help me plan</button>
+        <button class="btn btn-primary" id="dashBriefing" type="button"><span data-icon="bot" data-size="15"></span> Today’s game plan</button>
       </section>
 
       ${streak > 0 ? `<div class="streak-chip" title="Days in a row with finished work"><span data-icon="flame" data-size="14"></span> ${streak}-day streak — keep it going!</div>` : ''}
-      <div class="reco-card">
-        <div class="reco-label"><span data-icon="sparkles" data-size="13"></span> Your next step</div>
-        ${reco ? `
-          <div class="spread row-wrap">
-            <div class="grow">
-              <button class="reco-title reco-open" type="button" id="recoTitle">${H(reco.task.title)}</button>
-              <div class="reco-why">${H(reco.why)}</div>
-            </div>
-            <div class="row">
-              ${UI.prioBadge(reco.task)}
-              <button class="btn btn-sm btn-primary" id="recoDone"><span data-icon="check" data-size="14"></span> I finished this</button>
-            </div>
-          </div>` : `
-          <div class="reco-title">You’re all caught up</div>
-          <div class="reco-why">Add a task, review a few cards, or enjoy a little free time.</div>`}
-      </div>
 
       <div class="dash-grid">
         <div class="dash-main stack">
@@ -146,7 +123,7 @@
         </div>
         <div class="dash-side stack">
           <div class="card" id="dashWeekCard">
-            <div class="card-title"><span id="dashWnTitle"><span data-icon="bar-chart-3" data-size="15"></span> Week in numbers</span></div>
+            <div class="card-title"><span id="dashWnTitle"><span data-icon="bar-chart-3" data-size="15"></span> Week in numbers</span><button class="link-btn" id="dashReview">Weekly check-in</button></div>
             <div id="dashWeekNumbers"></div>
           </div>
           <div class="card" id="dashTimelineCard">
@@ -154,7 +131,7 @@
             <div id="dashTimelineInline"></div>
           </div>
           <div class="card">
-            <div class="card-title"><span><span data-icon="bar-chart-3" data-size="15"></span>Homework load — next 7 days</span></div>
+            <div class="card-title"><span><span data-icon="bar-chart-3" data-size="15"></span>Homework load — next 7 days</span><button class="link-btn" id="dashPlanWeek">Plan my whole week</button></div>
             <div id="dashWorkload"></div>
           </div>
           <div class="card">
@@ -207,13 +184,6 @@
     host.querySelector('#dashPlanWeek').addEventListener('click', openPlanWeek);
     host.querySelector('#dashDescribe').addEventListener('click', () => UI.openDescribeTask());
 
-    if (reco) {
-      host.querySelector('#recoTitle').addEventListener('click', () => UI.openTaskViewer(reco.task.id));
-      host.querySelector('#recoDone').addEventListener('click', () => {
-        Store.toggleTask(reco.task.id);
-        UI.toast('success', 'Nice work! ✅', `“${reco.task.title}” completed.`);
-      });
-    }
 
     fillList(host.querySelector('#dashToday'), todays.length ? todays : null,
       'Nothing scheduled for today.<br>Use quick add above to plan your day.', 'cloud-sun');
@@ -310,8 +280,6 @@
     }
 
     host.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => App.go(b.dataset.go)));
-    host.querySelector('#dashAskAI').addEventListener('click', () => { if (global.Assistant) Assistant.open('Help me plan today'); });
-    host.querySelector('#dashTimeline').addEventListener('click', () => { if (global.Timeline) Timeline.open(Utils.todayStr()); });
     if (global.Timeline) Timeline.renderInline(host.querySelector('#dashTimelineInline'), today);
     if (global.Timeline) weekNumbers(host.querySelector('#dashWeekNumbers'), state);
     if (global.Carryover) Carryover.render(host.querySelector('#dashCarryover'), today, { hideEmpty: true });

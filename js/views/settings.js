@@ -249,10 +249,17 @@
             </div>
           </div>
           <div class="settings-row">
-            <div><div class="s-label"><span data-icon="sparkles" data-size="13"></span>Cursor glow</div><div class="s-desc">The soft light that follows your mouse. Turn it off if you want a calm, flat look — everything else keeps its color.</div></div>
+            <div><div class="s-label"><span data-icon="sparkles" data-size="13"></span>Cursor glow</div><div class="s-desc">The soft light that follows your mouse. Off by default for a calm, flat look — everything else keeps its color.</div></div>
             <select class="select" id="setCursorGlow" style="width:auto">
-              <option value="on" ${s.cursorGlow === false ? '' : 'selected'}>On</option>
-              <option value="off" ${s.cursorGlow === false ? 'selected' : ''}>Off</option>
+              <option value="on" ${s.cursorGlow === true ? 'selected' : ''}>On</option>
+              <option value="off" ${s.cursorGlow === true ? '' : 'selected'}>Off</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <div><div class="s-label"><span data-icon="droplet" data-size="13"></span>Animated background</div><div class="s-desc">The drifting aurora glow behind the app. Off by default for a calm, focused look — turn it on if you enjoy it.</div></div>
+            <select class="select" id="setAurora" style="width:auto">
+              <option value="on" ${s.aurora === true ? 'selected' : ''}>On</option>
+              <option value="off" ${s.aurora === true ? '' : 'selected'}>Off</option>
             </select>
           </div>
           <div class="settings-row">
@@ -428,6 +435,10 @@
     });
     host.querySelector('#setCursorGlow').addEventListener('change', e => {
       Store.updateSettings({ cursorGlow: e.target.value === 'on' });
+      App.applyTheme();
+    });
+    host.querySelector('#setAurora').addEventListener('change', e => {
+      Store.updateSettings({ aurora: e.target.value === 'on' });
       App.applyTheme();
     });
     host.querySelector('#setWeekStart').addEventListener('change', e => Store.updateSettings({ weekStartsOn: Number(e.target.value) }));

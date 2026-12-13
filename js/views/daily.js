@@ -144,7 +144,7 @@
       + '</div></div></div>';
       body.innerHTML = `
         <p class="muted small" style="margin-top:0">${res.source === 'ai'
-          ? 'Velocity rearranged the overlapping work into a chronological order with short breaks between blocks. Your classes and events are never moved.'
+          ? 'Velocity weighed your deadlines and priorities, then rearranged the overlapping work into a clean chronological order with short breaks between blocks. Your classes and events are never moved.'
           : (H(res.note || 'This plan came from the built-in fixer.'))}
         </p>
         ${moved.length ? moved.map(row).join('') : '<p class="muted small">Nothing needs to move \u2014 the overlaps resolve by keeping everything where it is.</p>'}

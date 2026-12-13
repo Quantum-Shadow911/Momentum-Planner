@@ -6,7 +6,7 @@
    same GitHub Pages origin are never touched. The precache list covers every
    essential app resource — HTML, CSS, all JS modules, fonts, brand artwork,
    icons and the manifest — so a fresh install works offline immediately. */
-const CACHE = 'momentum-v2.24.0';
+const CACHE = 'momentum-v2.24.1';
 const PREFIX = 'momentum-';
 const CORE = [
   './',

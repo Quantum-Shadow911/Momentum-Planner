@@ -1,10 +1,16 @@
-/* Momentum — conflict fixer (v2.24.0).
+/* Momentum — conflict fixer (v2.24.1).
    When a day has overlapping blocks, Velocity (the AI) proposes a calmer,
    chronological arrangement of the movable study sessions and timed tasks,
    working around fixed commitments (classes and events) and leaving short
    breaks between work blocks. A deterministic built-in packer produces the
    same kind of plan when the AI cannot be reached, and every plan — AI or
    local — passes the same strict validation before you are shown it.
+
+   The AI is asked to THINK: it sees each item's relative due date and priority
+   (still no titles or names) and orders the day chronologically with real
+   breaks. If its first suggestion fails validation it is told exactly what
+   was wrong — in opaque tokens — and gets one chance to correct itself
+   before the built-in fixer takes over.
 
    PRIVACY: the prompt sends only opaque work tokens (w1, w2, …), their
    current times and durations. Task titles, class names, event names and
@@ -25,6 +31,19 @@
   function store() { return global.Store || (typeof Store !== 'undefined' ? Store : null); }
 
   /* ---- Collect the day's blocks: fixed commitments vs movable work ---- */
+
+  /* Privacy-safe urgency hint: a RELATIVE due date and a generic priority
+     word. The AI can reason about urgency without ever seeing a title,
+     class name or event name. */
+  function dueHint(dueDate, dateStr) {
+    if (!dueDate) return 'no deadline';
+    const n = Utils.diffDays(dueDate, dateStr);
+    if (n == null || !isFinite(n)) return 'no deadline';
+    if (n < 0) return 'overdue by ' + (-n) + (-n === 1 ? ' day' : ' days');
+    if (n === 0) return 'today';
+    if (n === 1) return 'tomorrow';
+    return 'in ' + n + ' days';
+  }
 
   function collectDay(state, dateStr) {
     const dow = Utils.parseDate(dateStr).getDay();
@@ -48,7 +67,8 @@
       movable.push({
         kind: 'session', id: t.id + ':' + sess.id, taskId: t.id, sessionId: sess.id,
         title: t.title + (sess.objective ? ' — ' + sess.objective : ''),
-        start: Utils.minutesOf(sess.time), dur: Math.max(5, sess.durationMin || 30)
+        start: Utils.minutesOf(sess.time), dur: Math.max(5, sess.durationMin || 30),
+        due: dueHint(t.dueDate, dateStr), priority: t.priority || 'medium'
       });
     });
     (state.tasks || []).forEach(t => {
@@ -56,7 +76,8 @@
       movable.push({
         kind: 'task', id: t.id, taskId: t.id,
         title: t.title, start: Utils.minutesOf(t.time),
-        dur: Math.max(5, t.estimateMin || t.durationMin || 60)
+        dur: Math.max(5, t.estimateMin || t.durationMin || 60),
+        due: 'today', priority: t.priority || 'medium'
       });
     });
     fixed.sort((a, b) => a.start - b.start || a.end - b.end);
@@ -68,43 +89,74 @@
 
   /* ---- Shared validation: the ONLY gate for AI and local plans alike ---- */
 
-  /* opts: { gapMin = GAP_MIN, dayEnd = DAY_END } */
-  function validate(plan, ctx, opts) {
+  /* opts: { gapMin = GAP_MIN, dayEnd = DAY_END }
+     Returns { ok, errors[] } where errors refer to items by their OPAQUE
+     tokens — safe to send back to the AI as corrective feedback. */
+  function validateDetailed(plan, ctx, opts) {
     const gap = Math.max(0, (opts && opts.gapMin) != null ? opts.gapMin : GAP_MIN);
     const dayEnd = (opts && opts.dayEnd) != null ? opts.dayEnd : DAY_END;
-    if (!Array.isArray(plan) || plan.length !== ctx.movable.length) return false;
+    if (!Array.isArray(plan) || plan.length !== ctx.movable.length) {
+      return { ok: false, errors: ['the plan must contain exactly one entry for each of the ' +
+        ctx.movable.length + ' work item(s)'] };
+    }
+    const tokenOf = {};
+    ctx.movable.forEach(m => { tokenOf[m.id] = m.token; });
+    const T = id => tokenOf[id] || String(id);
+    const errors = [];
     /* Every expected item exactly once — no duplicates, no unknown ids. */
     const seen = new Set();
     for (const p of plan) {
-      if (!p || typeof p.id !== 'string') return false;
-      if (seen.has(p.id)) return false; /* duplicate id */
+      if (!p || typeof p.id !== 'string') { errors.push('every entry needs an id'); continue; }
+      if (seen.has(p.id)) errors.push(T(p.id) + ' appears more than once');
       seen.add(p.id);
+    }
+    for (const p of plan) {
+      if (!p || typeof p.id !== 'string') continue;
+      if (!tokenOf[p.id]) { errors.push(T(p.id) + ' is not one of the work items'); continue; }
     }
     for (const item of ctx.movable) {
       const p = plan.find(x => x.id === item.id);
-      if (!p) return false; /* missing item */
-      if (p.kind !== item.kind || p.taskId !== item.taskId) return false;
-      if (item.kind === 'session' && p.sessionId !== item.sessionId) return false;
-      if (p.dur !== item.dur) return false; /* durations are preserved exactly */
-      if (!Number.isFinite(p.newStart) || p.newStart < 0 || p.newStart % 1 !== 0) return false;
-      if (p.newStart + item.dur > dayEnd) return false; /* must finish before the cutoff */
+      if (!p) { errors.push(item.token + ' is missing from the plan'); continue; }
+      if (p.kind !== item.kind || p.taskId !== item.taskId ||
+          (item.kind === 'session' && p.sessionId !== item.sessionId)) {
+        errors.push(item.token + ' was matched to the wrong planner item');
+        continue;
+      }
+      if (p.dur !== item.dur) errors.push(item.token + ' must keep its exact duration of ' + item.dur + ' minutes');
+      if (!Number.isFinite(p.newStart) || p.newStart < 0 || p.newStart % 1 !== 0) {
+        errors.push(item.token + ' needs a valid whole-minute start time');
+        continue;
+      }
+      if (p.newStart + item.dur > dayEnd) errors.push(item.token + ' would finish after ' + hhmmOf(dayEnd));
     }
+    if (errors.length) return { ok: false, errors };
     /* No overlap with fixed commitments. */
     for (const p of plan) {
       const item = ctx.movable.find(m => m.id === p.id);
-      for (const f of ctx.fixed) {
-        if (p.newStart < f.end && p.newStart + item.dur > f.start) return false;
+      for (let fi = 0; fi < ctx.fixed.length; fi++) {
+        const f = ctx.fixed[fi];
+        if (p.newStart < f.end && p.newStart + item.dur > f.start) {
+          errors.push(item.token + ' would overlap fixed-' + (fi + 1) + ' (' + hhmmOf(f.start) + '–' + hhmmOf(f.end) + ')');
+        }
       }
     }
-    /* No overlap between work items, with the minimum break in between. */
+    /* No overlap between work items, with the minimum break in between
+       (this is what keeps the day strictly CHRONOLOGICAL with pauses). */
     const blocks = plan.map(p => {
       const item = ctx.movable.find(m => m.id === p.id);
-      return { start: p.newStart, end: p.newStart + item.dur };
+      return { id: item.id, start: p.newStart, end: p.newStart + item.dur };
     }).sort((a, b) => a.start - b.start);
     for (let i = 1; i < blocks.length; i++) {
-      if (blocks[i].start < blocks[i - 1].end + gap) return false;
+      if (blocks[i].start < blocks[i - 1].end + gap) {
+        errors.push(T(blocks[i].id) + ' and ' + T(blocks[i - 1].id) +
+          ' need a break of at least ' + gap + ' minutes between them');
+      }
     }
-    return true;
+    return errors.length ? { ok: false, errors } : { ok: true, errors: [] };
+  }
+
+  function validate(plan, ctx, opts) {
+    return validateDetailed(plan, ctx, opts).ok;
   }
 
   /* ---- Deterministic packer: minimal disturbance, then earliest fit ---- */
@@ -168,39 +220,82 @@
 
   /* ---- Parse a JSON plan out of the AI reply and rebuild complete entries ---- */
 
-  function parseAIPlan(text, ctx, opts) {
+  /* The AI may reason briefly before answering, and its reasoning can contain
+     brackets of its own. Scan every '[' and keep the LAST array that parses
+     as valid JSON — the final answer wins, not a stray bracket in the
+     thinking. Returns the parsed array or null. */
+  function extractJsonArray(text) {
     if (typeof text !== 'string') return null;
-    const s = text.indexOf('['), e = text.lastIndexOf(']');
-    if (s < 0 || e <= s) return null;
-    let arr;
-    try { arr = JSON.parse(text.slice(s, e + 1)); } catch (_) { return null; }
-    if (!Array.isArray(arr)) return null;
+    let best = null;
+    for (let i = text.indexOf('['); i >= 0; i = text.indexOf('[', i + 1)) {
+      let depth = 0, inStr = false, esc = false, done = false;
+      for (let j = i; j < text.length && !done; j++) {
+        const ch = text[j];
+        if (inStr) {
+          if (esc) esc = false;
+          else if (ch === '\\') esc = true;
+          else if (ch === '"') inStr = false;
+          continue;
+        }
+        if (ch === '"') inStr = true;
+        else if (ch === '[' || ch === '{') depth++;
+        else if (ch === ']' || ch === '}') {
+          depth--;
+          if (depth === 0) {
+            try {
+              const cand = JSON.parse(text.slice(i, j + 1));
+              if (Array.isArray(cand)) best = cand;
+            } catch (_) { /* a bracket in the reasoning; keep scanning */ }
+            done = true;
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  /* Parse + validate with EXPLAINABLE errors instead of a silent null, so the
+     AI can be told exactly what to fix. Returns { plan } or { errors[] }.
+     Errors use opaque tokens only — safe to send back to the provider. */
+  function parseAIEntries(text, ctx, opts) {
+    const arr = extractJsonArray(text);
+    if (!arr) return { errors: ['the reply must end with one JSON array, one entry per work item, like [{"id":"w1","time":"16:30"}]'] };
     const tokens = ctx.movable.map(m => m.token);
     const seen = new Set();
+    const errors = [];
+    const times = {};
     for (const entry of arr) {
-      if (!entry || typeof entry !== 'object') return null;
-      if (typeof entry.id !== 'string' || !tokens.includes(entry.id)) return null; /* unknown id */
-      if (seen.has(entry.id)) return null; /* duplicate id */
-      seen.add(entry.id);
-      if (typeof entry.time !== 'string' || !/^\d{1,2}:\d{2}$/.test(entry.time.trim())) return null;
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) { errors.push('every entry must be an object'); continue; }
+      const id = entry.id;
+      if (typeof id !== 'string' || !tokens.includes(id)) { errors.push('"' + (id == null ? '?' : String(id)) + '" is not a known work item id'); continue; }
+      if (seen.has(id)) { errors.push(id + ' appears more than once'); continue; }
+      seen.add(id);
+      if (typeof entry.time !== 'string' || !/^\d{1,2}:\d{2}$/.test(entry.time.trim())) { errors.push(id + ' needs a "time" like "16:30"'); continue; }
       const [h, min] = entry.time.trim().split(':').map(Number);
       const mins = h * 60 + min;
-      if (mins < 0 || mins >= 24 * 60) return null;
-      entry.newStart = mins;
+      if (!(mins >= 0) || mins >= 24 * 60 || min > 59) { errors.push(id + ' has a time outside the day'); continue; }
+      times[id] = mins;
     }
-    if (seen.size !== ctx.movable.length) return null; /* a movable item is missing */
+    for (const m of ctx.movable) {
+      if (!(m.token in times) && !errors.some(e => e.indexOf(m.token) >= 0)) errors.push(m.token + ' is missing from the plan');
+    }
+    if (errors.length) return { errors };
     /* Reconstruct COMPLETE plan entries from the real items (Phase 1 fix):
        id, taskId, kind, sessionId, title, dur, oldStart, newStart. */
-    const plan = ctx.movable.map(item => {
-      const entry = arr.find(x => x.id === item.token);
-      return {
-        id: item.id, taskId: item.taskId, kind: item.kind,
-        sessionId: item.kind === 'session' ? item.sessionId : undefined,
-        title: item.title, dur: item.dur,
-        oldStart: item.start, newStart: entry.newStart
-      };
-    });
-    return validate(plan, ctx, opts) ? plan : null;
+    const plan = ctx.movable.map(item => ({
+      id: item.id, taskId: item.taskId, kind: item.kind,
+      sessionId: item.kind === 'session' ? item.sessionId : undefined,
+      title: item.title, dur: item.dur,
+      oldStart: item.start, newStart: times[item.token]
+    }));
+    const check = validateDetailed(plan, ctx, opts);
+    return check.ok ? { plan } : { errors: check.errors };
+  }
+
+  /* Backwards-compatible entry point: plan or null. */
+  function parseAIPlan(text, ctx, opts) {
+    const r = parseAIEntries(text, ctx, opts);
+    return r.plan || null;
   }
 
   function buildPrompt(ctx, opts) {
@@ -209,22 +304,30 @@
     /* PRIVACY: generic labels only — no titles, class or event names leave the device. */
     const fixedList = ctx.fixed.map((f, i) =>
       '- fixed-' + (i + 1) + ': ' + hhmmOf(f.start) + '\u2013' + hhmmOf(f.end) + ' (cannot move)').join('\n');
+    /* PRIVACY: opaque tokens, relative due dates and generic priority words
+       only — no titles, class or event names leave the device. */
     const moveList = ctx.movable.map(m =>
-      '{"id": "' + m.token + '", "currently": "' + hhmmOf(m.start) + '", "minutes": ' + m.dur + '}').join('\n');
+      '{"id": "' + m.token + '", "currently": "' + hhmmOf(m.start) + '", "minutes": ' + m.dur +
+      ', "due": "' + (m.due || 'today') + '", "priority": "' + (m.priority || 'medium') + '"}').join('\n');
     return 'Here is a student\u2019s day that has scheduling conflicts.\n\n' +
       'FIXED COMMITMENTS (these times can never change):\n' + (fixedList || '(none)') +
       '\n\nMOVABLE WORK ITEMS (opaque tokens; durations in minutes):\n' + moveList +
-      '\n\nRearrange only the movable work items so that:\n' +
-      '1. They run in a sensible chronological order with no overlaps.\n' +
-      '2. There is a break of at least ' + gap + ' minutes between consecutive work blocks.\n' +
-      '3. They work around the fixed commitments, and every item finishes before ' + hhmmOf(dayEnd) + '.\n' +
+      '\n\nRearrange ONLY the movable work items. Think about which items are most\n' +
+      'urgent (soonest "due", highest "priority"), then produce a day where:\n' +
+      '1. The work blocks run in clean CHRONOLOGICAL order with no overlaps, and\n' +
+      '   nothing urgent happens after its deadline.\n' +
+      '2. There is a break of at least ' + gap + ' minutes (15 when there is room) between\n' +
+      '   consecutive work blocks \u2014 no back-to-back marathons.\n' +
+      '3. The fixed commitments are worked around, and every item finishes before ' + hhmmOf(dayEnd) + '.\n' +
       '4. Every item keeps its exact duration (in minutes) from the list.\n' +
-      '5. Long stretches of back-to-back work are avoided when there is room to breathe.\n\n' +
-      'Reply with ONLY a JSON array, one entry per movable item, like:\n' +
+      '5. The day still flows naturally \u2014 do not push everything to the end when\n' +
+      '   earlier room exists.\n\n' +
+      'You may think briefly, but FINISH your reply with ONLY the JSON array, one\n' +
+      'entry per movable item, like:\n' +
       '[{"id": "<the id from the list>", "time": "HH:MM"}]';
   }
 
-  /* ---- Ask Velocity; fall back to the built-in packer ---- */
+  /* ---- Ask Velocity (with one self-correction round); fall back to the packer ---- */
 
   async function propose(state, dateStr, opts) {
     const ctx = collectDay(state, dateStr);
@@ -236,19 +339,32 @@
       if (local.unschedulable) return Object.assign({ source: 'local', ctx }, local);
       return { plan: local.plan, source: 'local', ctx, note: 'The AI helper is not available right now — this plan came from the built-in fixer.' };
     }
-    try {
-      const reply = await assistant.raw([
-        { role: 'system', content: 'You are Velocity, the careful scheduling assistant inside a school planner. You answer with JSON only, never prose.' },
-        { role: 'user', content: buildPrompt(ctx, opts) }
-      ]);
-      const aiPlan = parseAIPlan(reply, ctx, opts);
-      if (aiPlan) return { plan: aiPlan, source: 'ai', ctx };
-      if (local.unschedulable) return Object.assign({ source: 'local', ctx, note: 'Velocity\u2019s suggestion could not be used safely.' }, local);
-      return { plan: local.plan, source: 'local', ctx, note: 'Velocity\u2019s suggestion could not be used safely, so this plan came from the built-in fixer.' };
-    } catch (e) {
-      if (local.unschedulable) return Object.assign({ source: 'local', ctx, note: 'Velocity could not be reached.' }, local);
-      return { plan: local.plan, source: 'local', ctx, note: 'Velocity could not be reached — this plan came from the built-in fixer and works offline.' };
+    const sysMsg = { role: 'system', content: 'You are Velocity, the careful scheduling assistant inside a school planner. You may reason briefly about the day, but you finish with a single JSON array and nothing after it.' };
+    let lastReply = null, lastErrors = null, unreachable = false;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const msgs = [sysMsg, { role: 'user', content: buildPrompt(ctx, opts) }];
+      if (attempt === 2 && lastReply != null && lastErrors) {
+        /* Self-correction: show the AI its own rejected answer plus the exact
+           validator complaints (opaque tokens only) and let it fix itself. */
+        msgs.push({ role: 'assistant', content: String(lastReply).slice(0, 2000) });
+        msgs.push({ role: 'user', content: 'Your suggestion was rejected: ' + lastErrors.join('; ') +
+          '. Fix every problem and reply again, finishing with ONLY the corrected JSON array.' });
+      }
+      try {
+        const reply = await assistant.raw(msgs);
+        lastReply = reply;
+        const parsed = parseAIEntries(reply, ctx, opts);
+        if (parsed.plan) return { plan: parsed.plan, source: 'ai', ctx, attempts: attempt };
+        lastErrors = parsed.errors || ['the reply could not be used'];
+      } catch (e) {
+        unreachable = true; /* provider unreachable — go straight to the offline packer */
+        break;
+      }
     }
+    if (local.unschedulable) return Object.assign({ source: 'local', ctx, note: unreachable ? 'Velocity could not be reached.' : 'Velocity\u2019s suggestion could not be used safely.' }, local);
+    return { plan: local.plan, source: 'local', ctx, note: unreachable
+      ? 'Velocity could not be reached — this plan came from the built-in fixer and works offline.'
+      : 'Velocity\u2019s suggestion could not be used safely, so this plan came from the built-in fixer.' };
   }
 
   /* ---- Apply / undo (nothing runs until the user approves the diff) ---- */
@@ -282,7 +398,8 @@
   }
 
   const ConflictFix = {
-    collectDay, proposeLocal, propose, parseAIPlan, validate, buildPrompt,
+    collectDay, dueHint, proposeLocal, propose, parseAIPlan, parseAIEntries,
+    extractJsonArray, validate, validateDetailed, buildPrompt,
     applyPlan, undoPlan, unschedulableReason, GAP_MIN, DAY_END
   };
 

@@ -1,7 +1,7 @@
 {
   "name": "momentum",
   "productName": "Momentum",
-  "version": "2.24.2",
+  "version": "2.24.3",
   "description": "Momentum \u2014 a friendly study planner for school and everyday life (desktop app)",
   "main": "main.js",
   "scripts": {

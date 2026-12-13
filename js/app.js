@@ -4,7 +4,7 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.24.2';
+  const APP_VERSION = '2.24.3';
 
   /* v2.22.0: navigation groups follow the approved design spec and use
      Lucide icon names (rendered by js/icons.js) instead of emoji. */
@@ -56,6 +56,7 @@
   }
 
   let currentView = 'dashboard';
+  let currentNav = 'dashboard'; /* nav identity — 'personal' renders 'tasks' but is its own sidebar item */
 
   function closeSidebar() {
     const sidebar = document.getElementById('sidebar');
@@ -114,7 +115,7 @@
       }
       const hide = compact || (openSection && collapsed[openSection] === true) ? ' hidden' : '';
       const badge = item.id === 'tasks' && overdue ? `<span class="nav-badge">${overdue}</span>` : '';
-      return `<button class="nav-item${hide} ${item.id === currentView ? 'active' : ''}" data-view="${item.id}" data-section="${H(openSection || '')}" aria-label="${H(item.label)}" title="${H(item.label)}">
+      return `<button class="nav-item${hide} ${item.id === currentNav ? 'active' : ''}" data-view="${item.id}" data-section="${H(openSection || '')}" aria-label="${H(item.label)}" title="${H(item.label)}">
         <span class="nav-icon" data-icon="${item.icon}" data-size="17"></span><span class="nav-label">${H(item.label)}</span>${badge}</button>`;
     }).join('');
     nav.querySelectorAll('.nav-section').forEach(btn => {
@@ -129,7 +130,7 @@
     if (global.Icon) global.Icon.hydrate(nav);
     nav.querySelectorAll('[data-view]').forEach(btn => {
       btn.type = 'button';
-      if (btn.dataset.view === currentView) btn.setAttribute('aria-current', 'page');
+      if (btn.dataset.view === currentNav) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
       btn.addEventListener('click', () => {
         go(btn.dataset.view);
@@ -140,6 +141,7 @@
 
   function go(view, opts) {
     let titleOverride = null;
+    const navId = view;
     if (view === 'personal') {
       view = 'tasks';
       titleOverride = 'Home & other tasks';
@@ -149,6 +151,10 @@
     }
     if (!Views[view]) view = 'dashboard';
     currentView = view;
+    /* v2.24.3: 'personal' renders the tasks view but must stay highlighted as
+       its own sidebar item — otherwise the nav selection jumps to "To-do
+       list" and Home & other tasks looks like the wrong page. */
+    currentNav = navId === 'personal' ? 'personal' : currentView;
     if (global.Music) Music.setScene(view === 'study' ? 'study' : (view === 'dashboard' ? 'home' : 'planner'));
     const host = document.getElementById('viewHost');
     Views[view].render(host);

@@ -39,14 +39,14 @@ describe('PWA install support', () => {
 
   it('service worker caches the app shell, refreshes on navigation and cleans old caches', () => {
     const sw = readFileSync(root + 'sw.js', 'utf8');
-    expect(sw).toContain("const CACHE = 'momentum-v2.24.2'");
+    expect(sw).toContain("const CACHE = 'momentum-v2.24.3'");
     expect(sw).toContain("addEventListener('install'");
     expect(sw).toContain("addEventListener('activate'");
     expect(sw).toContain("addEventListener('fetch'");
     expect(sw).toContain('./index.html');
     expect(sw).toContain('caches.delete');
     expect(sw).toMatch(/mode === 'navigate'/);
-    /* v2.24.2: cleanup is scoped to Momentum's own cache-name prefix */
+    /* v2.24.3: cleanup is scoped to Momentum's own cache-name prefix */
     expect(sw).toMatch(/PREFIX = 'momentum-'/);
     expect(sw).toMatch(/k\.startsWith\(PREFIX\)/);
     expect(sw).not.toMatch(/keys\.filter\(\(k\) => k !== CACHE\)/);

@@ -88,7 +88,7 @@
         <div class="stat"><span class="stat-label">Overdue</span><span class="stat-value ${st.overdue ? 'tone-red' : 'tone-green'}">${st.overdue}</span><span class="stat-sub">${st.overdue ? 'reschedule when ready' : 'nothing overdue'}</span></div>
       </div>
 
-      ${streak > 0 ? `<div class="streak-chip" title="Days in a row with finished work"><span data-icon="flame" data-size="14"></span> ${streak}-day streak — keep it going!</div>` : ''}
+      ${streak > 0 && state.settings.showStreak !== false ? `<div class="streak-chip" title="Days in a row with finished work"><span data-icon="flame" data-size="14"></span> ${streak}-day streak — keep it going!</div>` : ''}
 
       <div class="dash-grid">
         <div class="dash-main stack">
@@ -121,18 +121,18 @@
             </div>
             <button class="btn btn-primary" id="dashBriefing" type="button"><span data-icon="bot" data-size="15"></span> Today’s game plan</button>
           </section>
-          <div class="card" id="dashWeekCard">
-            <div class="card-title"><span id="dashWnTitle"><span data-icon="bar-chart-3" data-size="15"></span> Week in numbers</span><button class="link-btn" id="dashReview">Weekly check-in</button></div>
+          <details class="card dash-fold" id="dashWeekCard" open>
+            <summary class="card-title"><span id="dashWnTitle"><span data-icon="bar-chart-3" data-size="15"></span> Week in numbers</span><button class="link-btn" data-nofold id="dashReview">Weekly check-in</button></summary>
             <div id="dashWeekNumbers"></div>
-          </div>
-          <div class="card" id="dashTimelineCard">
-            <div class="card-title"><span id="dashTlTitle"><span data-icon="timer" data-size="15"></span> Today \u2014 plan vs actual</span></div>
+          </details>
+          <details class="card dash-fold" id="dashTimelineCard">
+            <summary class="card-title"><span id="dashTlTitle"><span data-icon="timer" data-size="15"></span> Today \u2014 plan vs actual</span></summary>
             <div id="dashTimelineInline"></div>
-          </div>
-          <div class="card">
-            <div class="card-title"><span><span data-icon="layers" data-size="15"></span>Homework load — next 7 days</span><button class="link-btn" id="dashPlanWeek">Plan my whole week</button></div>
-            <div id="dashWorkload"></div>
-          </div>
+          </details>
+          <details class="card dash-fold">
+            <summary class="card-title"><span><span data-icon="layers" data-size="15"></span>Homework load — next 7 days</span><button class="link-btn" data-nofold id="dashPlanWeek">Plan my whole week</button></summary>
+<div id="dashWorkload"></div>
+          </details>
           <div class="card">
             <div class="card-title"><span><span data-icon="school" data-size="15"></span>My school day</span><button class="link-btn" data-go="classes">My classes →</button></div>
             <div id="dashPeriods"></div>
@@ -147,16 +147,17 @@
         </div>
       </div>
 
-      <section class="card cal-center" style="margin-bottom:16px">
-        <div class="card-title"><span><span data-icon="calendar-days" data-size="15"></span>Calendar</span>
-            <span class="row" style="gap:6px">
-              <button class="icon-btn" id="calPrev" aria-label="Previous month"><span data-icon="chevron-left" data-size="15"></span></button>
-              <button class="icon-btn" id="calToday" aria-label="This month">•</button>
-              <button class="icon-btn" id="calNext" aria-label="Next month"><span data-icon="chevron-right" data-size="14"></span></button>
-            </span></div>
+            <details class="card cal-center dash-fold" style="margin-bottom:16px">
+        <summary class="card-title"><span><span data-icon="calendar-days" data-size="15"></span>Calendar</span>
+            <span class="row" data-nofold style="gap:6px">
+              <button class="icon-btn" data-nofold id="calPrev" aria-label="Previous month"><span data-icon="chevron-left" data-size="15"></span></button>
+              <button class="icon-btn" data-nofold id="calToday" aria-label="This month">\u2022</button>
+              <button class="icon-btn" data-nofold id="calNext" aria-label="Next month"><span data-icon="chevron-right" data-size="14"></span></button>
+              <button class="link-btn" data-nofold data-go="dates">Full calendar</button>
+            </span></summary>
         <div class="mini-cal-label" id="miniCalLabel"></div>
         <div class="mini-cal" id="miniCal"></div>
-      </section>
+      </details>
 
     `;
 
@@ -279,6 +280,8 @@
     }
 
     host.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => App.go(b.dataset.go)));
+    /* action buttons living inside a collapsible summary should not toggle it */
+    host.querySelectorAll('summary [data-nofold]').forEach(el => el.addEventListener('click', e => e.stopPropagation()));
     if (global.Timeline) Timeline.renderInline(host.querySelector('#dashTimelineInline'), today);
     if (global.Timeline) weekNumbers(host.querySelector('#dashWeekNumbers'), state);
     if (global.Carryover) Carryover.render(host.querySelector('#dashCarryover'), today, { hideEmpty: true });

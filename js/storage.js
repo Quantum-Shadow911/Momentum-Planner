@@ -68,6 +68,8 @@
            calm, premium look; both stay available in Settings → Appearance. */
         cursorGlow: false,
         aurora: false,
+        /* v2.24.0: the streak chip is optional and encouraging only */
+        showStreak: true,
         aiConfirmScreenshots: true,
         aiConfirmDocuments: true,
         seeded: false
@@ -521,6 +523,7 @@
     }
     out.cursorGlow = bool(s.cursorGlow, false);
     out.aurora = bool(s.aurora, false);
+    out.showStreak = s.showStreak === undefined ? true : bool(s.showStreak, true);
     if (typeof s.lastVersion === 'string') out.lastVersion = s.lastVersion.slice(0, 40);
     return out;
   }

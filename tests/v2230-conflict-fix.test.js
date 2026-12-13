@@ -42,7 +42,7 @@ describe('v2.23.0 the built-in packer (offline fallback)', () => {
     const d = day(4);
     seedConflictDay(d);
     const ctx = ConflictFix.collectDay(Store.get(), d);
-    const plan = ConflictFix.proposeLocal(Store.get(), d, ctx);
+    const plan = ConflictFix.proposeLocal(Store.get(), d, ctx).plan;
     expect(plan.length).toBe(2);
     /* the fixed dentist visit is not in the plan */
     expect(plan.some(p => p.title === 'Dentist')).toBe(false);
@@ -65,7 +65,7 @@ describe('v2.23.0 the built-in packer (offline fallback)', () => {
     const beforeSession = Store.getTask(t2.id).sessions[0].time;
     expect(Planner.conflictsOn(Store.get(), d).length).toBeGreaterThan(0);
     const ctx = ConflictFix.collectDay(Store.get(), d);
-    const plan = ConflictFix.proposeLocal(Store.get(), d, ctx);
+    const plan = ConflictFix.proposeLocal(Store.get(), d, ctx).plan;
     expect(ConflictFix.validate(plan, ctx)).toBe(true);
     const undo = ConflictFix.applyPlan(plan, d);
     expect(undo.length).toBe(2);
@@ -88,8 +88,8 @@ describe('v2.23.0 Velocity proposes the plan (with validation)', () => {
     const sessItem = ctx.movable.find(m => m.kind === 'session');
     const taskItem = ctx.movable.find(m => m.kind === 'task');
     Assistant.raw = () => Promise.resolve('Here you go!\n[' +
-      `{"id": "${taskItem.id}", "time": "17:10"},` +
-      `{"id": "${sessItem.id}", "time": "18:20"}]`);
+      `{"id": "${taskItem.token}", "time": "17:10"},` +
+      `{"id": "${sessItem.token}", "time": "18:20"}]`);
     const res = await ConflictFix.propose(Store.get(), d);
     expect(res.source).toBe('ai');
     expect(res.plan.find(p => p.id === taskItem.id).newStart).toBe(17 * 60 + 10);
@@ -113,7 +113,7 @@ describe('v2.23.0 Velocity proposes the plan (with validation)', () => {
     const ctx = ConflictFix.collectDay(Store.get(), d);
     /* both items placed inside the 16:00–17:00 dentist visit */
     Assistant.raw = () => Promise.resolve(JSON.stringify(
-      ctx.movable.map(m => ({ id: m.id, time: '16:10' }))));
+      ctx.movable.map(m => ({ id: m.token, time: '16:10' }))));
     const res = await ConflictFix.propose(Store.get(), d);
     expect(res.source).toBe('local');
   });
@@ -126,7 +126,7 @@ describe('v2.23.0 Velocity proposes the plan (with validation)', () => {
     const taskItem = ctx.movable.find(m => m.kind === 'task');
     /* both at 18:00 → overlapping each other */
     Assistant.raw = () => Promise.resolve(JSON.stringify([
-      { id: sessItem.id, time: '18:00' }, { id: taskItem.id, time: '18:00' }]));
+      { id: sessItem.token, time: '18:00' }, { id: taskItem.token, time: '18:00' }]));
     const res = await ConflictFix.propose(Store.get(), d);
     expect(res.source).toBe('local');
   });
@@ -141,14 +141,21 @@ describe('v2.23.0 Velocity proposes the plan (with validation)', () => {
     await ConflictFix.propose(Store.get(), d); /* must not throw */
   });
 
-  it('the prompt names every fixed commitment and demands JSON only', () => {
+  it('the prompt uses opaque tokens and generic labels — no titles or names leave the device', () => {
     const d = day(3);
     const ctx = ConflictFix.collectDay(Store.get(), d);
     const prompt = ConflictFix.buildPrompt(ctx);
-    expect(prompt).toContain('Dentist');
-    expect(prompt).toContain('must not move');
+    expect(prompt).not.toContain('Dentist');
+    expect(prompt).not.toContain('Math homework');
+    expect(prompt).not.toContain('History reading');
+    expect(prompt).toContain('fixed-1');
+    expect(prompt).toContain('cannot move');
     expect(prompt).toContain('JSON');
-    ctx.movable.forEach(m => expect(prompt).toContain(m.id));
+    ctx.movable.forEach(m => expect(prompt).toContain(m.token));
+    /* tokens map back to real items locally */
+    const tokens = ctx.movable.map(m => m.token);
+    expect(new Set(tokens).size).toBe(tokens.length);
+    tokens.forEach(t => expect(t).toMatch(/^w\d+$/));
   });
 });
 

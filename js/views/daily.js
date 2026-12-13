@@ -130,6 +130,11 @@
       const res = await ConflictFix.propose(Store.get(), currentDate);
       if (!document.body.contains(body)) return; /* modal was closed while waiting */
       if (res.source === 'none') { UI.closeModal(); UI.toast('info', 'No conflicts', 'Nothing overlaps right now.'); return; }
+      if (res.unschedulable) {
+        body.innerHTML = `<p class="muted small" style="margin-top:0">The day cannot be fixed automatically.</p><p>${H(res.reason || 'There is not enough free time between your fixed commitments.')}</p>`;
+        UI.openModal({ title: 'Fix today\u2019s schedule', body, buttons: [{ label: 'Close', onClick: () => UI.closeModal() }] });
+        return;
+      }
       const moved = res.plan.filter(p => p.newStart !== p.oldStart);
       const kept = res.plan.filter(p => p.newStart === p.oldStart);
       const row = p => `<div class="settings-row"><div><div class="s-label">${H(p.title)}</div><div class="s-desc">` +

@@ -39,13 +39,44 @@ describe('PWA install support', () => {
 
   it('service worker caches the app shell, refreshes on navigation and cleans old caches', () => {
     const sw = readFileSync(root + 'sw.js', 'utf8');
-    expect(sw).toContain("const CACHE = 'momentum-v2.23.0'");
+    expect(sw).toContain("const CACHE = 'momentum-v2.24.0'");
     expect(sw).toContain("addEventListener('install'");
     expect(sw).toContain("addEventListener('activate'");
     expect(sw).toContain("addEventListener('fetch'");
     expect(sw).toContain('./index.html');
     expect(sw).toContain('caches.delete');
     expect(sw).toMatch(/mode === 'navigate'/);
+    /* v2.24.0: cleanup is scoped to Momentum's own cache-name prefix */
+    expect(sw).toMatch(/PREFIX = 'momentum-'/);
+    expect(sw).toMatch(/k\.startsWith\(PREFIX\)/);
+    expect(sw).not.toMatch(/keys\.filter\(\(k\) => k !== CACHE\)/);
+    /* lookups are scoped to Momentum's cache, not the whole origin */
+    expect(sw).toMatch(/caches\.open\(CACHE\)\.then\(\(c\) => c\.match/);
+  });
+
+  it('service worker precaches every essential resource, and each one exists', () => {
+    const sw = readFileSync(root + 'sw.js', 'utf8');
+    const list = sw.match(/const CORE = \[([\s\S]*?)\];/)[1]
+      .match(/'([^']+)'/g).map(s => s.slice(1, -1));
+    const html = readFileSync(root + 'index.html', 'utf8');
+    /* every app script referenced by index.html is precached */
+    for (const m of html.matchAll(/<script src="([^"?]+)/g)) {
+      expect(list).toContain('./' + m[1]);
+      expect(existsSync(root + m[1])).toBe(true);
+    }
+    expect(list).toContain('./css/styles.css');
+    expect(list).toContain('./manifest.webmanifest');
+    expect(list).toContain('./assets/brand.svg');
+    /* fonts and icons exist on disk */
+    for (const entry of list) {
+      if (entry === './') continue;
+      expect(existsSync(root + entry.replace(/^\.\//, '')), entry).toBe(true);
+    }
+    /* all four locally hosted font files are precached */
+    for (const f of ['inter-latin-wght-normal', 'inter-latin-ext-wght-normal',
+      'plus-jakarta-sans-latin-wght-normal', 'plus-jakarta-sans-latin-ext-wght-normal']) {
+      expect(list).toContain('./assets/fonts/' + f + '.woff2');
+    }
   });
 
   it('app registers the service worker only on secure origins', () => {

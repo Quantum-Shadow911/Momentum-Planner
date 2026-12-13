@@ -1,15 +1,15 @@
 {
   "name": "momentum",
   "productName": "Momentum",
-  "version": "2.23.0",
+  "version": "2.24.0",
   "description": "Momentum \u2014 a friendly study planner for school and everyday life (desktop app)",
   "main": "main.js",
   "scripts": {
     "dist": "electron-builder --mac zip dmg --publish never"
   },
   "devDependencies": {
-    "electron": "^31.7.7",
-    "electron-builder": "^24.13.3"
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
   },
   "build": {
     "appId": "com.quantumshadow911.momentum",

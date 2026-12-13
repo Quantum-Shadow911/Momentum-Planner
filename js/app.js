@@ -4,7 +4,7 @@
 
   const H = s => Utils.escapeHtml(s);
 
-  const APP_VERSION = '2.24.1';
+  const APP_VERSION = '2.24.2';
 
   /* v2.22.0: navigation groups follow the approved design spec and use
      Lucide icon names (rendered by js/icons.js) instead of emoji. */

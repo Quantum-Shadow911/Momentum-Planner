@@ -22,7 +22,7 @@ const buildWf = readFileSync(new URL('../.github/workflows/build-app.yml', impor
 const icons = await import('../js/icons.js');
 const Icon = icons.default || icons;
 
-const V = '2.24.1';
+const V = '2.24.2';
 
 function ratio(a, b) {
   const lum = (hex) => {

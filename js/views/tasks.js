@@ -74,7 +74,16 @@
       </div>
     `;
 
-    host.querySelector('#newTaskBtn').addEventListener('click', () => UI.openTaskEditor());
+    host.querySelector('#newTaskBtn').addEventListener('click', () => {
+      /* v2.24.2: a task added from "Home & other tasks" is a personal task —
+         don't file it under the School category by default. */
+      if (filters.mode === 'personal') {
+        const cat = (Store.get().categories.find(c => c.id !== 'cat-school') || {}).id || null;
+        UI.openTaskEditor(null, { categoryId: cat, classId: null });
+      } else {
+        UI.openTaskEditor();
+      }
+    });
     host.querySelector('#tasksAssistant').addEventListener('click', () => { if (global.Assistant) Assistant.open('Help me decide what to do first'); });
     host.querySelector('#newFromTpl').addEventListener('click', () => UI.openTemplatePicker({ dueDate: null, classId: filters.cls !== 'none' ? filters.cls : null }));
     const bind = (id, key) => {
@@ -147,7 +156,16 @@
   }
 
   function preset(patch) {
-    Object.assign(filters, patch);
+    /* v2.24.2: navigation presets start from a CLEAN SLATE. Filters from one
+       list must never leak into the other: "Home & other tasks" sets
+       cls='none' (not school-related), which used to stay stuck afterwards so
+       school assignments silently vanished from the To-do list, while stale
+       search/class/category filters from the To-do list used to shrink the
+       Home page to (often) nothing. */
+    Object.assign(filters, {
+      q: '', prio: '', cat: '', cls: '', type: '', sub: '',
+      status: 'open', tag: '', sort: 'due', mode: ''
+    }, patch);
   }
 
   global.Views = global.Views || {};
